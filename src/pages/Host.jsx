@@ -65,14 +65,14 @@ function People({ data }) {
     <>
       <div className="paper">
         <h2>Who's playing?</h2>
-        <p className="muted">Type or paste names, one per line or separated by commas. Ages, birthdays, phone numbers and emails are all optional. People can fill in their own later from their invite. For a loved one who has passed, press <strong>✦ In memory of</strong>: they stay in the family tree and get questions in their honour, but aren't on a team.</p>
+        <p className="muted">Type or paste names, one per line or separated by commas. Ages, birthdays, phone numbers and emails are all optional. People can fill in their own later from their invite. Tick <strong>No phone?</strong> for little kids or anyone without a smartphone: they still play, and teams make sure everyone has a phone to answer on. For a loved one who has passed, press <strong>✦ In memory of</strong>: they stay in the family tree and get questions in their honour, but aren't on a team.</p>
         <label htmlFor="paste">Add people</label>
         <textarea id="paste" value={paste} onChange={e => setPaste(e.target.value)} onBlur={() => setTimeout(addMany, 200)} placeholder={'Grandma Jean\nGrandpa Bill\nAunt Becky'} />
         <div className="row" style={{ marginTop: 8 }}><button className="btn" onClick={addMany} disabled={!paste.trim()}>Add to the village</button><span className="muted small">{players.length} people so far</span></div>
       </div>
       {players.length > 0 && (
         <div className="paper">
-          <div className="person head"><span>Name</span><span>Age</span><span>Birthday</span><span>Phone</span><span>Email</span><span /></div>
+          <div className="person head"><span>Name</span><span>Age</span><span>Birthday</span><span>Phone</span><span>Email</span><span title="For a little kid or someone without a smartphone">No phone?</span><span /></div>
           {players.map(p => (
             <div className={`person${p.memorial ? ' memorial' : ''}`} key={p.id}>
               <input aria-label="Name" value={p.name} onChange={set(p, 'name')} />
@@ -81,6 +81,7 @@ function People({ data }) {
                   <span />
                   <input aria-label="Birthday" type="date" value={p.birthday} onChange={set(p, 'birthday')} />
                   <span className="mem-note small">✦ In loving memory. Not on a team. Family can share memories of {p.name || 'them'}.</span>
+                  <span />
                 </>
               ) : (
                 <>
@@ -88,6 +89,7 @@ function People({ data }) {
                   <input aria-label="Birthday" type="date" value={p.birthday} onChange={set(p, 'birthday')} />
                   <input aria-label="Phone" type="tel" value={p.phone} onChange={set(p, 'phone')} placeholder="Phone" />
                   <input aria-label="Email" type="email" value={p.email} onChange={set(p, 'email')} placeholder="Email" />
+                  <label className="toggle small no-phone" title="For a little kid or someone without a smartphone. They still play, and teams make sure everyone has phones to answer on."><input type="checkbox" checked={!!p.noPhone} onChange={e => savePlayer(game.code, { id: p.id, noPhone: e.target.checked })} /> 📵<span className="sr-only"> No phone</span></label>
                 </>
               )}
               <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
@@ -310,11 +312,10 @@ function Invites({ data }) {
         return (
           <div key={p.id} className={`row invite-row ${sent > 0 ? 'in' : 'waiting'}`} title={sent > 0 ? 'Has sent fun facts' : 'Hasn’t sent any fun facts yet'}>
             <div>
-              <strong>{p.name}</strong> {kids.length > 0 && <span className="muted small">+ {kids.map(k => k.name).join(', ')}</span>}
+              <strong>{p.name}</strong>{p.noPhone && <span title="No phone" aria-label="no phone"> 📵</span>} {kids.length > 0 && <span className="muted small">+ {kids.map(k => k.name).join(', ')}</span>}
               <div className="small muted">{done ? 'Profile started' : 'No profile yet'} · {sent} {sent === 1 ? 'fact' : 'facts'} sent</div>
             </div>
             <div className="row">
-              <label className="toggle small no-phone" title="For a little kid or someone without a smartphone. They still play, and teams make sure everyone has phones to answer on."><input type="checkbox" checked={!!p.noPhone} onChange={e => savePlayer(game.code, { id: p.id, noPhone: e.target.checked })} /> 📵 No phone</label>
               {p.phone && <a className="btn small" href={`sms:${p.phone.replace(/[^\d+]/g, '')}?&body=${encodeURIComponent(text)}`}>Text</a>}
               {p.email && <a className="btn small" href={`mailto:${p.email}?subject=${encodeURIComponent(`The ${game.family} Christmas Village`)}&body=${encodeURIComponent(text)}`}>Email</a>}
               <button className="btn ghost small" onClick={() => copy(p.id, text)}>{copied === p.id ? 'Copied!' : 'Copy invite'}</button>
@@ -503,7 +504,7 @@ function Teams({ data }) {
     <>
       <div className="paper">
         <h2>Fair teams</h2>
-        <p className="muted">Teams spread ages evenly and split up couples and households, so nobody's team is full of the people who know their facts. People marked 📵 No phone in Invites are spread out too, so every team has phones to answer on.</p>
+        <p className="muted">Teams spread ages evenly and split up couples and households, so nobody's team is full of the people who know their facts. People marked 📵 No phone in People are spread out too, so every team has phones to answer on.</p>
         <div className="row">
           <label className="toggle" htmlFor="tc">Number of teams</label>
           <input id="tc" type="number" min="2" max="12" value={count} onChange={e => setCount(Number(e.target.value))} style={{ width: 80 }} />
