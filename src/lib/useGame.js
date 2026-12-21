@@ -1,15 +1,24 @@
 import { useEffect, useState, useCallback } from 'react'
 import { subscribe, loadGame, loadByToken, peek, peekInvite } from './store.js'
+import { withBoarding, pickCaptain } from './teams.js'
+
+// Teams as shown everywhere: a captain even on teams made before captains existed,
+// and the names and order captains chose while boarding.
+const boarded = d => {
+  if (!d?.teams) return d
+  const teams = d.teams.map(t => (t.captain && t.members.includes(t.captain) ? t : { ...t, captain: pickCaptain(t, d.players ?? []) }))
+  return { ...d, teams: withBoarding(teams, d.live) }
+}
 
 // Keeps a game's data fresh as it changes in any tab.
 export function useGame(code) {
   const [data, setData] = useState(undefined)
   const load = useCallback(() => {
     const v = peek(code)
-    if (v !== undefined) setData(v)
-    else loadGame(code).then(setData)
+    if (v !== undefined) setData(boarded(v))
+    else loadGame(code).then(d => setData(boarded(d)))
   }, [code])
-  useEffect(() => { loadGame(code).then(setData); return subscribe(load) }, [code, load])
+  useEffect(() => { loadGame(code).then(d => setData(boarded(d))); return subscribe(load) }, [code, load])
   return data
 }
 

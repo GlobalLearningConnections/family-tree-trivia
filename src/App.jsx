@@ -1,4 +1,5 @@
 import { HashRouter, Routes, Route } from 'react-router-dom'
+import Board from './pages/Board.jsx'
 import Home from './pages/Home.jsx'
 import Host from './pages/Host.jsx'
 import Me from './pages/Me.jsx'
@@ -16,6 +17,8 @@ export default function App() {
         <Route path="/tv/:code" element={<Tv />} />
         <Route path="/play/:code" element={<Play />} />
         <Route path="/gm/:code" element={<Gm />} />
+        <Route path="/board/:code" element={<Board />} />
+        <Route path="/board/:code/:team" element={<Board />} />
         <Route path="*" element={<Home />} />
       </Routes>
     </HashRouter>

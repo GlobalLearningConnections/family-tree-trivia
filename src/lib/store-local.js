@@ -81,6 +81,7 @@ export const setLive = async (code, patch) => mutateLive(code, liveOps.patch(pat
 export const answer = async (code, qid, teamId, value, extra = {}) => mutateLive(code, liveOps.answer(qid, teamId, value, extra, now()))
 export const vote = async (code, qid, playerId, optionId) => mutateLive(code, liveOps.vote(qid, playerId, optionId))
 export const placeBet = async (code, teamId, n) => mutateLive(code, liveOps.bet(teamId, n))
+export const board = async (code, teamId, patch) => mutateLive(code, liveOps.board(teamId, patch, now()))
 export const adjustScore = async (code, team, points, reason) => mutateLive(code, liveOps.adjust({ team, points, reason, at: now() }))
 
 export const saveState = () => 'saved'

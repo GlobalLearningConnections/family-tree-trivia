@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useGame } from '../lib/useGame.js'
-import { isHost, setLive, adjustScore, now as clockNow } from '../lib/store.js'
+import { isHost, setLive, adjustScore, board, now as clockNow } from '../lib/store.js'
 import { current, goTo, skipIndex } from '../lib/night.js'
 import { timeLeft } from '../lib/steps.js'
 import { totals, trainOrder, scoreQuestion } from '../lib/score.js'
 import { STOPS } from '../lib/challenges.js'
 import { useNow } from '../lib/useNow.js'
 
-const STEP_LABEL = { lobby: 'Lobby: everyone joins', intro: 'Christmas Eve Express: how to play and teams', stop: 'Arrive at a new stop', q: 'Question open', reveal: 'Answer revealed', train: 'All aboard: the train leaderboard', mailbox: 'The Enchanted Mailbox reads the scrolls', key: 'The Golden Key', northpole: 'Welcome to the North Pole', awards: 'Opening the presents' }
+const STEP_LABEL = { lobby: 'Lobby: everyone joins', rollcall: 'Roll call: Pip the elf reads out the captains', boarding: 'Captains board: team photos and names', intro: 'Christmas Eve Express: how to play', stop: 'Arrive at a new stop', q: 'Question open', reveal: 'Answer revealed', train: 'All aboard: the train leaderboard', mailbox: 'The Enchanted Mailbox reads the scrolls', key: 'The Golden Key', northpole: 'Welcome to the North Pole', awards: 'Opening the presents' }
 
 export default function Gm() {
   const { code } = useParams()
@@ -51,6 +51,20 @@ export default function Gm() {
                 ? <button className="btn ghost small" onClick={() => setLive(code, { pausedLeft: left })}>Pause</button>
                 : <button className="btn ghost small" onClick={() => setLive(code, { endsAt: clockNow() + data.live.pausedLeft * 1000, pausedLeft: null })}>Resume</button>}
               <button className="btn ghost small" onClick={() => goTo(data, skipIndex(data))}>Skip this question</button>
+            </div>
+          )}
+          {step.type === 'boarding' && (
+            <div style={{ marginTop: 10 }}>
+              <p className="small muted">Teams join the train in the order their photos arrive. If a captain is stuck, board them yourself and they can still add a photo and name after.</p>
+              {teams.map(t => {
+                const b = data.live.boarded?.[t.id]
+                return (
+                  <div key={t.id} className="row" style={{ justifyContent: 'space-between', borderLeft: `6px solid ${t.colour}`, paddingLeft: 8, marginTop: 4 }}>
+                    <span>{data.players.find(p => p.id === t.captain)?.name ?? t.name} · {t.name}{b ? (b.photo ? ' · 📸 aboard' : ' · aboard') : ' · waiting'}</span>
+                    {!b && <button className="btn ghost small" onClick={() => board(code, t.id, {})}>Board them now</button>}
+                  </div>
+                )
+              })}
             </div>
           )}
           {pts && <p className="small">Points: {teams.map(t => `${t.name} ${pts[t.id] > 0 ? '+' : ''}${pts[t.id]}`).join(' · ')}</p>}

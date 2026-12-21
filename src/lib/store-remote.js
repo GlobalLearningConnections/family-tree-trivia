@@ -233,6 +233,8 @@ export const vote = (code, qid, playerId, optionId) => liveChange(code, liveOps.
   () => rpc('ftt_vote', { p_code: code, p_qid: qid, p_player: playerId, p_option: optionId }))
 export const placeBet = (code, teamId, n) => liveChange(code, liveOps.bet(teamId, n),
   () => rpc('ftt_bet', { p_code: code, p_team: teamId, p_n: Math.round(Number(n) || 0) }))
+export const board = (code, teamId, patch) => liveChange(code, liveOps.board(teamId, patch, now()),
+  () => rpc('ftt_board', { p_code: code, p_team: teamId, p_photo: patch.photo ?? null, p_name: patch.name ?? null }))
 export const adjustScore = (code, team, points, reason) => liveChange(code, liveOps.adjust({ team, points, reason, at: now() }),
   () => rpc('ftt_adjust', { p_code: code, p_key: hostKey(code), p_entry: { team, points, reason } }))
 

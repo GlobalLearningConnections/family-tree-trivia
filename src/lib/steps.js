@@ -3,7 +3,7 @@ import { now as clockNow } from './clock.js'
 import { STOPS } from './challenges.js'
 
 export function makeSteps(deck) {
-  const steps = [{ type: 'lobby' }, { type: 'intro', stop: 'express' }]
+  const steps = [{ type: 'lobby' }, { type: 'rollcall', stop: 'express' }, { type: 'boarding', stop: 'express' }, { type: 'intro', stop: 'express' }]
   for (const s of STOPS) {
     const qs = deck.filter(q => q.stop === s.id)
     if (!qs.length) continue
