@@ -296,13 +296,19 @@ function Invites({ data }) {
     <div className="paper">
       <h2>Send invites</h2>
       <p className="muted">Each person gets their own link to make a profile and send in facts. Text and Email open your phone or computer's Messages or Mail with the invite already written. You just press Send. Kids under 13 with a parent connected are filled in by their parent, so they don't need their own invite.</p>
+      {people.length > 0 && (
+        <p className="small" style={{ margin: '6px 0 10px' }}>
+          <span className="invite-key in">Sent facts</span> <span className="invite-key waiting">Nothing sent yet</span>
+          <strong style={{ marginLeft: 8 }}>{people.filter(p => subs.some(s => s.by === p.id)).length} of {people.length}</strong> have sent at least one fun fact.
+        </p>
+      )}
       {people.map(p => {
         const kids = kidsManagedBy(p.id, players, links)
         const text = inviteText(game, p, kids, remembered)
         const sent = subs.filter(s => s.by === p.id).length
         const done = Object.keys(p.profile ?? {}).length > 0
         return (
-          <div key={p.id} className="row" style={{ justifyContent: 'space-between', borderBottom: '1px dashed var(--line)', padding: '10px 0' }}>
+          <div key={p.id} className={`row invite-row ${sent > 0 ? 'in' : 'waiting'}`} title={sent > 0 ? 'Has sent fun facts' : 'Hasn’t sent any fun facts yet'}>
             <div>
               <strong>{p.name}</strong> {kids.length > 0 && <span className="muted small">+ {kids.map(k => k.name).join(', ')}</span>}
               <div className="small muted">{done ? 'Profile started' : 'No profile yet'} · {sent} {sent === 1 ? 'fact' : 'facts'} sent</div>
