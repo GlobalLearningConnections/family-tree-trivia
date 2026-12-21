@@ -18,7 +18,7 @@ export default function Host() {
   if (data === undefined) return <div className="scene" />
   if (!data || !isHost(code)) return <div className="scene"><div className="wrap"><div className="paper">This village wasn't found on this device. <Link to="/">Go home</Link></div></div></div>
   const g = data.game
-  const tabs = [['people', 'People'], ['connections', 'Connections'], ['tree', 'Family tree'], ['invites', 'Invites'], ['stops', 'Village stops'], ['questions', 'Questions'], ['teams', 'Teams and start'], ['settings', 'Settings']]
+  const tabs = [['people', 'People'], ['connections', 'Connections'], ['tree', 'Family tree'], ['stops', 'Village stops'], ['invites', 'Invites'], ['questions', 'Questions'], ['teams', 'Teams and start'], ['settings', 'Settings']]
   return (
     <div className="scene">
       <div className="lights" aria-hidden="true" />
@@ -106,9 +106,9 @@ function People({ data }) {
 const NEXT = {
   people: ['connections', 'Connections', 'Who is married, dating, siblings or parents, so teams mix households and parents can fill in for their kids.'],
   connections: ['tree', 'Family tree', 'See the whole family, and tap anyone for their birthday, connections and facts.'],
-  tree: ['invites', 'Invites', 'Text or email everyone their own link to fill in a profile and send fun facts.'],
-  invites: ['stops', 'Village stops', 'Pick which challenges to play tonight and how many questions each.'],
-  stops: ['questions', 'Questions', 'See what the family has sent in, and skip anything you don’t want.'],
+  tree: ['stops', 'Village stops', 'Pick which challenges to play tonight and how many questions each.'],
+  stops: ['invites', 'Invites', 'Text or email everyone their own link to fill in a profile and send fun facts.'],
+  invites: ['questions', 'Questions', 'See what the family has sent in, and skip anything you don’t want.'],
   questions: ['teams', 'Teams and start', 'Make fair teams, then start game night.'],
 }
 function NextStep({ code }) {
