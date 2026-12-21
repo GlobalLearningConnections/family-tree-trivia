@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useParams, NavLink, Routes, Route, Navigate, Link } from 'react-router-dom'
 import { useGame, inviteUrl } from '../lib/useGame.js'
+import { dayOf, showDay } from '../lib/dates.js'
 import { savePlayer, removePlayer, addLink, removeLink, updateGame, saveSub, removeSub, isHost, setTeams, startNight, gameMasterLink, online } from '../lib/store.js'
 import { makeTeams, TEAM_COLOURS } from '../lib/teams.js'
 import { buildDeck } from '../lib/deck.js'
@@ -20,7 +21,7 @@ export default function Host() {
       <div className="lights" aria-hidden="true" />
       <div className="wrap">
         <h1>The {g.family} Christmas Village</h1>
-        <div className="row"><span className="badge">Game code {g.code}</span><span>{g.date ? new Date(g.date).toLocaleString([], { dateStyle: 'full', timeStyle: 'short' }) : 'No date set yet'}</span></div>
+        <div className="row"><span className="badge">Game code {g.code}</span><span>{g.date ? showDay(g.date, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : 'No date set yet'}</span></div>
         <nav className="tabs">{tabs.map(([p, l]) => <NavLink key={p} to={`/host/${code}/${p}`} className={({ isActive }) => (isActive ? 'on' : '')}>{l}</NavLink>)}</nav>
         <Routes>
           <Route path="people" element={<People data={data} />} />
@@ -230,7 +231,7 @@ function Settings({ data }) {
       <h2>Settings</h2>
       <div className="grid2">
         <div><label htmlFor="sf">Family name</label><input id="sf" value={game.family} onChange={e => updateGame(game.code, { family: e.target.value })} /></div>
-        <div><label htmlFor="sd">Game night</label><input id="sd" type="datetime-local" value={game.date} onChange={e => updateGame(game.code, { date: e.target.value })} /></div>
+        <div><label htmlFor="sd">Game night (optional)</label><input id="sd" type="date" value={dayOf(game.date)} onChange={e => updateGame(game.code, { date: e.target.value })} /></div>
         <div><label htmlFor="sdl">Last day to send in facts</label><input id="sdl" type="date" value={s.deadline} onChange={e => set({ deadline: e.target.value })} /></div>
         <div><label htmlFor="sfp">Facts each person can send (per kind)</label><input id="sfp" type="number" min="1" max="5" value={s.factsPerPerson} onChange={e => set({ factsPerPerson: Number(e.target.value) })} /></div>
         <div><label htmlFor="ss">Seconds per question</label><input id="ss" type="number" min="10" max="120" value={s.seconds} onChange={e => set({ seconds: Number(e.target.value) })} /></div>
