@@ -27,7 +27,16 @@ export function buildTree(players, links) {
   function grow(u) {
     if (u.members.some(m => seen.has(m))) return { ...u, ref: true, children: [] }
     u.members.forEach(m => seen.add(m))
-    return { ...u, children: kidsOfUnit(u).filter(k => !u.members.includes(k)).map(k => grow(unitOf(k))) }
+    // A kid and their partner can both be children here (say, Rick's son married to
+    // Carrie's daughter): show that couple once.
+    const units = [], placed = new Set()
+    for (const k of kidsOfUnit(u)) {
+      if (u.members.includes(k) || placed.has(k)) continue
+      const ku = unitOf(k)
+      ku.members.forEach(m => placed.add(m))
+      units.push(ku)
+    }
+    return { ...u, children: units.map(grow) }
   }
   const size = u => 1 + u.children.reduce((t, c) => t + size(c), 0)
   // Start from people with no parents here, whose partner has none either.
