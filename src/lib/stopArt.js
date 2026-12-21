@@ -5,6 +5,7 @@ import { STOPS } from './challenges.js'
 
 export const PAINTED = {
   // filled in as paintings are added, e.g. letters: 3
+  express: 2,
 }
 
 export function stopPictures(id) {
@@ -14,3 +15,6 @@ export function stopPictures(id) {
   const s = STOPS.find(x => x.id === id)
   return s ? [`${base}art/${s.art}.jpg`] : []
 }
+
+// The painted station with an empty track, where the drawn train pulls in.
+export const stationTrack = () => `${import.meta.env.BASE_URL}art/stops/express-2.jpg`

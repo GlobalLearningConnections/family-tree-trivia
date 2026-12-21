@@ -230,4 +230,6 @@ input[type=date]::-webkit-calendar-picker-indicator { opacity: .8; cursor: point
 @keyframes mt-puff { 0% { opacity: 0; transform: scale(.5) } 30% { opacity: .9 } 100% { opacity: 0; transform: scale(1.5) translate(10px, -14px) } }
 @media (prefers-reduced-motion: reduce) { .magic-train * { animation: none !important } }
 .train-preview { margin-top: 16px; }
-.train-preview .magic-train { margin-top: 10px; padding: 18px 10px 6px; border-radius: 12px; background: linear-gradient(#2B1B4E, #5B2A6E 60%, #E9E4F4 60%, #F7F3FB); overflow: hidden; }
+.station-scene { position: relative; margin-top: 10px; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background-size: cover; background-position: center; }
+.station-train { position: absolute; left: 1.5%; right: 1.5%; bottom: 10%; }
+.station-train .magic-train svg { filter: drop-shadow(0 6px 6px rgba(20, 10, 40, .45)); }
