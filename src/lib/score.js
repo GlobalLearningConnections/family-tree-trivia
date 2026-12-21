@@ -59,7 +59,7 @@ export function totals(deck, live, teams) {
 
 // Train order: overall leader is the Conductor, last place is the Caboose.
 export function trainOrder(sum, teams) {
-  return [...teams].sort((a, b) => (sum[b.id] ?? 0) - (sum[a.id] ?? 0) || a.name.localeCompare(b.name))
+  return [...teams].sort((a, b) => (sum[b.id] ?? 0) - (sum[a.id] ?? 0) || (a.boardedAt ?? Infinity) - (b.boardedAt ?? Infinity) || a.name.localeCompare(b.name))
 }
 
 // Prizes opened as presents at the end.

@@ -51,6 +51,12 @@ export const ops = {
 export const freshLive = at => ({ step: 0, at, endsAt: null, q: null, answers: {}, votes: {}, revealed: {}, bets: {}, adjust: [], history: [] })
 
 export const liveOps = {
+  // A captain boards the train: the first call sets their place in line.
+  board: (teamId, patch, at) => l => {
+    const b = (l.boarded ??= {})
+    const clean = Object.fromEntries(Object.entries(patch).filter(([, v]) => v != null))
+    b[teamId] = { at: b[teamId]?.at ?? at, ...b[teamId], ...clean }
+  },
   answer: (qid, teamId, value, extra, at) => l => {
     const a = (l.answers[qid] ??= {})
     if (a[teamId]?.locked) return

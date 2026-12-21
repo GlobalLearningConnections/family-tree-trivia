@@ -493,6 +493,32 @@ function CoHost({ code }) {
   )
 }
 
+// The captain gets a text with their boarding link on game night.
+function Captain({ data, team, onPick }) {
+  const { players, game } = data
+  const cap = players.find(p => p.id === team.captain)
+  const can = team.members.map(id => players.find(p => p.id === id)).filter(p => p && !p.noPhone)
+  const link = `${location.origin}${location.pathname}#/board/${game.code}/${team.id}`
+  const text = `${cap?.name?.split(' ')[0] ?? 'Hi'}, you're a team captain for the ${game.family} Christmas Village! When Pip the elf calls your name at the train station, tap this link, snap a photo of your crew and pick your team name. Fastest crew rides up front! ${link}`
+  const phone = (cap?.phone ?? '').replace(/[^0-9+]/g, '')
+  return (
+    <div className="captain-box">
+      <label className="small">⭐ Captain{' '}
+        <select aria-label={`Captain of ${team.name}`} value={team.captain ?? ''} onChange={e => onPick(e.target.value || null)} style={{ width: 'auto', padding: '2px 6px' }}>
+          <option value="">Pick a captain…</option>
+          {can.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </select>
+      </label>
+      {cap && (
+        <div className="row" style={{ gap: 6, marginTop: 6 }}>
+          {phone ? <a className="btn small" href={`sms:${phone}?&body=${encodeURIComponent(text)}`}>💬 Text {cap.name.split(' ')[0]}</a> : <span className="small" style={{ color: 'var(--red)' }}>Add {cap.name.split(' ')[0]}'s phone in People to text them</span>}
+          <button type="button" className="btn ghost small" onClick={() => navigator.clipboard?.writeText(text)}>Copy text</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function Teams({ data }) {
   const { game, players, links, teams, live } = data
   const nav = useNavigate()
@@ -525,6 +551,7 @@ function Teams({ data }) {
           {teams.map((t, i) => (
             <div key={t.id} className="paper" style={{ borderTop: `8px solid ${t.colour ?? TEAM_COLOURS[i]}`, marginTop: 0 }}>
               <input aria-label="Team name" value={t.name} onChange={e => rename(i, e.target.value)} style={{ fontWeight: 800 }} />
+              <Captain data={data} team={t} onPick={id => setTeams(game.code, teams.map((x, k) => (k === i ? { ...x, captain: id } : x)))} />
               <div className="small muted">📱 {t.members.filter(id => !players.find(p => p.id === id)?.noPhone).length} with phones{t.members.some(id => players.find(p => p.id === id)?.noPhone) && ` · 📵 ${t.members.filter(id => players.find(p => p.id === id)?.noPhone).length} without`}</div>
               <ul style={{ paddingLeft: 18 }}>
                 {t.members.map(id => (

@@ -52,7 +52,25 @@ export function makeTeams(everyone, links, count, seed = 1, pinned = {}) {
     rich.members = rich.members.map(m => (m === give ? take : m))
     t.members = t.members.map(m => (m === take ? give : m))
   }
+  for (const t of teams) t.captain = pickCaptain(t, players)
   return teams
+}
+
+// The captain gets the boarding text, so it's someone with a phone: a grown-up with a
+// number if possible, otherwise anyone on the team who has a phone.
+export function pickCaptain(team, players) {
+  const ps = team.members.map(id => players.find(p => p.id === id)).filter(p => p && !p.noPhone && !p.memorial)
+  const grown = p => (ageOf(p) ?? 30) >= 13
+  const rank = p => (grown(p) ? 0 : 2) + (p.phone ? 0 : 1)
+  return [...ps].sort((a, b) => rank(a) - rank(b) || (ageOf(b) ?? 30) - (ageOf(a) ?? 30))[0]?.id ?? null
+}
+
+// Teams as everyone sees them on game night: the name a captain picked while boarding
+// replaces the starting name, and boarding order breaks ties on the train.
+export function withBoarding(teams, live) {
+  const b = live?.boarded
+  if (!b || !teams) return teams
+  return teams.map(t => (b[t.id] ? { ...t, name: b[t.id].name?.trim() || t.name, boardedAt: b[t.id].at, photo: b[t.id].photo ?? null } : t))
 }
 
 export function teamOf(teams, playerId) {

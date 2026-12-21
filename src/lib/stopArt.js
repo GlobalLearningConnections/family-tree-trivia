@@ -6,6 +6,7 @@ import { STOPS } from './challenges.js'
 export const PAINTED = {
   // filled in as paintings are added, e.g. letters: 3
   express: 2,
+  letters: 3,
 }
 
 export function stopPictures(id) {

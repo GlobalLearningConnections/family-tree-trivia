@@ -9,6 +9,7 @@ import { totals, trainOrder, scoreQuestion, pollTop, awards } from '../lib/score
 import { STOPS } from '../lib/challenges.js'
 import { useNow } from '../lib/useNow.js'
 import Garland from '../components/Garland.jsx'
+import Elf from '../components/Elf.jsx'
 import '../tv.css'
 
 const BASE = import.meta.env.BASE_URL
@@ -24,12 +25,14 @@ export default function Tv() {
   const stop = STOPS.find(s => s.id === step.stop)
   const teams = data.teams
   const { sum } = totals(data.deck, data.live, teams)
-  const bg = step.type === 'lobby' ? 'village' : stop?.art ?? 'village'
+  const bg = step.type === 'lobby' ? 'village' : ['rollcall', 'boarding'].includes(step.type) ? 'stops/express-2' : stop?.art ?? 'village'
   return (
     <div className={`tv mode-${step.type} at-${step.stop ?? 'village'}`} style={{ backgroundImage: `url(${art(bg)})` }}>
       <div className="snow" aria-hidden="true" />
       <Garland />
       {step.type === 'lobby' && <Lobby data={data} />}
+      {step.type === 'rollcall' && <RollCall data={data} now={now} />}
+      {step.type === 'boarding' && <Boarding data={data} now={now} />}
       {step.type === 'intro' && <Intro data={data} />}
       {step.type === 'stop' && <StopCard stop={stop} data={data} />}
       {(step.type === 'q' || step.type === 'reveal') && q && <Question q={q} data={data} now={now} reveal={step.type === 'reveal'} />}
@@ -58,6 +61,82 @@ function Lobby({ data }) {
         </div>
         {qr && <img src={qr} alt="QR code to join the game" className="qr" />}
       </div>
+    </div>
+  )
+}
+
+const PER_NAME = 5200
+const crewOf = (data, t) => t.members.filter(id => id !== t.captain).map(id => data.players.find(p => p.id === id)?.name).filter(Boolean)
+const nameOfP = (data, id) => data.players.find(p => p.id === id)?.name ?? ''
+const listNames = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`)
+
+// Pip the elf unrolls the magic scroll and reads each captain and their crew.
+function RollCall({ data, now }) {
+  const [voice, setVoice] = useState(false)
+  const teams = data.teams
+  const shown = Math.min(teams.length, Math.max(0, Math.floor((now - data.live.at - 2500) / PER_NAME) + 1))
+  const reading = shown > 0 && shown <= teams.length && now - data.live.at - 2500 - (shown - 1) * PER_NAME < 3600
+  useEffect(() => {
+    if (!voice || shown < 1 || !('speechSynthesis' in window)) return
+    const t = teams[shown - 1]
+    const line = shown === 1 ? `Hear ye, hear ye! Roll call for the Christmas Eve Express! Captain ${nameOfP(data, t.captain)}, with ${listNames(crewOf(data, t))}!` : `Captain ${nameOfP(data, t.captain)}, with ${listNames(crewOf(data, t))}!`
+    const u = new SpeechSynthesisUtterance(line)
+    u.rate = 1.02; u.pitch = 1.5
+    window.speechSynthesis.cancel(); window.speechSynthesis.speak(u)
+  }, [shown, voice]) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className="rollcall">
+      <div className="rollcall-elf"><Elf talking={reading} /></div>
+      <div className="scroll-big">
+        <div className="scroll-rod top" />
+        <div className="scroll-paper" style={{ '--rows': teams.length }}>
+          <h1>Roll Call</h1>
+          <p className="small">for the Christmas Eve Express</p>
+          <ol>
+            {teams.map((t, i) => (
+              <li key={t.id} className={i < shown ? 'on' : ''} style={{ borderColor: t.colour }}>
+                <strong>Captain {nameOfP(data, t.captain) || '?'}</strong>
+                <span>{crewOf(data, t).join(', ')}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className="scroll-rod bottom" />
+      </div>
+      {!voice && 'speechSynthesis' in window && <button className="voice-btn" onClick={() => setVoice(true)}>🔊 Tap for Pip's voice</button>}
+    </div>
+  )
+}
+
+// At the station: the roll call is posted on a sign, captains board with a crew photo,
+// and each team's car joins the train in the order they finish.
+function Boarding({ data, now }) {
+  const url = `${location.origin}${location.pathname}#/board/${data.game.code}`
+  const [qr, setQr] = useState('')
+  useEffect(() => { QRCode.toDataURL(url, { margin: 1, width: 240, color: { dark: '#2A1A33', light: '#FFF6E0' } }).then(setQr) }, [url])
+  const b = data.live.boarded ?? {}
+  const aboard = data.teams.filter(t => b[t.id]).sort((x, y) => b[x.id].at - b[y.id].at)
+  const latest = [...aboard].reverse().find(t => b[t.id].photo)
+  const fresh = latest && now - (b[latest.id].photoAt ?? b[latest.id].at) < 9000
+  return (
+    <div className="boarding">
+      <div className="station-sign">
+        <h2>Roll Call</h2>
+        {data.teams.map(t => (
+          <div key={t.id} className={`sign-row${b[t.id] ? ' aboard' : ''}`}>
+            {b[t.id]?.photo ? <img src={b[t.id].photo} alt="" /> : <span className="sign-dot" style={{ background: t.colour }} />}
+            <span><strong>{nameOfP(data, t.captain) || t.name}</strong>{b[t.id] ? <em> · {t.name}</em> : <em> · waiting…</em>}</span>
+            {b[t.id] && <span className="tick">✓</span>}
+          </div>
+        ))}
+      </div>
+      <div className="board-qr">
+        <p><strong>Captains!</strong> Tap the link in your text, or scan here.</p>
+        {qr && <img src={qr} alt="QR code for captains to board" />}
+        <p className="big">{aboard.length} of {data.teams.length} aboard</p>
+      </div>
+      {fresh && <div className="polaroid" key={latest.id}><img src={b[latest.id].photo} alt={`${latest.name} crew photo`} /><span>{latest.name}</span></div>}
+      <div className="boarding-train" style={{ width: `${(272 + aboard.length * 180) / (272 + Math.max(data.teams.length, 4) * 180) * 95}vw` }}><MagicTrain key={aboard.length} teams={aboard} rails={false} /></div>
     </div>
   )
 }
