@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useGame } from '../lib/useGame.js'
 import { answer, vote, placeBet } from '../lib/store.js'
@@ -102,7 +102,10 @@ function Answer({ data, q, me, team, now, reveal }) {
   const [num, setNum] = useState(a?.value ?? '')
   const [order, setOrder] = useState(Array.isArray(a?.value) ? a.value : [])
   const send = (value, extra) => answer(code, q.id, team.id, value, { by: me.id, clue: q.kind === 'clues' ? clue : undefined, ...extra })
-  const lock = () => answer(code, q.id, team.id, a?.value ?? (q.kind === 'order' ? order : num), { locked: true, by: me.id, clue: q.kind === 'clues' ? clue : a?.clue })
+  const numWait = useRef(null)
+  useEffect(() => () => clearTimeout(numWait.current), [])
+  const typeNum = v => { setNum(v); clearTimeout(numWait.current); if (v !== '') numWait.current = setTimeout(() => send(v), 600) }
+  const lock = () => answer(code, q.id, team.id, q.kind === 'number' ? (num !== '' ? num : a?.value) : a?.value ?? (q.kind === 'order' ? order : num), { locked: true, by: me.id, clue: q.kind === 'clues' ? clue : a?.clue })
   if (reveal) {
     const pts = scoreQuestion(q, data.live.answers[q.id], data.teams, data.live.votes[q.id], data.live.bets)[team.id]
     return <div className="paper" style={{ marginTop: 12, textAlign: 'center' }}><h2>{pts > 0 ? `+${pts} for ${team.name}!` : pts < 0 ? `${pts} points` : 'Not this time'}</h2><p className="muted">Look at the TV for the answer.</p></div>
@@ -128,7 +131,7 @@ function Answer({ data, q, me, team, now, reveal }) {
         </div>
       )}
       {q.kind === 'number' && (
-        <div className="row"><input aria-label="Your number" inputMode="decimal" value={num} disabled={closed} onChange={e => setNum(e.target.value.replace(/[^\d.]/g, ''))} style={{ flex: 1, fontSize: 24 }} /><button className="btn" disabled={closed || num === ''} onClick={() => send(num)}>Save</button></div>
+        <div className="row"><input aria-label="Your number" inputMode="decimal" value={num} disabled={closed} onChange={e => typeNum(e.target.value.replace(/[^\d.]/g, ''))} style={{ flex: 1, fontSize: 24 }} />{a?.value !== undefined && String(a.value) === num && <span className="small">✓ Saved</span>}</div>
       )}
       {q.kind === 'order' && (
         <div>
@@ -138,7 +141,7 @@ function Answer({ data, q, me, team, now, reveal }) {
           </div>
         </div>
       )}
-      <button className="btn" style={{ width: '100%', justifyContent: 'center', marginTop: 12, minHeight: 52 }} disabled={closed || (a?.value === undefined)} onClick={lock}>{a?.locked ? 'Locked in' : 'Lock in for the team'}</button>
+      <button className="btn" style={{ width: '100%', justifyContent: 'center', marginTop: 12, minHeight: 52 }} disabled={closed || (a?.value === undefined && !(q.kind === 'number' && num !== ''))} onClick={lock}>{a?.locked ? 'Locked in' : 'Lock in for the team'}</button>
       {a && !a.locked && <p className="small muted">Your team's pick is saved. If time runs out, it counts.</p>}
     </div>
   )

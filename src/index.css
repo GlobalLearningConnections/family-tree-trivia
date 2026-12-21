@@ -80,3 +80,12 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
 .badge { display: inline-block; padding: 0 10px; border-radius: 99px; background: var(--ink); color: var(--gold); font-size: 13px; font-weight: 700 }
 .photo { width: 120px; height: 120px; object-fit: cover; border-radius: 14px; border: 3px solid var(--line); background: var(--paper2) }
 .lights { height: 34px; background: radial-gradient(circle at 12px 18px, var(--pink) 0 7px, transparent 8px) 0 0/96px 34px, radial-gradient(circle at 36px 18px, var(--orange) 0 7px, transparent 8px) 0 0/96px 34px, radial-gradient(circle at 60px 18px, var(--cyan) 0 7px, transparent 8px) 0 0/96px 34px, radial-gradient(circle at 84px 18px, var(--green) 0 7px, transparent 8px) 0 0/96px 34px; filter: drop-shadow(0 0 6px rgba(255,200,120,.8)) }
+
+/* Big "next step" button at the bottom of each setup tab */
+.next-step { display: flex; flex-direction: column; gap: 4px; margin: 18px 0 40px; padding: 18px 24px; border-radius: 18px; background: var(--gold); color: var(--ink); text-decoration: none; box-shadow: 0 6px 0 #c98f1a, 0 10px 24px rgba(0,0,0,.35); transition: transform .08s }
+.next-step:hover { transform: translateY(-2px) }
+.next-step:active { transform: translateY(3px); box-shadow: 0 3px 0 #c98f1a, 0 6px 14px rgba(0,0,0,.3) }
+.next-step .next-label { font-family: 'Berkshire Swash', cursive; font-size: 30px; line-height: 1.1 }
+.next-step .next-why { font-size: 16px; font-weight: 600 }
+.save-status { font-size: 14px; font-weight: 700; padding: 2px 10px; border-radius: 99px; background: rgba(0,0,0,.35) }
+.fact-card { background: var(--paper2); border-radius: 14px; padding: 10px 12px; margin-top: 10px }

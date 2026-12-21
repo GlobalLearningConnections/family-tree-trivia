@@ -57,7 +57,7 @@ export async function savePlayer(code, p) {
 export const removePlayer = async (code, id) => mutate(code, ops.removePlayer(id))
 export const addLink = async (code, l) => mutate(code, ops.addLink({ id: uid(8), ...l }))
 export const removeLink = async (code, id) => mutate(code, ops.removeLink(id))
-export const saveSub = async (code, sub) => mutate(code, ops.saveSub(sub.id ? sub : newSub(sub, now())))
+export const saveSub = async (code, sub) => mutate(code, ops.saveSub(sub.id ? sub : newSub(sub, now()), now()))
 export const removeSub = async (code, id) => mutate(code, ops.removeSub(id))
 export const setTeams = async (code, teams) => mutate(code, ops.setTeams(teams))
 export const startNight = async (code, deck) => mutate(code, g => { g.deck = deck; g.live = freshLive(now()) })
@@ -72,7 +72,7 @@ export async function loadByToken(token) {
 }
 const codeOf = token => Object.values(readAll()).find(g => g.players.some(p => p.token === token))?.game.code
 export const meProfile = async (token, playerId, patch) => mutate(codeOf(token), ops.profile(playerId, patch))
-export const meSub = async (token, sub) => mutate(codeOf(token), ops.saveSub(sub.id ? sub : newSub(sub, now())))
+export const meSub = async (token, sub) => mutate(codeOf(token), ops.saveSub(sub.id ? sub : newSub(sub, now()), now()))
 export const meRemoveSub = async (token, id) => mutate(codeOf(token), ops.removeSub(id))
 export const uploadPhoto = async (code, dataUrl) => dataUrl
 
@@ -82,3 +82,5 @@ export const answer = async (code, qid, teamId, value, extra = {}) => mutateLive
 export const vote = async (code, qid, playerId, optionId) => mutateLive(code, liveOps.vote(qid, playerId, optionId))
 export const placeBet = async (code, teamId, n) => mutateLive(code, liveOps.bet(teamId, n))
 export const adjustScore = async (code, team, points, reason) => mutateLive(code, liveOps.adjust({ team, points, reason, at: now() }))
+
+export const saveState = () => 'saved'

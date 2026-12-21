@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { createGame, myGames } from '../lib/store.js'
+import { useDraft } from '../lib/useDraft.js'
 
 export default function Home() {
   const nav = useNavigate()
-  const [family, setFamily] = useState('')
-  const [date, setDate] = useState('')
+  const [family, setFamily] = useDraft('home:family', '')
+  const [date, setDate] = useDraft('home:date', '')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const mine = myGames()
@@ -16,6 +17,7 @@ export default function Home() {
     setBusy(true); setErr('')
     try {
       const { code } = await createGame({ family: family.trim(), date })
+      setFamily(''); setDate('')
       nav(`/host/${code}/people`)
     } catch {
       setErr("That didn't go through. Check your internet and try again.")

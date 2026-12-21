@@ -32,11 +32,11 @@ export const ops = {
     if (!g.links.some(same)) g.links.push(l)
   },
   removeLink: id => g => { g.links = g.links.filter(l => l.id !== id) },
-  saveSub: sub => g => {
+  saveSub: (sub, at = 0) => g => {
     g.subs ??= []
     const i = g.subs.findIndex(s => s.id === sub.id)
     if (i >= 0) g.subs[i] = { ...g.subs[i], ...sub }
-    else g.subs.push(sub)
+    else g.subs.push({ status: 'new', at, ...sub })
   },
   removeSub: id => g => { g.subs = (g.subs ?? []).filter(s => s.id !== id) },
   profile: (playerId, patch) => g => {

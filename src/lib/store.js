@@ -38,6 +38,7 @@ export const meProfile = (...a) => B.meProfile(...a)
 export const meSub = (...a) => B.meSub(...a)
 export const meRemoveSub = (...a) => B.meRemoveSub(...a)
 export const uploadPhoto = (...a) => B.uploadPhoto(...a)
+export const saveState = key => B.saveState(key)
 
 export const setLive = (...a) => B.setLive(...a)
 export const answer = (...a) => B.answer(...a)

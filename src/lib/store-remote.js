@@ -43,8 +43,24 @@ const ping = code => channel(code).send({ type: 'broadcast', event: 'changed', p
 
 // ---- Games (TV, phones, game masters) ----
 const games = new Map() // code -> { server, pending: [fn], live: [fn] }
+// Changes not yet saved are kept on this device until the database has them, so a
+// refresh, a closed tab or a dropped connection never loses typing.
+const OUT = 'ftt:outbox:'
+const readOut = k => { try { return JSON.parse(localStorage.getItem(OUT + k) || '[]') } catch { return [] } }
+function writeOut(k, list) {
+  try {
+    if (list.length) localStorage.setItem(OUT + k, JSON.stringify(list))
+    else localStorage.removeItem(OUT + k)
+  } catch { /* private mode */ }
+}
+const applyHost = (r, doc) => ops[r.op](...r.args)(doc)
+
 const state = code => {
-  if (!games.has(code)) games.set(code, { server: undefined, pending: [], live: [] })
+  if (!games.has(code)) {
+    const pending = readOut('host:' + code)
+    games.set(code, { server: undefined, pending, live: [] })
+    if (pending.length) setTimeout(() => flush(code), 0)
+  }
   return games.get(code)
 }
 const myId = code => { try { return localStorage.getItem('ftt:me:' + code) } catch { return null } }
@@ -53,7 +69,7 @@ function view(code) {
   const st = games.get(code)
   if (!st?.server) return st?.server
   const doc = clone(st.server.doc)
-  for (const f of st.pending) f(doc)
+  for (const r of st.pending) applyHost(r, doc)
   const live = clone(st.server.live)
   if (live) for (const f of st.live) f(live)
   return { ...doc, live }
@@ -96,7 +112,14 @@ if (typeof window !== 'undefined') {
     for (const code of games.keys()) refreshSoon(code, 0)
     for (const t of invites.keys()) refreshSoon('t:' + t, 0)
   }, 8000)
+  // Leaving the page or switching apps: save anything still waiting, right away.
+  const saveNow = () => {
+    for (const [code, st] of games) if (st.pending.length) { clearTimeout(flushTimers.get(code)); flush(code) }
+    for (const t of invites.keys()) { clearTimeout(sendTimers.get(t)); sendInvite(t) }
+  }
+  window.addEventListener('pagehide', saveNow)
   document.addEventListener('visibilitychange', () => {
+    if (document.hidden) saveNow()
     if (!document.hidden) { for (const code of games.keys()) refreshSoon(code, 0); for (const t of invites.keys()) refreshSoon('t:' + t, 0) }
   })
 }
@@ -117,12 +140,22 @@ export async function createGame({ family, date }) {
 // Game master changes to the setup: shown at once, saved half a second later.
 // If someone else saved in between, load theirs and apply ours on top.
 const flushTimers = new Map()
-function hostChange(code, fn) {
-  state(code).pending.push(fn)
+function hostChange(code, op, ...args) {
+  const st = state(code)
+  st.pending.push({ op, args })
+  writeOut('host:' + code, st.pending)
   notify()
   clearTimeout(flushTimers.get(code))
-  flushTimers.set(code, setTimeout(() => flush(code), 500))
+  flushTimers.set(code, setTimeout(() => flush(code), 400))
 }
+// What the "Saved" badge shows for a village or an invite.
+export function saveState(key) {
+  const st = key.startsWith('t:') ? invites.get(key.slice(2)) : games.get(key)
+  if (!st) return 'saved'
+  if (st.failed) return 'offline'
+  return st.pending?.length || st.out?.length || st.flushing || st.sending ? 'saving' : 'saved'
+}
+
 async function flush(code) {
   const st = state(code)
   if (st.flushing) return (st.again = true)
@@ -133,15 +166,18 @@ async function flush(code) {
       const r = await rpc('ftt_load', { p_code: code, p_key: hostKey(code), p_team: null })
       if (!r?.host) throw new Error('Not a game master for ' + code)
       const doc = r.doc
-      for (const f of batch) f(doc)
+      for (const r of batch) applyHost(r, doc)
       const v = await rpc('ftt_save', { p_code: code, p_key: hostKey(code), p_doc: doc, p_version: r.version })
       if (v != null) {
         st.pending = st.pending.slice(batch.length)
+        writeOut('host:' + code, st.pending)
         st.server = { ...r, doc, version: v }
+        st.failed = false
         ping(code)
       }
     }
   } catch (e) {
+    st.failed = true
     console.warn('Save failed, trying again soon', e)
     setTimeout(() => flush(code), 3000)
   } finally {
@@ -156,20 +192,20 @@ async function flushNow(code) {
   while (state(code).flushing || state(code).pending.length) await new Promise(r => setTimeout(r, 200))
 }
 
-export const updateGame = async (code, patch) => hostChange(code, ops.updateGame(patch))
+export const updateGame = async (code, patch) => hostChange(code, 'updateGame', patch)
 export async function savePlayer(code, p) {
   const full = p.id ? p : newPlayer(p)
-  hostChange(code, ops.savePlayer(full))
+  hostChange(code, 'savePlayer', full)
   return full
 }
-export const removePlayer = async (code, id) => hostChange(code, ops.removePlayer(id))
-export const addLink = async (code, l) => hostChange(code, ops.addLink({ id: uid(8), ...l }))
-export const removeLink = async (code, id) => hostChange(code, ops.removeLink(id))
-export const saveSub = async (code, sub) => hostChange(code, ops.saveSub(sub.id ? sub : newSub(sub, now())))
-export const removeSub = async (code, id) => hostChange(code, ops.removeSub(id))
-export const setTeams = async (code, teams) => hostChange(code, ops.setTeams(teams))
+export const removePlayer = async (code, id) => hostChange(code, 'removePlayer', id)
+export const addLink = async (code, l) => hostChange(code, 'addLink', { id: uid(8), ...l })
+export const removeLink = async (code, id) => hostChange(code, 'removeLink', id)
+export const saveSub = async (code, sub) => hostChange(code, 'saveSub', sub.id ? sub : newSub(sub, now()), now())
+export const removeSub = async (code, id) => hostChange(code, 'removeSub', id)
+export const setTeams = async (code, teams) => hostChange(code, 'setTeams', teams)
 export async function startNight(code, deck) {
-  hostChange(code, ops.setDeck(deck))
+  hostChange(code, 'setDeck', deck)
   await flushNow(code)
   await rpc('ftt_live_set', { p_code: code, p_key: hostKey(code), p_patch: freshLive(now()), p_reset: true })
   ping(code)
@@ -201,18 +237,32 @@ export const adjustScore = (code, team, points, reason) => liveChange(code, live
   () => rpc('ftt_adjust', { p_code: code, p_key: hostKey(code), p_entry: { team, points, reason } }))
 
 // ---- Invite links ----
-const invites = new Map() // token -> { server, pending: [fn] }
+// Each invite keeps an outbox of changes: profile edits and facts. Repeated edits to
+// the same thing merge into one, and each is removed only once the database has it.
+const invites = new Map() // token -> { server, out: [record] }
+function inviteState(token) {
+  if (!invites.has(token)) {
+    const out = readOut('invite:' + token)
+    invites.set(token, { server: undefined, out })
+    if (out.length) setTimeout(() => sendInvite(token), 0)
+  }
+  return invites.get(token)
+}
+function applyInvite(r, d) {
+  if (r.op === 'profile') ops.profile(r.pid, r.patch)(d)
+  else if (r.op === 'sub') ops.saveSub(r.sub, r.at)(d)
+  else if (r.op === 'removeSub') ops.removeSub(r.id)(d)
+}
 function inviteView(token) {
   const st = invites.get(token)
   if (!st?.server) return st?.server
   const d = clone(st.server)
-  for (const f of st.pending) f(d)
+  for (const r of st.out) applyInvite(r, d)
   const me = d.players.find(p => p.id === d.me.id)
   return { ...d, me: { ...d.me, ...me } }
 }
 async function refreshInvite(token) {
-  const st = invites.get(token) ?? { pending: [] }
-  invites.set(token, st)
+  const st = inviteState(token)
   try {
     st.server = await rpc('ftt_by_token', { p_token: token })
     if (st.server) channel(st.server.game.code)
@@ -220,45 +270,61 @@ async function refreshInvite(token) {
   notify()
 }
 export async function loadByToken(token) {
-  if (invites.get(token)?.server === undefined) await refreshInvite(token)
+  if (inviteState(token).server === undefined) await refreshInvite(token)
   return inviteView(token) ?? null
 }
 export const peekInvite = token => inviteView(token)
 
-async function inviteChange(token, fn, send) {
-  const st = invites.get(token)
-  st.pending.push(fn)
+const sendTimers = new Map()
+function inviteChange(token, rec) {
+  const st = inviteState(token)
+  const same = st.out.find(r => r.op === rec.op && (
+    (rec.op === 'profile' && r.pid === rec.pid) || (rec.op === 'sub' && r.sub.id === rec.sub.id)))
+  if (same && rec.op === 'profile') same.patch = { ...same.patch, ...rec.patch, profile: { ...same.patch.profile, ...(rec.patch.profile ?? {}) } }
+  else if (same && rec.op === 'sub') same.sub = { ...same.sub, ...rec.sub }
+  else {
+    if (rec.op === 'removeSub') st.out = st.out.filter(r => !(r.op === 'sub' && r.sub.id === rec.id && !r.sent))
+    st.out.push(rec)
+  }
+  writeOut('invite:' + token, st.out)
   notify()
-  try { await send() } catch (e) { console.warn(e) }
-  try { st.server = await rpc('ftt_by_token', { p_token: token }) } catch { /* keep */ }
-  st.pending = st.pending.filter(f => f !== fn)
+  clearTimeout(sendTimers.get(token))
+  sendTimers.set(token, setTimeout(() => sendInvite(token), 600))
+}
+async function sendInvite(token) {
+  const st = inviteState(token)
+  if (st.sending) return (st.again = true)
+  st.sending = true
   notify()
-  if (st.server) ping(st.server.game.code)
+  try {
+    while (st.out.length) {
+      const r = st.out[0]
+      const before = JSON.stringify(r)
+      if (r.op === 'profile') await rpc('ftt_me_profile', { p_token: token, p_player: r.pid, p_patch: r.patch })
+      else if (r.op === 'sub') await rpc('ftt_me_sub', { p_token: token, p_sub: r.sub })
+      else if (r.op === 'removeSub') await rpc('ftt_me_remove_sub', { p_token: token, p_id: r.id })
+      r.sent = true
+      if (JSON.stringify({ ...r, sent: undefined }) === before) st.out = st.out.filter(x => x !== r)
+      else { delete r.sent; break } // edited while sending: send the newer version next
+      writeOut('invite:' + token, st.out)
+    }
+    st.failed = false
+    try { st.server = await rpc('ftt_by_token', { p_token: token }) } catch { /* keep */ }
+    if (st.server) ping(st.server.game.code)
+  } catch (e) {
+    st.failed = true
+    console.warn('Save failed, trying again soon', e)
+    setTimeout(() => sendInvite(token), 3000)
+  } finally {
+    st.sending = false
+    notify()
+    if (st.again || st.out.length) { st.again = false; if (!st.failed) sendInvite(token) }
+  }
 }
 
-// Typing in a profile box saves once the typing pauses.
-const profileWaits = new Map()
-export function meProfile(token, playerId, patch) {
-  const st = invites.get(token)
-  const k = token + playerId
-  const w = profileWaits.get(k) ?? { patch: {}, fns: [] }
-  w.patch = { ...w.patch, ...patch, profile: { ...w.patch.profile, ...(patch.profile ?? {}) } }
-  const fn = ops.profile(playerId, patch)
-  w.fns.push(fn)
-  st.pending.push(fn)
-  notify()
-  clearTimeout(w.timer)
-  w.timer = setTimeout(() => {
-    profileWaits.delete(k)
-    inviteChange(token, () => {}, () => rpc('ftt_me_profile', { p_token: token, p_player: playerId, p_patch: w.patch }))
-      .then(() => { st.pending = st.pending.filter(f => !w.fns.includes(f)); notify() })
-  }, 700)
-  profileWaits.set(k, w)
-}
-export const meSub = (token, sub) => inviteChange(token, ops.saveSub(sub.id ? sub : newSub(sub, now())),
-  () => rpc('ftt_me_sub', { p_token: token, p_sub: sub }))
-export const meRemoveSub = (token, id) => inviteChange(token, ops.removeSub(id),
-  () => rpc('ftt_me_remove_sub', { p_token: token, p_id: id }))
+export const meProfile = (token, playerId, patch) => inviteChange(token, { op: 'profile', pid: playerId, patch })
+export const meSub = (token, sub) => inviteChange(token, { op: 'sub', sub: sub.id ? sub : { ...sub, id: uid(12) }, at: now() })
+export const meRemoveSub = (token, id) => inviteChange(token, { op: 'removeSub', id })
 
 export async function uploadPhoto(code, dataUrl) {
   const blob = await (await fetch(dataUrl)).blob()
