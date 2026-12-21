@@ -343,32 +343,59 @@ function Invites({ data }) {
 function Stops({ data }) {
   const { game } = data
   const stops = game.settings.stops
+  // Grid of cards or one stop per line. Remembered on this device.
+  const [view, setView] = useDraft('stopsView', 'grid')
   const set = (id, patch) => updateGame(game.code, { settings: { stops: { ...stops, [id]: { ...stops[id], ...patch } } } })
   const total = STOPS.filter(s => s.defaultCount && stops[s.id]?.on).reduce((n, s) => n + Number(stops[s.id].count || 0), 0)
+  const controls = (s, st) => s.defaultCount ? (
+    <>
+      <label className="toggle"><input type="checkbox" checked={st.on} onChange={e => set(s.id, { on: e.target.checked })} /> Include</label>
+      <label className="toggle small">Questions <input style={{ width: 64 }} type="number" min="1" max="15" value={st.count} disabled={!st.on} onChange={e => set(s.id, { count: e.target.value })} /></label>
+    </>
+  ) : <span className="small muted">Always part of the story</span>
   return (
     <>
-      <div className="notice">Pick the stops for your game night. <strong>{total} questions</strong> in all, about {Math.round(total * 2.2)} minutes of play.</div>
-      <div className="stops">
-        {STOPS.map(s => {
-          const st = stops[s.id] ?? { on: true, count: 0 }
-          return (
-            <div key={s.id} className={`stop ${st.on ? '' : 'off'}`}>
-              <img src={`${import.meta.env.BASE_URL}art/${s.art}.jpg`} alt="" />
-              <div className="b">
-                <h3 style={{ color: 'var(--red)' }}>{s.name}</h3>
-                <div className="small muted">{s.place}{s.type ? ` · ${s.type}` : ''}</div>
-                <div className="small">{s.what}</div>
-                {s.defaultCount ? (
-                  <div className="row">
-                    <label className="toggle"><input type="checkbox" checked={st.on} onChange={e => set(s.id, { on: e.target.checked })} /> Include</label>
-                    <label className="toggle small" style={{ marginLeft: 'auto' }}>Questions <input style={{ width: 64 }} type="number" min="1" max="15" value={st.count} disabled={!st.on} onChange={e => set(s.id, { count: e.target.value })} /></label>
-                  </div>
-                ) : <span className="small muted">Always part of the story</span>}
-              </div>
-            </div>
-          )
-        })}
+      <div className="notice row" style={{ justifyContent: 'space-between' }}>
+        <span>Pick the stops for your game night. <strong>{total} questions</strong> in all, about {Math.round(total * 2.2)} minutes of play.</span>
+        <span className="view-switch" role="group" aria-label="View">
+          <button type="button" className={view === 'grid' ? 'on' : ''} aria-pressed={view === 'grid'} onClick={() => setView('grid')}>▦ Grid</button>
+          <button type="button" className={view === 'list' ? 'on' : ''} aria-pressed={view === 'list'} onClick={() => setView('list')}>☰ Lines</button>
+        </span>
       </div>
+      {view === 'list' ? (
+        <div className="paper stop-lines">
+          {STOPS.map(s => {
+            const st = stops[s.id] ?? { on: true, count: 0 }
+            return (
+              <div key={s.id} className={`stop-line ${st.on || !s.defaultCount ? '' : 'off'}`}>
+                <img src={`${import.meta.env.BASE_URL}art/${s.art}.jpg`} alt="" />
+                <div className="stop-line-text">
+                  <strong style={{ color: 'var(--red)' }}>{s.name}</strong> <span className="small muted">{s.place}{s.type ? ` · ${s.type}` : ''}</span>
+                  <div className="small">{s.what}</div>
+                </div>
+                <div className="row stop-line-ctl">{controls(s, st)}</div>
+              </div>
+            )
+          })}
+        </div>
+      ) : (
+        <div className="stops">
+          {STOPS.map(s => {
+            const st = stops[s.id] ?? { on: true, count: 0 }
+            return (
+              <div key={s.id} className={`stop ${st.on ? '' : 'off'}`}>
+                <img src={`${import.meta.env.BASE_URL}art/${s.art}.jpg`} alt="" />
+                <div className="b">
+                  <h3 style={{ color: 'var(--red)' }}>{s.name}</h3>
+                  <div className="small muted">{s.place}{s.type ? ` · ${s.type}` : ''}</div>
+                  <div className="small">{s.what}</div>
+                  <div className="row" style={{ justifyContent: 'space-between' }}>{controls(s, st)}</div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
     </>
   )
 }
