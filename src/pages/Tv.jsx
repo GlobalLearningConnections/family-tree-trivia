@@ -1,0 +1,313 @@
+import { useEffect, useState } from 'react'
+import { useParams } from 'react-router-dom'
+import QRCode from 'qrcode'
+import { useGame } from '../lib/useGame.js'
+import { current } from '../lib/night.js'
+import { timeLeft, clueIndex } from '../lib/steps.js'
+import { totals, trainOrder, scoreQuestion, pollTop, awards } from '../lib/score.js'
+import { STOPS } from '../lib/challenges.js'
+import { useNow } from '../lib/useNow.js'
+import Garland from '../components/Garland.jsx'
+import '../tv.css'
+
+const BASE = import.meta.env.BASE_URL
+const art = name => `${BASE}art/${name}.jpg`
+
+export default function Tv() {
+  const { code } = useParams()
+  const data = useGame(code)
+  const now = useNow(250)
+  if (!data) return <div className="tv"><Garland /></div>
+  if (!data.live) return <div className="tv" style={{ backgroundImage: `url(${art('village')})` }}><Garland /><div className="tv-center"><div className="tv-card"><h1>The {data.game.family} Christmas Village</h1><p>Game night hasn't started yet.</p></div></div></div>
+  const { step, q } = current(data)
+  const stop = STOPS.find(s => s.id === step.stop)
+  const teams = data.teams
+  const { sum } = totals(data.deck, data.live, teams)
+  const bg = step.type === 'lobby' ? 'village' : stop?.art ?? 'village'
+  return (
+    <div className={`tv mode-${step.type} at-${step.stop ?? 'village'}`} style={{ backgroundImage: `url(${art(bg)})` }}>
+      <div className="snow" aria-hidden="true" />
+      <Garland />
+      {step.type === 'lobby' && <Lobby data={data} />}
+      {step.type === 'intro' && <Intro data={data} />}
+      {step.type === 'stop' && <StopCard stop={stop} data={data} />}
+      {(step.type === 'q' || step.type === 'reveal') && q && <Question q={q} data={data} now={now} reveal={step.type === 'reveal'} />}
+      {step.type === 'train' && <Train data={data} sum={sum} stop={stop} />}
+      {step.type === 'mailbox' && <Mailbox data={data} sum={sum} />}
+      {step.type === 'key' && <KeyScene data={data} sum={sum} />}
+      {step.type === 'northpole' && <NorthPole data={data} sum={sum} />}
+      {step.type === 'awards' && <Awards data={data} />}
+      {['stop', 'train'].includes(step.type) && <ScoreStrip teams={teams} sum={sum} />}
+      <FixLog live={data.live} teams={teams} now={now} />
+    </div>
+  )
+}
+
+function Lobby({ data }) {
+  const url = `${location.origin}${location.pathname}#/play/${data.game.code}`
+  const [qr, setQr] = useState('')
+  useEffect(() => { QRCode.toDataURL(url, { margin: 1, width: 360, color: { dark: '#2A1A33', light: '#FFF6E0' } }).then(setQr) }, [url])
+  return (
+    <div className="tv-center">
+      <div className="tv-card lobby">
+        <div>
+          <h1>The {data.game.family} Christmas Village</h1>
+          <p className="big">Scan with your phone to join, then tap your name.</p>
+          <p className="mono">{url.replace(/^https?:\/\//, '')}</p>
+        </div>
+        {qr && <img src={qr} alt="QR code to join the game" className="qr" />}
+      </div>
+    </div>
+  )
+}
+
+function Intro({ data }) {
+  const jingles = [
+    ['The fog', 'The village runs on family memories, and tonight they have gone foggy.'],
+    ['Your scroll', 'Every right answer writes a glowing line on your team\'s Memory Scroll.'],
+    ['Your phones', 'Anyone on your team can answer. Tap Lock in when you agree. Locked is locked.'],
+    ['No hints', 'If a question is about you, your phone goes quiet. Zip it!'],
+    ['The key', 'At midnight the Enchanted Mailbox gives the Golden Key to the best memory keepers.'],
+  ]
+  return (
+    <div className="tv-split">
+      <div className="tv-card">
+        <h1>All aboard the Christmas Eve Express!</h1>
+        <ol className="jingles">{jingles.map(([t, d], i) => <li key={t} style={{ animationDelay: `${i * 0.6}s` }}><strong>{t}.</strong> {d}</li>)}</ol>
+      </div>
+      <div className="tv-card teams-reveal">
+        <h2>Tonight's crews</h2>
+        {data.teams.map((t, i) => (
+          <div key={t.id} className="team-row" style={{ animationDelay: `${1 + i * 0.5}s`, borderColor: t.colour }}>
+            <span className="dot" style={{ background: t.colour }} /><strong>{t.name}</strong>
+            <span className="small">{t.members.map(id => data.players.find(p => p.id === id)?.name).filter(Boolean).join(', ')}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function StopCard({ stop, data }) {
+  return (
+    <div className="tv-center">
+      <div className="tv-card stopcard">
+        <p className="kicker">Next stop</p>
+        <h1>{stop.name}</h1>
+        <p className="big">{stop.place}</p>
+        <p>{stop.what}</p>
+        {stop.id === 'snowball' && data.game.settings.bet && <p className="big">Place your bet on your phones: up to 5 points. Win it or lose it!</p>}
+      </div>
+    </div>
+  )
+}
+
+function Timer({ left, total }) {
+  const pct = total ? left / total : 0
+  return (
+    <div className={`bauble ${left <= 5 ? 'hurry' : ''}`} aria-label={`${left} seconds left`}>
+      <svg viewBox="0 0 100 110"><rect x="42" y="0" width="16" height="12" rx="2" fill="#C9A43A" /><circle cx="50" cy="62" r="44" fill="#B0123F" /><circle cx="50" cy="62" r="44" fill="none" stroke="#FFC94A" strokeWidth="6" strokeDasharray={`${pct * 276} 276`} transform="rotate(-90 50 62)" /></svg>
+      <span>{left}</span>
+    </div>
+  )
+}
+
+function Question({ q, data, now, reveal }) {
+  const live = data.live
+  const teams = data.teams
+  const ans = live.answers[q.id] ?? {}
+  const left = timeLeft(live, now) ?? 0
+  const clue = reveal ? q.clues?.length - 1 : clueIndex(q, live, now)
+  const pts = reveal ? scoreQuestion(q, ans, teams, live.votes[q.id], live.bets) : null
+  const votes = live.votes[q.id] ?? {}
+  const top = q.kind === 'poll' && reveal ? pollTop(q, votes) : []
+  const zoom = q.zoom && !reveal ? Math.max(1, 5 - 4 * ((now - live.at) / (q.seconds * 1000))) : 1
+  return (
+    <div className="tv-q">
+      <div className="tv-card qcard">
+        <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <h2 className="prompt">{q.prompt}</h2>
+          {!reveal && <Timer left={left} total={q.seconds} />}
+        </div>
+        {q.quote && <blockquote className="letter">"{q.quote}"</blockquote>}
+        {q.img && <div className="qimg"><img src={q.img} alt="" style={{ transform: `scale(${zoom})` }} /></div>}
+        {q.kind === 'clues' && <ol className="clues">{q.clues.slice(0, clue + 1).map((c, i) => <li key={i}>{c}</li>)}</ol>}
+        {q.kind === 'number' && reveal && <p className="answer-big">{q.answer}</p>}
+        {q.kind === 'order' && <Ornaments q={q} reveal={reveal} />}
+        {['choice', 'clues', 'poll'].includes(q.kind) && (
+          <div className={`options n${q.options.length}`}>
+            {q.options.map((o, i) => {
+              const right = reveal && (q.kind === 'poll' ? top.includes(o.id) : o.id === q.answer)
+              const n = Object.values(votes).filter(v => v === o.id).length
+              return <div key={o.id} className={`opt ${right ? 'right' : ''} ${reveal && !right ? 'dim' : ''}`}><span className="orn">{String.fromCharCode(65 + i)}</span>{o.label}{q.kind === 'poll' && reveal && <span className="votes">{n} votes</span>}</div>
+            })}
+          </div>
+        )}
+      </div>
+      <div className="lockrow">
+        {teams.map(t => {
+          const a = ans[t.id]
+          return (
+            <div key={t.id} className={`lock ${a?.locked ? 'on' : ''}`} style={{ borderColor: t.colour }}>
+              <span className="dot" style={{ background: t.colour }} />{t.name}
+              {!reveal && <span className="small">{a?.locked ? ' locked' : a ? ' thinking' : ''}</span>}
+              {reveal && <strong className={pts[t.id] > 0 ? 'plus' : ''}> {pts[t.id] > 0 ? `+${pts[t.id]}` : pts[t.id] < 0 ? pts[t.id] : ''}</strong>}
+              {reveal && q.kind === 'number' && a && <span className="small"> ({a.value})</span>}
+            </div>
+          )
+        })}
+      </div>
+      {q.stop === 'lightup' && <TownTree data={data} />}
+    </div>
+  )
+}
+
+// Trim the Perfect Tree: ornaments glide into the right order and spin on the reveal.
+function Ornaments({ q, reveal }) {
+  const order = reveal ? q.answer : q.options.map(o => o.id)
+  const cols = ['#FF1FA8', '#FFB23A', '#22D3F5', '#2EE08A']
+  return (
+    <div className="forest">
+      {order.map((id, i) => {
+        const o = q.options.find(x => x.id === id)
+        return (
+          <div key={id} className={`ftree ${reveal ? 'spin' : ''}`} style={{ '--h': `${150 + ((i * 53) % 70)}px`, animationDelay: `${i * 0.35}s` }}>
+            <svg viewBox="0 0 100 130" aria-hidden="true"><path d="M50 4 L88 104 H12 Z" fill="#1E6B45" /><path d="M50 4 L72 62 H28 Z" fill="#2A8A58" /><rect x="44" y="104" width="12" height="18" fill="#6B3E1E" /><circle cx="50" cy="66" r="16" fill={cols[i % 4]} stroke="#fff6e0" strokeWidth="3" /></svg>
+            {reveal && <span className="rank">{i + 1}</span>}
+            <span className="flabel">{o?.label}</span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+// Light Up the Town Tree: each right answer lights a strand in that team's colour.
+function TownTree({ data }) {
+  const qs = data.deck.filter(q => q.stop === 'lightup' && data.live.revealed[q.id])
+  const strands = []
+  for (const q of qs) {
+    const p = scoreQuestion(q, data.live.answers[q.id], data.teams)
+    for (const t of data.teams) if (p[t.id] > 0) strands.push(t.colour)
+  }
+  const rows = 6
+  return (
+    <svg className="towntree" viewBox="0 0 200 240" aria-hidden="true">
+      <path d="M100 10 L180 200 H20 Z" fill="#174F33" />
+      {Array.from({ length: rows }, (_, r) => {
+        const y = 40 + r * 28, half = 12 + r * 13
+        return Array.from({ length: 5 + r }, (_, k) => {
+          const idx = (r * (r + 9)) / 2 + k
+          const c = strands[idx % Math.max(1, strands.length)]
+          const lit = idx < strands.length
+          return <circle key={`${r}-${k}`} cx={100 - half + (k * 2 * half) / (4 + r)} cy={y + ((k % 2) * 6)} r="5" fill={lit ? c : '#3a4a3f'} className={lit ? 'glow' : ''} />
+        })
+      })}
+      <polygon points="100,0 106,14 121,14 109,22 114,36 100,27 86,36 91,22 79,14 94,14" fill={strands.length ? '#FFC94A' : '#7a6a3a'} />
+      <rect x="90" y="200" width="20" height="26" fill="#6B3E1E" />
+    </svg>
+  )
+}
+
+function Train({ data, sum, stop }) {
+  const order = trainOrder(sum, data.teams)
+  return (
+    <div className="tv-center">
+      <div className="tv-card wide">
+        <p className="kicker">Leaving {stop?.place ?? 'the station'}</p>
+        <h1>All aboard!</h1>
+        <div className="train">
+          {order.map((t, i) => (
+            <div key={t.id} className="car" style={{ background: t.colour, animationDelay: `${i * 0.2}s` }}>
+              <span className="role">{i === 0 ? 'Conductor' : i === order.length - 1 ? 'Caboose' : `Car ${i + 1}`}</span>
+              <strong>{t.name}</strong>
+              <span className="pts">{sum[t.id]}</span>
+            </div>
+          ))}
+          <svg className="engine" viewBox="0 0 120 80" aria-hidden="true"><rect x="10" y="30" width="70" height="34" rx="6" fill="#B0123F" /><rect x="60" y="12" width="30" height="52" rx="4" fill="#7A0C2C" /><rect x="66" y="18" width="18" height="14" rx="2" fill="#FFE7A0" /><rect x="22" y="14" width="12" height="18" fill="#2A1A33" /><path d="M14 64 L2 74 H20 Z" fill="#C9A43A" /><circle cx="30" cy="68" r="10" fill="#2A1A33" stroke="#C9A43A" strokeWidth="3" /><circle cx="70" cy="68" r="10" fill="#2A1A33" stroke="#C9A43A" strokeWidth="3" /><circle cx="28" cy="8" r="7" fill="#fff" opacity=".8" className="puff" /></svg>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Mailbox({ data, sum }) {
+  const order = [...trainOrder(sum, data.teams)].reverse()
+  return (
+    <div className="tv-center">
+      <div className="tv-card wide">
+        <h1>The Enchanted Mailbox</h1>
+        <p className="big">Every crew posts its Memory Scroll. The mailbox reads them one by one…</p>
+        <div className="scrolls">
+          {order.map((t, i) => <div key={t.id} className="scroll" style={{ animationDelay: `${i * 1.2}s`, borderColor: t.colour }}><strong>{t.name}</strong><span>{sum[t.id]} lines</span></div>)}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function KeyScene({ data, sum }) {
+  const top = trainOrder(sum, data.teams)
+  const best = sum[top[0]?.id]
+  const winners = top.filter(t => sum[t.id] === best)
+  return (
+    <div className="tv-center">
+      <div className="tv-card keycard">
+        <svg className="key" viewBox="0 0 120 60" aria-hidden="true"><circle cx="24" cy="30" r="18" fill="none" stroke="#FFC94A" strokeWidth="8" /><rect x="40" y="26" width="70" height="8" rx="3" fill="#FFC94A" /><rect x="88" y="34" width="8" height="14" fill="#FFC94A" /><rect x="100" y="34" width="8" height="10" fill="#FFC94A" /></svg>
+        <p className="kicker">The Golden Key goes to</p>
+        <h1>{winners.map(t => t.name).join(' and ')}!</h1>
+        <p className="big">Turn it in the clock tower…</p>
+      </div>
+    </div>
+  )
+}
+
+function NorthPole({ data, sum }) {
+  const top = trainOrder(sum, data.teams)
+  const best = sum[top[0]?.id]
+  const winners = top.filter(t => sum[t.id] === best)
+  return (
+    <div className="northpole">
+      <div className="aurora" aria-hidden="true" />
+      <div className="tv-center">
+        <div className="tv-card">
+          <p className="kicker">The village melts away into…</p>
+          <h1>The North Pole!</h1>
+          <p className="big">{winners.map(t => t.name).join(' and ')} saved Christmas in the {data.game.family} Christmas Village.</p>
+          <p>{winners.flatMap(t => t.members).map(id => data.players.find(p => p.id === id)?.name).filter(Boolean).join(' · ')}</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Awards({ data }) {
+  const list = awards(data.deck, data.live, data.teams)
+  const name = id => data.teams.find(t => t.id === id)?.name
+  return (
+    <div className="tv-center">
+      <div className="tv-card wide">
+        <h1>Time to open presents!</h1>
+        <div className="presents">
+          {list.map((a, i) => (
+            <div key={a.title} className="present" style={{ animationDelay: `${i * 2.5}s` }}>
+              <div className="box" style={{ animationDelay: `${i * 2.5}s` }} aria-hidden="true" />
+              <div className="inside" style={{ animationDelay: `${i * 2.5 + 0.8}s` }}><strong>{a.title}</strong><span>{name(a.team)}</span><span className="small">{a.note}</span></div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function ScoreStrip({ teams, sum }) {
+  const order = trainOrder(sum, teams)
+  return <div className="scorestrip">{order.map(t => <span key={t.id} style={{ borderColor: t.colour }}><span className="dot" style={{ background: t.colour }} />{t.name} <strong>{sum[t.id]}</strong></span>)}</div>
+}
+
+function FixLog({ live, teams, now }) {
+  const recent = (live.adjust ?? []).filter(a => now - a.at < 12000)
+  if (!recent.length) return null
+  return <div className="fixlog">{recent.map(a => <div key={a.at}>Game master: +{a.points} to {teams.find(t => t.id === a.team)?.name} for {a.reason}</div>)}</div>
+}

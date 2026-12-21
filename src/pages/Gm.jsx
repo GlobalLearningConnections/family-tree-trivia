@@ -1,0 +1,72 @@
+import { useState } from 'react'
+import { useParams, Link } from 'react-router-dom'
+import { useGame } from '../lib/useGame.js'
+import { isHost, setLive, adjustScore } from '../lib/store.js'
+import { current, goTo, skipIndex } from '../lib/night.js'
+import { timeLeft } from '../lib/steps.js'
+import { totals, trainOrder, scoreQuestion } from '../lib/score.js'
+import { STOPS } from '../lib/challenges.js'
+import { useNow } from '../lib/useNow.js'
+
+const STEP_LABEL = { lobby: 'Lobby: everyone joins', intro: 'Christmas Eve Express: how to play and teams', stop: 'Arrive at a new stop', q: 'Question open', reveal: 'Answer revealed', train: 'All aboard: the train leaderboard', mailbox: 'The Enchanted Mailbox reads the scrolls', key: 'The Golden Key', northpole: 'Welcome to the North Pole', awards: 'Opening the presents' }
+
+export default function Gm() {
+  const { code } = useParams()
+  const data = useGame(code)
+  const now = useNow(500)
+  const [fix, setFix] = useState({ team: '', points: 1, reason: '' })
+  if (data === undefined) return <div className="scene" />
+  if (!data || !isHost(code)) return <div className="scene"><div className="wrap"><div className="paper">Only the game masters can open this. <Link to="/">Home</Link></div></div></div>
+  if (!data.live) return <div className="scene"><div className="wrap"><div className="paper">The game hasn't started. Start it from <Link to={`/host/${code}/teams`}>Teams</Link>.</div></div></div>
+  const { steps, step, q } = current(data)
+  const teams = data.teams
+  const { sum } = totals(data.deck, data.live, teams)
+  const left = timeLeft(data.live, now)
+  const stop = STOPS.find(s => s.id === step.stop)
+  const ans = q ? data.live.answers[q.id] ?? {} : {}
+  const answerLabel = q ? (q.kind === 'number' ? q.answer : q.kind === 'order' ? q.answer.map(id => q.options.find(o => o.id === id)?.label).join(', ') : q.kind === 'poll' ? 'Family vote' : q.options.find(o => o.id === q.answer)?.label) : null
+  const pts = q && step.type === 'reveal' ? scoreQuestion(q, ans, teams, data.live.votes[q.id], data.live.bets) : null
+  const i = data.live.step
+  return (
+    <div className="scene">
+      <div className="wrap" style={{ maxWidth: 760 }}>
+        <div className="row" style={{ justifyContent: 'space-between' }}>
+          <h2 style={{ margin: 0 }}>Game master</h2>
+          <span className="row small"><a className="btn gold small" href={`#/tv/${code}`} target="_blank" rel="noreferrer">Open TV screen</a><Link className="btn ghost small" style={{ background: 'var(--paper)' }} to={`/host/${code}/people`}>Setup</Link></span>
+        </div>
+        <div className="paper" style={{ marginTop: 12 }}>
+          <div className="small muted">Step {i + 1} of {steps.length}{stop ? ` · ${stop.name}` : ''}</div>
+          <h3>{STEP_LABEL[step.type]}</h3>
+          {q && <p style={{ fontSize: 20, margin: '4px 0' }}>{q.prompt}{q.quote && <em> "{q.quote}"</em>}</p>}
+          {q && <p style={{ margin: '4px 0' }}><strong>Answer:</strong> {answerLabel}</p>}
+          {step.type === 'q' && <p><strong>{left}s left</strong>{data.live.pausedLeft != null && ' (paused)'} · {Object.values(ans).filter(a => a.locked).length} of {teams.length} teams locked in</p>}
+          <div className="row" style={{ marginTop: 10 }}>
+            <button className="btn ghost" onClick={() => goTo(data, i - 1)} disabled={i === 0}>Back</button>
+            <button className="btn" style={{ flex: 1, justifyContent: 'center', fontSize: 20, minHeight: 56 }} onClick={() => goTo(data, i + 1)} disabled={i >= steps.length - 1}>{step.type === 'q' ? 'Reveal the answer' : 'Next'}</button>
+          </div>
+          {step.type === 'q' && (
+            <div className="row" style={{ marginTop: 10 }}>
+              <button className="btn ghost small" onClick={() => setLive(code, { endsAt: data.live.endsAt + 15000, pausedLeft: data.live.pausedLeft != null ? data.live.pausedLeft + 15 : null })}>+15 seconds</button>
+              {data.live.pausedLeft == null
+                ? <button className="btn ghost small" onClick={() => setLive(code, { pausedLeft: left })}>Pause</button>
+                : <button className="btn ghost small" onClick={() => setLive(code, { endsAt: Date.now() + data.live.pausedLeft * 1000, pausedLeft: null })}>Resume</button>}
+              <button className="btn ghost small" onClick={() => goTo(data, skipIndex(data))}>Skip this question</button>
+            </div>
+          )}
+          {pts && <p className="small">Points: {teams.map(t => `${t.name} ${pts[t.id] > 0 ? '+' : ''}${pts[t.id]}`).join(' · ')}</p>}
+        </div>
+        <div className="paper">
+          <h3>Scores</h3>
+          {trainOrder(sum, teams).map((t, k) => <div key={t.id} className="row" style={{ justifyContent: 'space-between' }}><span><span style={{ display: 'inline-block', width: 14, height: 14, borderRadius: 99, background: t.colour, marginRight: 8 }} />{t.name}{k === 0 ? ' (Conductor)' : k === teams.length - 1 ? ' (Caboose)' : ''}</span><strong>{sum[t.id]}</strong></div>)}
+          <form className="row" style={{ marginTop: 12 }} onSubmit={e => { e.preventDefault(); if (fix.team && fix.reason.trim()) { adjustScore(code, fix.team, Number(fix.points), fix.reason.trim()); setFix({ team: '', points: 1, reason: '' }) } }}>
+            <select aria-label="Team" value={fix.team} onChange={e => setFix({ ...fix, team: e.target.value })} style={{ width: 'auto' }}><option value="">Give points to…</option>{teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
+            <input aria-label="Points" type="number" min="1" max="10" value={fix.points} onChange={e => setFix({ ...fix, points: e.target.value })} style={{ width: 70 }} />
+            <input aria-label="Reason" placeholder="Reason (shown on TV)" value={fix.reason} onChange={e => setFix({ ...fix, reason: e.target.value })} style={{ flex: 1, minWidth: 160 }} />
+            <button className="btn small">Add points</button>
+          </form>
+          <p className="small muted">Game masters can only add points, and every fix shows on the TV with its reason.</p>
+        </div>
+      </div>
+    </div>
+  )
+}

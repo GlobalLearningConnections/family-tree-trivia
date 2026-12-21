@@ -2,6 +2,9 @@ import { HashRouter, Routes, Route } from 'react-router-dom'
 import Home from './pages/Home.jsx'
 import Host from './pages/Host.jsx'
 import Me from './pages/Me.jsx'
+import Tv from './pages/Tv.jsx'
+import Play from './pages/Play.jsx'
+import Gm from './pages/Gm.jsx'
 
 export default function App() {
   return (
@@ -10,6 +13,9 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/host/:code/*" element={<Host />} />
         <Route path="/me/:token" element={<Me />} />
+        <Route path="/tv/:code" element={<Tv />} />
+        <Route path="/play/:code" element={<Play />} />
+        <Route path="/gm/:code" element={<Gm />} />
         <Route path="*" element={<Home />} />
       </Routes>
     </HashRouter>

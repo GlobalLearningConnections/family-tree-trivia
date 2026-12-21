@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { useParams, NavLink, Routes, Route, Navigate, Link } from 'react-router-dom'
 import { useGame, inviteUrl } from '../lib/useGame.js'
-import { savePlayer, removePlayer, addLink, removeLink, updateGame, saveSub, removeSub, isHost } from '../lib/store.js'
+import { savePlayer, removePlayer, addLink, removeLink, updateGame, saveSub, removeSub, isHost, setTeams, startNight } from '../lib/store.js'
+import { makeTeams, TEAM_COLOURS } from '../lib/teams.js'
+import { buildDeck } from '../lib/deck.js'
+import { useNavigate } from 'react-router-dom'
 import { STOPS, RELATIONS } from '../lib/challenges.js'
 import { ageOf, isKid, kidsManagedBy, describeLink, parentsOf } from '../lib/family.js'
 
@@ -11,7 +14,7 @@ export default function Host() {
   if (data === undefined) return <div className="scene" />
   if (!data || !isHost(code)) return <div className="scene"><div className="wrap"><div className="paper">This village wasn't found on this device. <Link to="/">Go home</Link></div></div></div>
   const g = data.game
-  const tabs = [['people', 'People'], ['connections', 'Connections'], ['invites', 'Invites'], ['stops', 'Village stops'], ['questions', 'Questions'], ['settings', 'Settings']]
+  const tabs = [['people', 'People'], ['connections', 'Connections'], ['invites', 'Invites'], ['stops', 'Village stops'], ['questions', 'Questions'], ['teams', 'Teams and start'], ['settings', 'Settings']]
   return (
     <div className="scene">
       <div className="lights" aria-hidden="true" />
@@ -26,6 +29,7 @@ export default function Host() {
           <Route path="stops" element={<Stops data={data} />} />
           <Route path="questions" element={<Questions data={data} />} />
           <Route path="settings" element={<Settings data={data} />} />
+          <Route path="teams" element={<Teams data={data} />} />
           <Route path="*" element={<Navigate to="people" replace />} />
         </Routes>
       </div>
@@ -234,5 +238,61 @@ function Settings({ data }) {
       </div>
       <label className="toggle" style={{ marginTop: 14 }}><input type="checkbox" checked={s.bet} onChange={e => set({ bet: e.target.checked })} /> Teams can bet points on the Midnight Snowball</label>
     </div>
+  )
+}
+
+function Teams({ data }) {
+  const { game, players, links, teams, live } = data
+  const nav = useNavigate()
+  const [count, setCount] = useState(() => teams?.length || Math.max(2, Math.round(players.length / 4)))
+  const [seed, setSeed] = useState(1)
+  const [confirmStart, setConfirmStart] = useState(false)
+  const nameOf = id => players.find(p => p.id === id)?.name ?? '?'
+  const make = s => setTeams(game.code, makeTeams(players, links, count, s))
+  const move = (id, to) => setTeams(game.code, teams.map((t, i) => ({ ...t, members: i === to ? [...t.members.filter(m => m !== id), id] : t.members.filter(m => m !== id) })))
+  const rename = (i, name) => setTeams(game.code, teams.map((t, k) => (k === i ? { ...t, name } : t)))
+  const deckSize = buildDeck(data).length
+  async function start() {
+    if (live && !confirmStart) { setConfirmStart(true); return }
+    await startNight(game.code, buildDeck(data, Date.now() % 100000))
+    nav(`/gm/${game.code}`)
+  }
+  return (
+    <>
+      <div className="paper">
+        <h2>Fair teams</h2>
+        <p className="muted">Teams spread ages evenly and split up couples and households, so nobody's team is full of the people who know their facts.</p>
+        <div className="row">
+          <label className="toggle" htmlFor="tc">Number of teams</label>
+          <input id="tc" type="number" min="2" max="12" value={count} onChange={e => setCount(Number(e.target.value))} style={{ width: 80 }} />
+          <button className="btn" onClick={() => { setSeed(seed + 1); make(seed + 1) }} disabled={players.length < 2}>{teams?.length ? 'Shuffle again' : 'Make teams'}</button>
+        </div>
+      </div>
+      {teams?.length > 0 && (
+        <div className="stops" style={{ marginTop: 16 }}>
+          {teams.map((t, i) => (
+            <div key={t.id} className="paper" style={{ borderTop: `8px solid ${t.colour ?? TEAM_COLOURS[i]}`, marginTop: 0 }}>
+              <input aria-label="Team name" value={t.name} onChange={e => rename(i, e.target.value)} style={{ fontWeight: 800 }} />
+              <ul style={{ paddingLeft: 18 }}>
+                {t.members.map(id => (
+                  <li key={id} className="row" style={{ justifyContent: 'space-between' }}>{nameOf(id)}
+                    <select aria-label={`Move ${nameOf(id)}`} value={i} onChange={e => move(id, Number(e.target.value))} style={{ width: 'auto', padding: '2px 6px' }}>{teams.map((x, k) => <option key={x.id} value={k}>{x.name}</option>)}</select>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="paper">
+        <h2>Start game night</h2>
+        <p>{deckSize} questions are ready from what the family sent in and their profiles.</p>
+        <div className="row">
+          <button className="btn gold" onClick={start} disabled={!teams?.length || !deckSize}>{live ? (confirmStart ? 'Yes, restart from the beginning' : 'Restart game night') : 'Start game night'}</button>
+          {live && <a className="btn" href={`#/gm/${game.code}`}>Back to the game master panel</a>}
+        </div>
+        <p className="small muted">The TV is at <strong>#/tv/{game.code}</strong> and phones join by scanning the code on the TV.</p>
+      </div>
+    </>
   )
 }

@@ -1,0 +1,145 @@
+import { useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { useGame } from '../lib/useGame.js'
+import { answer, vote, placeBet } from '../lib/store.js'
+import { current } from '../lib/night.js'
+import { timeLeft, clueIndex } from '../lib/steps.js'
+import { totals, trainOrder, scoreQuestion } from '../lib/score.js'
+import { teamOf } from '../lib/teams.js'
+import { STOPS } from '../lib/challenges.js'
+import { useNow } from '../lib/useNow.js'
+import Garland from '../components/Garland.jsx'
+
+const KEY = code => 'ftt:me:' + code
+
+export default function Play() {
+  const { code } = useParams()
+  const data = useGame(code)
+  const now = useNow(500)
+  const [meId, setMeId] = useState(() => { try { return localStorage.getItem(KEY(code)) } catch { return null } })
+  const [find, setFind] = useState('')
+  if (data === undefined) return <div className="scene" />
+  if (!data) return <Shell><div className="paper">No game with code {code}.</div></Shell>
+  const me = data.players.find(p => p.id === meId)
+  if (!me) {
+    const list = data.players.filter(p => p.name.toLowerCase().includes(find.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name))
+    return (
+      <Shell>
+        <h1 style={{ fontSize: 34 }}>The {data.game.family} Christmas Village</h1>
+        <div className="paper">
+          <h2>Who are you?</h2>
+          <input aria-label="Find your name" placeholder="Type your name" value={find} onChange={e => setFind(e.target.value)} />
+          <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
+            {list.map(p => <button key={p.id} className="btn ghost" onClick={() => { try { localStorage.setItem(KEY(code), p.id) } catch { /* private mode */ } setMeId(p.id) }}>{p.name}</button>)}
+          </div>
+        </div>
+      </Shell>
+    )
+  }
+  const team = teamOf(data.teams, me.id)
+  const switchMe = () => { try { localStorage.removeItem(KEY(code)) } catch { /* ignore */ } setMeId(null) }
+  return (
+    <Shell colour={team?.colour}>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <div><strong style={{ fontSize: 20 }}>{me.name}</strong>{team && <div className="small"><span className="dot" style={{ background: team.colour, display: 'inline-block', width: 12, height: 12, borderRadius: 99, marginRight: 6 }} />Team {team.name}</div>}</div>
+        <button className="btn small ghost" style={{ background: 'var(--paper)' }} onClick={switchMe}>Not you?</button>
+      </div>
+      {!data.live ? <div className="paper" style={{ marginTop: 12 }}>You're in! Game night hasn't started yet.</div> : <Live data={data} me={me} team={team} now={now} />}
+    </Shell>
+  )
+}
+
+function Shell({ children, colour }) {
+  return (
+    <div className="scene" style={{ backgroundImage: `linear-gradient(180deg, rgba(34,20,60,.3), rgba(22,12,41,.9)), url(${import.meta.env.BASE_URL}art/village-phone.jpg)`, borderTop: colour ? `6px solid ${colour}` : undefined }}>
+      <div style={{ height: 40, overflow: 'hidden' }}><Garland count={8} /></div>
+      <div className="wrap" style={{ maxWidth: 520, paddingTop: 8 }}>{children}</div>
+    </div>
+  )
+}
+
+function Live({ data, me, team, now }) {
+  const { step, q } = current(data)
+  const stop = STOPS.find(s => s.id === step.stop)
+  const { sum } = totals(data.deck, data.live, data.teams)
+  if (!team) return <div className="paper" style={{ marginTop: 12 }}>You're watching! You aren't on a team, so enjoy the show.</div>
+  if (step.type === 'stop' && step.stop === 'snowball' && data.game.settings.bet) return <Bet data={data} team={team} sum={sum} />
+  if ((step.type === 'q' || step.type === 'reveal') && q) return <Answer key={q.id} data={data} q={q} me={me} team={team} now={now} reveal={step.type === 'reveal'} />
+  const order = trainOrder(sum, data.teams)
+  const place = order.findIndex(t => t.id === team.id)
+  return (
+    <div className="paper" style={{ marginTop: 12, textAlign: 'center' }}>
+      {stop && <><div className="small muted">{stop.place}</div><h2>{stop.name}</h2></>}
+      {step.type === 'lobby' && <h2>You're in! Watch the TV.</h2>}
+      <p style={{ fontSize: 20 }}>Your team has <strong>{sum[team.id]}</strong> points{place === 0 ? ' and is the Conductor!' : place === order.length - 1 ? ' and is riding the Caboose.' : `, car ${place + 1} on the train.`}</p>
+      <p className="muted">Eyes on the TV!</p>
+    </div>
+  )
+}
+
+function Bet({ data, team, sum }) {
+  const cur = data.live.bets[team.id] ?? 0
+  return (
+    <div className="paper" style={{ marginTop: 12, textAlign: 'center' }}>
+      <h2>The Midnight Snowball</h2>
+      <p>Bet up to 5 points on the last question. Get it right and win them. Get it wrong and lose them.</p>
+      <div className="row" style={{ justifyContent: 'center' }}>
+        {[0, 1, 2, 3, 4, 5].map(n => <button key={n} className={`btn ${cur === n ? 'gold' : 'ghost'}`} style={{ minWidth: 52, justifyContent: 'center' }} disabled={n > Math.max(0, sum[team.id])} onClick={() => placeBet(data.game.code, team.id, n)}>{n}</button>)}
+      </div>
+      <p className="small muted">Anyone on the team can set it. The last tap counts.</p>
+    </div>
+  )
+}
+
+function Answer({ data, q, me, team, now, reveal }) {
+  const code = data.game.code
+  const a = data.live.answers[q.id]?.[team.id]
+  const left = timeLeft(data.live, now) ?? 0
+  const closed = reveal || left <= 0 || a?.locked
+  const aboutMe = q.about?.includes(me.id)
+  const myVote = data.live.votes[q.id]?.[me.id]
+  const clue = clueIndex(q, data.live, now)
+  const [num, setNum] = useState(a?.value ?? '')
+  const [order, setOrder] = useState(Array.isArray(a?.value) ? a.value : [])
+  const send = (value, extra) => answer(code, q.id, team.id, value, { by: me.id, clue: q.kind === 'clues' ? clue : undefined, ...extra })
+  const lock = () => answer(code, q.id, team.id, a?.value ?? (q.kind === 'order' ? order : num), { locked: true, by: me.id, clue: q.kind === 'clues' ? clue : a?.clue })
+  if (reveal) {
+    const pts = scoreQuestion(q, data.live.answers[q.id], data.teams, data.live.votes[q.id], data.live.bets)[team.id]
+    return <div className="paper" style={{ marginTop: 12, textAlign: 'center' }}><h2>{pts > 0 ? `+${pts} for ${team.name}!` : pts < 0 ? `${pts} points` : 'Not this time'}</h2><p className="muted">Look at the TV for the answer.</p></div>
+  }
+  if (q.kind === 'poll') {
+    return (
+      <div className="paper" style={{ marginTop: 12 }}>
+        <p className="small muted">{left}s · everyone votes on their own</p>
+        <h3 style={{ color: 'var(--ink)', fontFamily: 'Baloo 2', fontWeight: 800 }}>{q.prompt}</h3>
+        <div style={{ display: 'grid', gap: 8 }}>{q.options.map(o => <button key={o.id} className={`btn ${myVote === o.id ? 'gold' : 'ghost'}`} disabled={left <= 0} onClick={() => vote(code, q.id, me.id, o.id)}>{o.label}</button>)}</div>
+      </div>
+    )
+  }
+  if (aboutMe) return <div className="paper" style={{ marginTop: 12, textAlign: 'center' }}><h2>This one's about you!</h2><p style={{ fontSize: 20 }}>Zip it. No hints for your team.</p></div>
+  return (
+    <div className="paper" style={{ marginTop: 12 }}>
+      <div className="row" style={{ justifyContent: 'space-between' }}><span className="small muted">{left}s left</span>{a?.locked && <span className="badge">Locked in</span>}</div>
+      <h3 style={{ color: 'var(--ink)', fontFamily: 'Baloo 2', fontWeight: 800 }}>{q.prompt}</h3>
+      {q.kind === 'clues' && <p className="small">Clue {clue + 1} of {q.clues.length}: {q.clues[clue]}. Lock in sooner for more points.</p>}
+      {(q.kind === 'choice' || q.kind === 'clues') && (
+        <div style={{ display: 'grid', gap: 8 }}>
+          {q.options.map((o, i) => <button key={o.id} className={`btn ${a?.value === o.id ? 'gold' : 'ghost'}`} style={{ justifyContent: 'flex-start', minHeight: 52 }} disabled={closed} onClick={() => send(o.id)}><strong>{String.fromCharCode(65 + i)}</strong> {o.label}</button>)}
+        </div>
+      )}
+      {q.kind === 'number' && (
+        <div className="row"><input aria-label="Your number" inputMode="decimal" value={num} disabled={closed} onChange={e => setNum(e.target.value.replace(/[^\d.]/g, ''))} style={{ flex: 1, fontSize: 24 }} /><button className="btn" disabled={closed || num === ''} onClick={() => send(num)}>Save</button></div>
+      )}
+      {q.kind === 'order' && (
+        <div>
+          <p className="small">Tap them from the top of the tree to the bottom.</p>
+          <div style={{ display: 'grid', gap: 8 }}>
+            {q.options.map(o => { const k = order.indexOf(o.id); return <button key={o.id} className={`btn ${k >= 0 ? 'gold' : 'ghost'}`} disabled={closed} onClick={() => { const next = k >= 0 ? order.filter(x => x !== o.id) : [...order, o.id]; setOrder(next); if (next.length === q.options.length) send(next) }}>{k >= 0 ? `${k + 1}. ` : ''}{o.label}</button> })}
+          </div>
+        </div>
+      )}
+      <button className="btn" style={{ width: '100%', justifyContent: 'center', marginTop: 12, minHeight: 52 }} disabled={closed || (a?.value === undefined)} onClick={lock}>{a?.locked ? 'Locked in' : 'Lock in for the team'}</button>
+      {a && !a.locked && <p className="small muted">Your team's pick is saved. If time runs out, it counts.</p>}
+    </div>
+  )
+}

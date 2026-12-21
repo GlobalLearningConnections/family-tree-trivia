@@ -137,3 +137,40 @@ export function myGames() {
   const all = readAll()
   return Object.keys(all).filter(isHost).map(c => all[c].game)
 }
+
+// ---- Game night ----
+export async function setTeams(code, teams) {
+  return mutate(code, g => { g.teams = teams })
+}
+
+export async function startNight(code, deck) {
+  return mutate(code, g => {
+    g.deck = deck
+    g.live = { step: 0, at: Date.now(), endsAt: null, answers: {}, votes: {}, revealed: {}, bets: {}, adjust: [], history: [] }
+  })
+}
+
+export async function setLive(code, patch) {
+  return mutate(code, g => { g.live = { ...g.live, ...patch } })
+}
+
+// A team's answer. Locked answers can't change.
+export async function answer(code, qid, teamId, value, extra = {}) {
+  return mutate(code, g => {
+    const a = (g.live.answers[qid] ??= {})
+    if (a[teamId]?.locked) return
+    a[teamId] = { ...a[teamId], value, at: Date.now(), ...extra }
+  })
+}
+
+export async function vote(code, qid, playerId, optionId) {
+  return mutate(code, g => { (g.live.votes[qid] ??= {})[playerId] = optionId })
+}
+
+export async function placeBet(code, teamId, n) {
+  return mutate(code, g => { g.live.bets[teamId] = n })
+}
+
+export async function adjustScore(code, team, points, reason) {
+  return mutate(code, g => { g.live.adjust.push({ team, points, reason, at: Date.now() }) })
+}
