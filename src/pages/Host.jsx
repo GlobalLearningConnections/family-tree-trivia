@@ -64,7 +64,7 @@ function People({ data }) {
     <>
       <div className="paper">
         <h2>Who's playing?</h2>
-        <p className="muted">Type or paste names, one per line or separated by commas. Ages, birthdays, phone numbers and emails are all optional. People can fill in their own later from their invite.</p>
+        <p className="muted">Type or paste names, one per line or separated by commas. Ages, birthdays, phone numbers and emails are all optional. People can fill in their own later from their invite. For a loved one who has passed, press <strong>✦ In memory of</strong>: they stay in the family tree and get questions in their honour, but aren't on a team.</p>
         <label htmlFor="paste">Add people</label>
         <textarea id="paste" value={paste} onChange={e => setPaste(e.target.value)} onBlur={() => setTimeout(addMany, 200)} placeholder={'Grandma Jean\nGrandpa Bill\nAunt Becky'} />
         <div className="row" style={{ marginTop: 8 }}><button className="btn" onClick={addMany} disabled={!paste.trim()}>Add to the village</button><span className="muted small">{players.length} people so far</span></div>
@@ -73,13 +73,26 @@ function People({ data }) {
         <div className="paper">
           <div className="person head"><span>Name</span><span>Age</span><span>Birthday</span><span>Phone</span><span>Email</span><span /></div>
           {players.map(p => (
-            <div className="person" key={p.id}>
+            <div className={`person${p.memorial ? ' memorial' : ''}`} key={p.id}>
               <input aria-label="Name" value={p.name} onChange={set(p, 'name')} />
-              <input aria-label="Age" inputMode="numeric" value={p.birthday ? ageOf(p) ?? '' : p.age} disabled={!!p.birthday} onChange={set(p, 'age')} placeholder="Age" />
-              <input aria-label="Birthday" type="date" value={p.birthday} onChange={set(p, 'birthday')} />
-              <input aria-label="Phone" type="tel" value={p.phone} onChange={set(p, 'phone')} placeholder="Phone" />
-              <input aria-label="Email" type="email" value={p.email} onChange={set(p, 'email')} placeholder="Email" />
-              <button className="btn ghost small" onClick={() => removePlayer(game.code, p.id)} aria-label={`Remove ${p.name}`}>Remove</button>
+              {p.memorial ? (
+                <>
+                  <span />
+                  <input aria-label="Birthday" type="date" value={p.birthday} onChange={set(p, 'birthday')} />
+                  <span className="mem-note small">✦ In loving memory. Not on a team. Family can share memories of {p.name || 'them'}.</span>
+                </>
+              ) : (
+                <>
+                  <input aria-label="Age" inputMode="numeric" value={p.birthday ? ageOf(p) ?? '' : p.age} disabled={!!p.birthday} onChange={set(p, 'age')} placeholder="Age" />
+                  <input aria-label="Birthday" type="date" value={p.birthday} onChange={set(p, 'birthday')} />
+                  <input aria-label="Phone" type="tel" value={p.phone} onChange={set(p, 'phone')} placeholder="Phone" />
+                  <input aria-label="Email" type="email" value={p.email} onChange={set(p, 'email')} placeholder="Email" />
+                </>
+              )}
+              <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
+                <button className={`btn ghost small mem-toggle${p.memorial ? ' on' : ''}`} aria-pressed={!!p.memorial} title="Someone the family has lost: remembered in the game, but not a player" onClick={() => savePlayer(game.code, { id: p.id, memorial: !p.memorial })}>✦ In memory of</button>
+                <button className="btn ghost small" onClick={() => removePlayer(game.code, p.id)} aria-label={`Remove ${p.name}`}>Remove</button>
+              </div>
             </div>
           ))}
         </div>
@@ -177,8 +190,8 @@ function Connections({ data }) {
   )
 }
 
-function inviteText(game, p, kids) {
-  const extra = kids.length ? ` You can fill in for ${kids.map(k => k.name).join(' and ')} too.` : ''
+function inviteText(game, p, kids, remembered = []) {
+  const extra = (kids.length ? ` You can fill in for ${kids.map(k => k.name).join(' and ')} too.` : '') + (remembered.length ? ` There's also a spot to share a favourite memory of ${remembered.map(k => k.name).join(' and ')}.` : '')
   return `Hi ${p.name}! The ${game.family} Christmas Village needs your memories for our Christmas trivia game. Make your profile and send in a few fun facts here (it takes 5 minutes):${extra} ${inviteUrl(p.token)}`
 }
 
@@ -188,22 +201,24 @@ function Invites({ data }) {
   async function copy(id, text) {
     try { await navigator.clipboard.writeText(text); setCopied(id); setTimeout(() => setCopied(''), 1500) } catch { setCopied('') }
   }
-  const managed = p => parentsOf(p.id, links).length > 0 && isKid(p)
-  const people = players.filter(p => !managed(p))
+  const living = players.filter(p => !p.memorial)
+  const remembered = players.filter(p => p.memorial)
+  const managed = p => isKid(p) && parentsOf(p.id, links).some(id => living.some(x => x.id === id))
+  const people = living.filter(p => !managed(p))
   return (
     <div className="paper">
       <h2>Send invites</h2>
       <p className="muted">Each person gets their own link to make a profile and send in facts. Text and Email open your phone or computer's Messages or Mail with the invite already written. You just press Send. Kids under 13 with a parent connected are filled in by their parent, so they don't need their own invite.</p>
       {people.map(p => {
         const kids = kidsManagedBy(p.id, players, links)
-        const text = inviteText(game, p, kids)
+        const text = inviteText(game, p, kids, remembered)
         const sent = subs.filter(s => s.by === p.id).length
         const done = Object.keys(p.profile ?? {}).length > 0
         return (
           <div key={p.id} className="row" style={{ justifyContent: 'space-between', borderBottom: '1px dashed var(--line)', padding: '10px 0' }}>
             <div>
               <strong>{p.name}</strong> {kids.length > 0 && <span className="muted small">+ {kids.map(k => k.name).join(', ')}</span>}
-              <div className="small muted">{done ? 'Profile started' : 'No profile yet'} · {sent} facts sent</div>
+              <div className="small muted">{done ? 'Profile started' : 'No profile yet'} · {sent} {sent === 1 ? 'fact' : 'facts'} sent</div>
             </div>
             <div className="row">
               {p.phone && <a className="btn small" href={`sms:${p.phone.replace(/[^\d+]/g, '')}?&body=${encodeURIComponent(text)}`}>Text</a>}
@@ -215,6 +230,18 @@ function Invites({ data }) {
         )
       })}
       {people.length === 0 && <p>Add people first.</p>}
+      {remembered.length > 0 && (
+        <div className="paper memory-box" style={{ marginTop: 16 }}>
+          <h3 style={{ marginTop: 0 }}>✦ In loving memory</h3>
+          <p className="small muted">Everyone's invite page asks them to share a memory of {remembered.map(p => p.name).join(' and ')}. You can also fill in favourites, a baby photo and memories yourself here.</p>
+          {remembered.map(p => (
+            <div key={p.id} className="row" style={{ justifyContent: 'space-between', padding: '6px 0' }}>
+              <div><strong>{p.name}</strong><div className="small muted">{(n => `${n} ${n === 1 ? 'memory' : 'memories'} shared`)(subs.filter(s => s.about === p.id).length)}</div></div>
+              <a className="btn ghost small" href={`#/me/${p.token}`} target="_blank" rel="noreferrer">Fill in {p.name}'s memories</a>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -338,7 +365,7 @@ function CoHost({ code }) {
 function Teams({ data }) {
   const { game, players, links, teams, live } = data
   const nav = useNavigate()
-  const [count, setCount] = useState(() => teams?.length || Math.max(2, Math.round(players.length / 4)))
+  const [count, setCount] = useState(() => teams?.length || Math.max(2, Math.round(players.filter(p => !p.memorial).length / 4)))
   const [seed, setSeed] = useState(1)
   const [confirmStart, setConfirmStart] = useState(false)
   const nameOf = id => players.find(p => p.id === id)?.name ?? '?'

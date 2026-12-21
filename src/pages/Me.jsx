@@ -17,6 +17,8 @@ export default function Me() {
   const kids = kidsManagedBy(me.id, players, links)
   const person = players.find(p => p.id === (who ?? me.id)) ?? me
   const forKid = person.id !== me.id
+  const remembered = me.memorial ? [] : players.filter(p => p.memorial)
+  if (me.memorial) return <MemoryPage token={token} game={game} p={me} subs={subs.filter(s => s.about === me.id)} />
   return (
     <div className="scene">
       <div className="lights" aria-hidden="true" />
@@ -34,6 +36,48 @@ export default function Me() {
         )}
         <Profile key={person.id} token={token} game={game} p={person} forKid={forKid} />
         <Facts key={'f' + person.id} token={token} game={game} p={person} by={me.id} subs={subs.filter(s => s.about === person.id)} forKid={forKid} />
+        {remembered.map(m => (
+          <div key={m.id} className="paper memory-box">
+            <h2>✦ Remembering {m.name}</h2>
+            <p className="muted">Share a favourite memory of {m.name}. Each one becomes a gentle question in {m.name}'s honour on game night. Only you and the game masters see what you write. Everything here is optional.</p>
+            {memoryKinds(m.name).map(k => <KindSection key={k.id} token={token} code={game.code} p={m} by={me.id} k={k} max={game.settings.factsPerPerson ?? 3} mine={subs.filter(s => s.about === m.id && s.by === me.id && s.kind === k.id).sort((x, y) => x.at - y.at)} />)}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// The page for someone the family has lost, opened by a game master from Invites.
+function MemoryPage({ token, game, p, subs }) {
+  const pr = p.profile ?? {}
+  const save = patch => meProfile(token, p.id, patch)
+  const setP = k => e => save({ profile: { [k]: e.target.value } })
+  return (
+    <div className="scene">
+      <div className="lights" aria-hidden="true" />
+      <div className="wrap" style={{ maxWidth: 720 }}>
+        <h1>✦ Remembering {p.name}</h1>
+        <SaveStatus token={token} />
+        <p style={{ textShadow: '0 2px 8px #000' }}>{p.name} is part of the {game.family} Christmas Village. Anything you add here becomes a gentle question in {p.name}'s honour, and the TV shows "In loving memory of {p.name}" with it. {p.name} isn't on a team. Everything is optional and saves as you type.</p>
+        <div className="paper memory-box">
+          <h2>{p.name}'s favourites</h2>
+          <p className="muted small">For Whose Favourite? at Carolers' Corner.</p>
+          <div className="grid2">
+            <div><label htmlFor="fs">Favourite Christmas song</label><input id="fs" value={pr.favSong ?? ''} onChange={setP('favSong')} /></div>
+            <div><label htmlFor="fm">Favourite Christmas movie</label><input id="fm" value={pr.favMovie ?? ''} onChange={setP('favMovie')} /></div>
+            <div><label htmlFor="ff">Favourite holiday food</label><input id="ff" value={pr.favFood ?? ''} onChange={setP('favFood')} /></div>
+            <div><label htmlFor="ft">Favourite tradition</label><input id="ft" value={pr.favTradition ?? ''} onChange={setP('favTradition')} /></div>
+          </div>
+          <div className="grid2" style={{ marginTop: 8 }}>
+            <PhotoPick code={game.code} id="ph" label={`A photo of ${p.name}`} value={pr.photo} onPick={v => save({ profile: { photo: v } })} />
+            <PhotoPick code={game.code} id="pbaby" label="A baby photo (for The Lost Portraits)" value={pr.babyPhoto} onPick={v => save({ profile: { babyPhoto: v } })} />
+          </div>
+        </div>
+        <div className="paper memory-box">
+          <h2>Memories of {p.name}</h2>
+          {memoryKinds(p.name).map(k => <KindSection key={k.id} token={token} code={game.code} p={p} by={p.id} k={k} max={game.settings.factsPerPerson ?? 3} mine={subs.filter(s => s.kind === k.id).sort((x, y) => x.at - y.at)} />)}
+        </div>
       </div>
     </div>
   )
@@ -93,6 +137,18 @@ const KINDS = [
   { id: 'recipe', title: 'Recipe for a Relative', where: 'The Gingerbread Bakery', help: 'Clues about you, from hardest to easiest. Each is read one at a time.' },
   { id: 'memory', title: 'Snow Globe memory', where: 'The Toy Shop', help: 'A photo of a family moment, and what it is. It starts zoomed way in.' },
 ]
+
+// The same kinds of facts, worded for someone we're remembering.
+function memoryKinds(name) {
+  const help = {
+    letter: [`Something ${name} always said`, `A saying, a joke or a quote only ${name} would say. The family guesses who said it.`, `Well, I'll be a monkey's uncle!`],
+    tale: ['Tall Tale', `Two true things and one made-up thing about ${name}. Tap which one is the tall tale.`],
+    number: ['Candy Jar number', `A question about ${name} with a number answer. Closest guess wins.`, `How many grandkids did ${name} have?`],
+    recipe: ['Recipe for a Relative', `Clues about ${name}, from hardest to easiest.`],
+    memory: ['Snow Globe memory', `A photo of a moment with ${name}, and what it is. It starts zoomed way in.`],
+  }
+  return KINDS.map(k => ({ ...k, title: help[k.id][0], help: help[k.id][1], example: help[k.id][2] ?? k.example }))
+}
 
 function Facts({ token, game, p, by, subs, forKid }) {
   const max = game.settings.factsPerPerson ?? 3

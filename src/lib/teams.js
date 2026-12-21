@@ -11,7 +11,8 @@ function rng(seed) {
 
 // Fair teams: spread ages evenly and keep each household on different teams where possible.
 // pinned: { playerId: teamIndex } keeps someone where the host put them.
-export function makeTeams(players, links, count, seed = 1, pinned = {}) {
+export function makeTeams(everyone, links, count, seed = 1, pinned = {}) {
+  const players = everyone.filter(p => !p.memorial)
   const r = rng(seed)
   const n = Math.max(1, Math.min(count, players.length))
   const teams = Array.from({ length: n }, (_, i) => ({ id: 't' + i, name: TEAM_NAMES[i % TEAM_NAMES.length], colour: TEAM_COLOURS[i % TEAM_COLOURS.length], members: [] }))

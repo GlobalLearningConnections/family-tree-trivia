@@ -12,7 +12,8 @@ const shuffle = (a, r) => { const b = [...a]; for (let i = b.length - 1; i > 0; 
 export function nameOptions(answerId, players, r, n = 4) {
   const ans = players.find(p => p.id === answerId)
   const a = ageOf(ans) ?? 35
-  const others = shuffle(players.filter(p => p.id !== answerId), r)
+  // Loved ones we've lost are only ever the answer, never a wrong guess.
+  const others = shuffle(players.filter(p => p.id !== answerId && !p.memorial), r)
     .map(p => ({ p, d: Math.abs((ageOf(p) ?? 35) - a) + r() * 4 }))
     .sort((x, y) => x.d - y.d)
     .slice(0, n - 1)
@@ -22,6 +23,10 @@ export function nameOptions(answerId, players, r, n = 4) {
 
 export function buildDeck({ game, players, subs }, seed = 1) {
   const r = rng(seed)
+  const living = players.filter(p => !p.memorial)
+  const isMem = id => players.find(p => p.id === id)?.memorial
+  // A question about someone we've lost carries their name, so the TV can show it gently.
+  const remember = ids => ids.filter(isMem).map(id => players.find(p => p.id === id).name)
   const S = game.settings
   const on = id => S.stops?.[id]?.on !== false
   const want = id => Number(S.stops?.[id]?.count ?? STOPS.find(s => s.id === id)?.defaultCount ?? 0)
@@ -42,15 +47,20 @@ export function buildDeck({ game, players, subs }, seed = 1) {
   const name = id => players.find(p => p.id === id)?.name ?? '?'
   const sec = S.seconds ?? 30, nsec = S.numberSeconds ?? 60
   let qn = 0
-  const Q = (stop, q) => ({ id: `${stop}-${qn++}`, stop, points: 2, seconds: sec, about: [], ...q })
+  const Q = (stop, q) => {
+    const out = { id: `${stop}-${qn++}`, stop, points: 2, seconds: sec, about: [], ...q }
+    const m = remember(out.about ?? [])
+    if (m.length) out.remembering = m
+    return out
+  }
 
   const makers = {
-    letters: n => take('letter', n).map(s => Q('letters', { kind: 'choice', prompt: 'Who wrote this letter?', quote: s.data.text, options: nameOptions(s.about, players, r), answer: s.about, about: [s.about] })),
+    letters: n => take('letter', n).map(s => Q('letters', { kind: 'choice', prompt: isMem(s.about) ? 'Who always used to say this?' : 'Who wrote this letter?', quote: s.data.text, options: nameOptions(s.about, players, r), answer: s.about, about: [s.about] })),
     tales: n => take('tale', n).map(s => {
       const opts = shuffle(s.data.lines.map((t, i) => ({ id: 'l' + i, label: t })), r)
       return Q('tales', { kind: 'choice', prompt: `Which one about ${name(s.about)} is the tall tale?`, options: opts, answer: 'l' + s.data.fib, about: [s.about] })
     }),
-    jar: n => take('number', n).map(s => Q('jar', { kind: 'number', prompt: `${name(s.about)} asks: ${s.data.question}`, answer: Number(s.data.answer), seconds: nsec, about: [s.about] })),
+    jar: n => take('number', n).map(s => Q('jar', { kind: 'number', prompt: isMem(s.about) ? `Remembering ${name(s.about)}: ${s.data.question}` : `${name(s.about)} asks: ${s.data.question}`, answer: Number(s.data.answer), seconds: nsec, about: [s.about] })),
     portraits: n => shuffle(players.filter(p => p.profile?.babyPhoto), r).slice(0, n).map(p => Q('portraits', { kind: 'choice', prompt: 'Who is this baby?', img: p.profile.babyPhoto, options: nameOptions(p.id, players, r), answer: p.id, about: [p.id] })),
     recipe: n => take('recipe', n).map(s => Q('recipe', { kind: 'clues', prompt: 'Who is this recipe for?', clues: s.data.clues.slice(0, 4), options: nameOptions(s.about, players, r), answer: s.about, about: [s.about], points: 3, seconds: sec + 15 })),
     globe: n => {
@@ -81,7 +91,7 @@ export function buildDeck({ game, players, subs }, seed = 1) {
     },
     lightup: n => {
       const out = []
-      const aged = players.filter(p => ageOf(p) != null)
+      const aged = living.filter(p => ageOf(p) != null)
       for (let i = 0; i < n * 4 && out.length < n; i++) {
         const t = r()
         if (t < 0.5 && aged.length >= 2) {
@@ -90,7 +100,7 @@ export function buildDeck({ game, players, subs }, seed = 1) {
           const truth = ageOf(a) > ageOf(b)
           out.push(Q('lightup', { kind: 'choice', prompt: `True or false: ${a.name} is older than ${b.name}.`, options: [{ id: 'T', label: 'True' }, { id: 'F', label: 'False' }], answer: truth ? 'T' : 'F', points: 1, seconds: 10, about: [a.id, b.id] }))
         } else {
-          const withFav = players.filter(p => p.profile?.favMovie || p.profile?.favSong)
+          const withFav = living.filter(p => p.profile?.favMovie || p.profile?.favSong)
           if (withFav.length < 2) continue
           const [a, b] = shuffle(withFav, r)
           const fa = a.profile.favMovie || a.profile.favSong, fb = b.profile.favMovie || b.profile.favSong
@@ -102,7 +112,7 @@ export function buildDeck({ game, players, subs }, seed = 1) {
       return out.filter(q => !seen.has(q.prompt) && seen.add(q.prompt))
     },
     trim: n => {
-      const aged = players.filter(p => ageOf(p) != null)
+      const aged = living.filter(p => ageOf(p) != null)
       const out = []
       for (let i = 0; i < n && aged.length >= 4; i++) {
         let four = shuffle(aged, r).slice(0, 4)
@@ -113,7 +123,7 @@ export function buildDeck({ game, players, subs }, seed = 1) {
       return out
     },
     likely: n => shuffle(LIKELY_PROMPTS, r).slice(0, n).map(t => {
-      const four = shuffle(players.filter(p => (ageOf(p) ?? 20) >= 10), r).slice(0, 4)
+      const four = shuffle(living.filter(p => (ageOf(p) ?? 20) >= 10), r).slice(0, 4)
       return Q('likely', { kind: 'poll', prompt: `Who is most likely to ${t}?`, options: four.map(p => ({ id: p.id, label: p.name })), answer: null, points: 1 })
     }).filter(q => q.options.length >= 2),
   }
@@ -131,7 +141,7 @@ export function buildDeck({ game, players, subs }, seed = 1) {
   }
   if (on('snowball')) {
     const nums = makers.jar(1)
-    const aged = players.filter(p => ageOf(p) != null)
+    const aged = living.filter(p => ageOf(p) != null)
     const q = nums[0] ?? (aged.length ? Q('jar', { kind: 'number', prompt: `Add up the ages of everyone in the ${game.family} family tonight.`, answer: aged.reduce((t, p) => t + ageOf(p), 0), seconds: nsec }) : null)
     if (q) deck.push({ ...q, id: `snowball-${qn++}`, stop: 'snowball', bet: S.bet !== false, points: 3 })
   }

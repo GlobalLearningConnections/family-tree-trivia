@@ -22,7 +22,7 @@ export default function Play() {
   if (!data) return <Shell><div className="paper">No game with code {code}.</div></Shell>
   const me = data.players.find(p => p.id === meId)
   if (!me) {
-    const list = data.players.filter(p => p.name.toLowerCase().includes(find.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name))
+    const list = data.players.filter(p => !p.memorial && p.name.toLowerCase().includes(find.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name))
     return (
       <Shell>
         <h1 style={{ fontSize: 34 }}>The {data.game.family} Christmas Village</h1>

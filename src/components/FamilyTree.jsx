@@ -5,7 +5,7 @@ const PARTNER_WORD = { married: 'married', engaged: 'engaged', dating: 'dating' 
 
 function Node({ u, nameOf, pick, picked }) {
   const person = id => (
-    <button type="button" key={id} data-pid={id} data-ref={u.ref ? '1' : undefined} className={`ft-person${picked === id ? ' on' : ''}`} onClick={() => pick(id)}>{nameOf(id)}</button>
+    <button type="button" key={id} data-pid={id} data-ref={u.ref ? '1' : undefined} className={`ft-person${picked === id ? ' on' : ''}${nameOf.mem?.(id) ? ' memorial' : ''}`} onClick={() => pick(id)}>{nameOf(id)}</button>
   )
   return (
     <li>
@@ -86,7 +86,7 @@ function Family({ root, links, nameOf, pick, picked }) {
 
 export default function FamilyTree({ players, links, describe, onRemove }) {
   const [picked, setPicked] = useState(null)
-  const nameOf = id => players.find(p => p.id === id)?.name ?? '?'
+  const nameOf = Object.assign(id => players.find(p => p.id === id)?.name ?? '?', { mem: id => !!players.find(p => p.id === id)?.memorial })
   const { roots, loose } = buildTree(players, links)
   const mine = picked ? links.filter(l => l.a === picked || l.b === picked) : []
   const pick = id => setPicked(p => (p === id ? null : id))
@@ -114,7 +114,7 @@ export default function FamilyTree({ players, links, describe, onRemove }) {
       {loose.length > 0 && (
         <div style={{ marginTop: 10 }}>
           <h3 style={{ fontSize: 18 }}>Not connected yet</h3>
-          <div className="row" style={{ gap: 6 }}>{loose.map(id => <button type="button" key={id} className={`ft-person${picked === id ? ' on' : ''}`} onClick={() => pick(id)}>{nameOf(id)}</button>)}</div>
+          <div className="row" style={{ gap: 6 }}>{loose.map(id => <button type="button" key={id} className={`ft-person${picked === id ? ' on' : ''}${nameOf.mem?.(id) ? ' memorial' : ''}`} onClick={() => pick(id)}>{nameOf(id)}</button>)}</div>
         </div>
       )}
     </div>
