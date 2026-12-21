@@ -27,3 +27,16 @@ describe('family tree', () => {
     expect(t.roots.length).toBeGreaterThan(0)
   })
 })
+
+describe('siblings without parents listed', () => {
+  it('sit side by side in one row, smaller family first', () => {
+    const t = buildTree([P('Papa', 85), P('Gramma', 82), P('June', 80), P('Charlene', 55), P('Wray', 60), P('Kent', 58), P('Aly', 30)],
+      [L('Papa', 'married', 'Gramma'), L('June', 'sibling', 'Papa'), L('June', 'parent', 'Charlene'),
+        ...['Wray', 'Kent'].flatMap(k => [L('Papa', 'parent', k), L('Gramma', 'parent', k)]), L('Wray', 'parent', 'Aly')])
+    expect(t.roots).toHaveLength(1)
+    const row = t.roots[0]
+    expect(row.row).toBe(true)
+    expect(row.children.map(c => c.members)).toEqual([['June'], ['Papa', 'Gramma']])
+    expect(row.children[0].children[0].members).toEqual(['Charlene'])
+  })
+})
