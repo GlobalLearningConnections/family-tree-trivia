@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useState, useRef, useLayoutEffect } from 'react'
 import { buildTree, PARTNER } from '../lib/tree.js'
 
 const PARTNER_WORD = { married: 'married', engaged: 'engaged', dating: 'dating' }
 
 function Node({ u, nameOf, pick, picked }) {
   const person = id => (
-    <button type="button" key={id} className={`ft-person${picked === id ? ' on' : ''}`} onClick={() => pick(id)}>{nameOf(id)}</button>
+    <button type="button" key={id} data-pid={id} data-ref={u.ref ? '1' : undefined} className={`ft-person${picked === id ? ' on' : ''}`} onClick={() => pick(id)}>{nameOf(id)}</button>
   )
   return (
     <li>
@@ -17,6 +17,70 @@ function Node({ u, nameOf, pick, picked }) {
           </div>}
       {u.children.length > 0 && <ul>{u.children.map((c, i) => <Node key={i} u={c} nameOf={nameOf} pick={pick} picked={picked} />)}</ul>}
     </li>
+  )
+}
+
+// One family's card. Lines are drawn after layout, from each child's own parents:
+// from under one parent, or from between two parents when both are theirs, down to
+// that child (not to the middle of the child's couple).
+function Family({ root, links, nameOf, pick, picked }) {
+  const box = useRef(null)
+  const [lines, setLines] = useState([])
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el) return
+    const draw = () => {
+      const base = el.getBoundingClientRect()
+      const at = id => {
+        const b = el.querySelector(`[data-pid="${id}"]:not([data-ref])`) ?? el.querySelector(`[data-pid="${id}"]`)
+        if (!b) return null
+        const r = b.getBoundingClientRect()
+        return { x: r.left - base.left + r.width / 2, top: r.top - base.top, bottom: r.bottom - base.top, mid: r.top - base.top + r.height / 2 }
+      }
+      const parentsOf = new Map()
+      for (const l of links) if (l.type === 'parent') parentsOf.set(l.b, [...(parentsOf.get(l.b) ?? []), l.a])
+      const out = []
+      for (const [kid, ps] of parentsOf) {
+        const k = at(kid)
+        if (!k) continue
+        const found = ps.map(at).filter(Boolean).filter(p => p.bottom < k.top)
+        if (!found.length) continue
+        let sx, sy
+        if (found.length >= 2) {
+          // Two parents: start between them (they sit side by side as a couple).
+          const [a, b] = found.slice(0, 2).sort((x, y) => x.x - y.x)
+          if (Math.abs(a.mid - b.mid) < 4) { sx = (a.x + b.x) / 2; sy = a.bottom }
+          else { sx = a.x; sy = a.bottom }
+        } else { sx = found[0].x; sy = found[0].bottom }
+        out.push({ sx, sy, k })
+      }
+      // Different parents above the same row get their own height for the sideways
+      // line, so Rick's line to Jason never reads as Carrie's.
+      const lanes = new Map()
+      setLines(out.map(({ sx, sy, k }) => {
+        const row = Math.round(k.top)
+        const keys = lanes.get(row) ?? []
+        const key = `${sx.toFixed(0)}:${sy.toFixed(0)}`
+        if (!keys.includes(key)) keys.push(key)
+        lanes.set(row, keys)
+        return { sx, sy, k, lane: keys.indexOf(key), row }
+      }).map(({ sx, sy, k, lane, row }) => {
+        const n = lanes.get(row).length
+        const gap = k.top - sy
+        const my = sy + gap / 2 + (lane - (n - 1) / 2) * Math.min(8, gap / (n + 1))
+        return `M${sx.toFixed(1)} ${sy.toFixed(1)} V${my.toFixed(1)} H${k.x.toFixed(1)} V${k.top.toFixed(1)}`
+      }))
+    }
+    draw()
+    const ro = new ResizeObserver(draw)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [root, links])
+  return (
+    <div className="ft-family" ref={box}>
+      <svg className="ft-lines" aria-hidden="true">{lines.map((d, i) => <path key={i} d={d} />)}</svg>
+      <ul><Node u={root} nameOf={nameOf} pick={pick} picked={picked} /></ul>
+    </div>
   )
 }
 
@@ -39,7 +103,7 @@ export default function FamilyTree({ players, links, describe, onRemove }) {
       )}
       {roots.length > 0 && <p className="small muted" style={{ margin: '4px 0' }}>Tap anyone to see or remove their connections.</p>}
       <div className="ftree">
-        {roots.map((r, i) => <ul key={i} className="ft-family"><Node u={r} nameOf={nameOf} pick={pick} picked={picked} /></ul>)}
+        {roots.map((r, i) => <Family key={i} root={r} links={links} nameOf={nameOf} pick={pick} picked={picked} />)}
       </div>
       {other.length > 0 && (
         <div style={{ marginTop: 10 }}>

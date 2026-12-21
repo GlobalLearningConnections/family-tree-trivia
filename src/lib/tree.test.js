@@ -16,6 +16,12 @@ describe('family tree', () => {
   it('lists people with no family links as not connected yet', () => {
     expect(loose.sort()).toEqual(['Bestie', 'Solo'])
   })
+  it('shows a couple once when each partner is a child of the same couple', () => {
+    const t = buildTree([P('Rick', 70), P('Carrie', 68), P('Jason', 40), P('Hayley', 38)],
+      [L('Rick', 'dating', 'Carrie'), L('Rick', 'parent', 'Jason'), L('Carrie', 'parent', 'Hayley'), L('Jason', 'engaged', 'Hayley')])
+    expect(t.roots[0].children).toHaveLength(1)
+    expect(t.roots[0].children[0].ref).toBeFalsy()
+  })
   it('does not loop forever on a bad link', () => {
     const t = buildTree([P('A', 1), P('B', 2)], [L('A', 'parent', 'B'), L('B', 'parent', 'A')])
     expect(t.roots.length).toBeGreaterThan(0)
