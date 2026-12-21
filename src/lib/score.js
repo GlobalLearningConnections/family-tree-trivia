@@ -78,7 +78,7 @@ export function awards(deck, live, teams) {
   const ranks = live.history ?? []
   if (ranks.length >= 2) {
     const first = ranks[0], last = ranks[ranks.length - 1]
-    const jump = teams.map(t => ({ t: t.id, j: first.indexOf(t.id) - last.indexOf(t.id) })).sort((a, b) => b.j - a.j)[0]
+    const jump = teams.map(t => ({ t: t.id, j: first.order.indexOf(t.id) - last.order.indexOf(t.id) })).sort((a, b) => b.j - a.j)[0]
     if (jump?.j > 0) out.push({ title: 'Comeback Caboose', team: jump.t, note: `climbed ${jump.j} places` })
   }
   const close = {}

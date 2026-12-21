@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useGame } from '../lib/useGame.js'
-import { isHost, setLive, adjustScore } from '../lib/store.js'
+import { isHost, setLive, adjustScore, now as clockNow } from '../lib/store.js'
 import { current, goTo, skipIndex } from '../lib/night.js'
 import { timeLeft } from '../lib/steps.js'
 import { totals, trainOrder, scoreQuestion } from '../lib/score.js'
@@ -49,7 +49,7 @@ export default function Gm() {
               <button className="btn ghost small" onClick={() => setLive(code, { endsAt: data.live.endsAt + 15000, pausedLeft: data.live.pausedLeft != null ? data.live.pausedLeft + 15 : null })}>+15 seconds</button>
               {data.live.pausedLeft == null
                 ? <button className="btn ghost small" onClick={() => setLive(code, { pausedLeft: left })}>Pause</button>
-                : <button className="btn ghost small" onClick={() => setLive(code, { endsAt: Date.now() + data.live.pausedLeft * 1000, pausedLeft: null })}>Resume</button>}
+                : <button className="btn ghost small" onClick={() => setLive(code, { endsAt: clockNow() + data.live.pausedLeft * 1000, pausedLeft: null })}>Resume</button>}
               <button className="btn ghost small" onClick={() => goTo(data, skipIndex(data))}>Skip this question</button>
             </div>
           )}

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
+import { now as clockNow } from './clock.js'
+
+// A ticking clock for timers, in the shared game time.
 export function useNow(ms = 250) {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => { const i = setInterval(() => setNow(Date.now()), ms); return () => clearInterval(i) }, [ms])
-  return now
+  const [t, setT] = useState(() => clockNow())
+  useEffect(() => { const i = setInterval(() => setT(clockNow()), ms); return () => clearInterval(i) }, [ms])
+  return t
 }

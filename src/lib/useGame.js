@@ -1,18 +1,26 @@
 import { useEffect, useState, useCallback } from 'react'
-import { subscribe, loadGame, loadByToken } from './store.js'
+import { subscribe, loadGame, loadByToken, peek, peekInvite } from './store.js'
 
 // Keeps a game's data fresh as it changes in any tab.
 export function useGame(code) {
   const [data, setData] = useState(undefined)
-  const load = useCallback(() => loadGame(code).then(setData), [code])
-  useEffect(() => { load(); return subscribe(load) }, [load])
+  const load = useCallback(() => {
+    const v = peek(code)
+    if (v !== undefined) setData(v)
+    else loadGame(code).then(setData)
+  }, [code])
+  useEffect(() => { loadGame(code).then(setData); return subscribe(load) }, [code, load])
   return data
 }
 
 export function useInvite(token) {
   const [data, setData] = useState(undefined)
-  const load = useCallback(() => loadByToken(token).then(setData), [token])
-  useEffect(() => { load(); return subscribe(load) }, [load])
+  const load = useCallback(() => {
+    const v = peekInvite(token)
+    if (v !== undefined) setData(v)
+    else loadByToken(token).then(setData)
+  }, [token])
+  useEffect(() => { loadByToken(token).then(setData); return subscribe(load) }, [token, load])
   return data
 }
 

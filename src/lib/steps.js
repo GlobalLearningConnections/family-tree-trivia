@@ -1,3 +1,4 @@
+import { now as clockNow } from './clock.js'
 // The night as a list of steps the game master moves through with "Next".
 import { STOPS } from './challenges.js'
 
@@ -14,13 +15,13 @@ export function makeSteps(deck) {
   return steps
 }
 
-export function clueIndex(q, live, now = Date.now()) {
+export function clueIndex(q, live, now = clockNow()) {
   if (q.kind !== 'clues') return 0
   const per = (q.seconds * 1000) / q.clues.length
   return Math.min(q.clues.length - 1, Math.floor((now - live.at) / per))
 }
 
-export function timeLeft(live, now = Date.now()) {
+export function timeLeft(live, now = clockNow()) {
   if (!live?.endsAt) return null
   if (live.pausedLeft != null) return live.pausedLeft
   return Math.max(0, Math.ceil((live.endsAt - now) / 1000))

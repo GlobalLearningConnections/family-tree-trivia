@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useInvite, shrinkPhoto } from '../lib/useGame.js'
-import { saveProfile, saveSub, removeSub } from '../lib/store.js'
+import { meProfile, meSub, meRemoveSub, uploadPhoto } from '../lib/store.js'
 import { kidsManagedBy, ageOf } from '../lib/family.js'
 import { SubPreview } from './Host.jsx'
 
@@ -29,28 +29,32 @@ export default function Me() {
             {[me, ...kids].map(p => <a key={p.id} href="#" className={p.id === person.id ? 'on' : ''} onClick={e => { e.preventDefault(); setWho(p.id) }}>{p.id === me.id ? 'Me' : p.name}</a>)}
           </nav>
         )}
-        <Profile key={person.id} game={game} p={person} forKid={forKid} />
-        <Facts key={'f' + person.id} game={game} p={person} by={me.id} subs={subs.filter(s => s.about === person.id)} forKid={forKid} />
+        <Profile key={person.id} token={token} game={game} p={person} forKid={forKid} />
+        <Facts key={'f' + person.id} token={token} game={game} p={person} by={me.id} subs={subs.filter(s => s.about === person.id)} forKid={forKid} />
       </div>
     </div>
   )
 }
 
-function PhotoPick({ label, value, onPick, id }) {
+function PhotoPick({ label, value, onPick, id, code }) {
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState(false)
   return (
     <div>
       <label htmlFor={id}>{label}</label>
       <div className="row">
         {value ? <img className="photo" src={value} alt="" /> : <div className="photo" aria-hidden="true" />}
-        <input id={id} type="file" accept="image/*" style={{ maxWidth: 260 }} onChange={async e => { const f = e.target.files?.[0]; if (f) onPick(await shrinkPhoto(f)) }} />
+        <input id={id} type="file" accept="image/*" style={{ maxWidth: 260 }} disabled={busy} onChange={async e => { const f = e.target.files?.[0]; if (!f) return; setBusy(true); setErr(false); try { onPick(await uploadPhoto(code, await shrinkPhoto(f))) } catch { setErr(true) } finally { setBusy(false) } }} />
+        {busy && <span className="small">Uploading…</span>}
+        {err && <span className="small" role="alert">That photo didn't upload. Try again?</span>}
       </div>
     </div>
   )
 }
 
-function Profile({ game, p, forKid }) {
+function Profile({ token, game, p, forKid }) {
   const pr = p.profile ?? {}
-  const save = patch => saveProfile(game.code, p.id, patch)
+  const save = patch => meProfile(token, p.id, patch)
   const setP = k => e => save({ profile: { [k]: e.target.value } })
   const name = forKid ? p.name : 'you'
   return (
@@ -63,8 +67,8 @@ function Profile({ game, p, forKid }) {
         <div><label htmlFor="pnick">Nickname (optional)</label><input id="pnick" value={pr.nickname ?? ''} onChange={setP('nickname')} /></div>
       </div>
       <div className="grid2" style={{ marginTop: 8 }}>
-        <PhotoPick id="ph" label="A photo of you now" value={pr.photo} onPick={v => save({ profile: { photo: v } })} />
-        <PhotoPick id="pbaby" label="A baby photo (for The Lost Portraits)" value={pr.babyPhoto} onPick={v => save({ profile: { babyPhoto: v } })} />
+        <PhotoPick code={game.code} id="ph" label="A photo of you now" value={pr.photo} onPick={v => save({ profile: { photo: v } })} />
+        <PhotoPick code={game.code} id="pbaby" label="A baby photo (for The Lost Portraits)" value={pr.babyPhoto} onPick={v => save({ profile: { babyPhoto: v } })} />
       </div>
       <h3 style={{ marginTop: 16 }}>Favourites</h3>
       <p className="muted small">For Whose Favourite? at Carolers' Corner. The family guesses who picked each one.</p>
@@ -87,7 +91,7 @@ const KINDS = [
   { id: 'memory', title: 'Snow Globe memory', where: 'The Toy Shop', help: 'A photo of a family moment, and what it is. It starts zoomed way in.' },
 ]
 
-function Facts({ game, p, by, subs, forKid }) {
+function Facts({ token, game, p, by, subs, forKid }) {
   const max = game.settings.factsPerPerson ?? 3
   return (
     <div className="paper">
@@ -102,10 +106,10 @@ function Facts({ game, p, by, subs, forKid }) {
             {mine.map(s => (
               <div key={s.id} className="row" style={{ justifyContent: 'space-between', background: 'var(--paper2)', borderRadius: 12, padding: '4px 12px', marginTop: 8 }}>
                 <SubPreview s={s} />
-                <button className="btn ghost small" onClick={() => removeSub(game.code, s.id)}>Remove</button>
+                <button className="btn ghost small" onClick={() => meRemoveSub(token, s.id)}>Remove</button>
               </div>
             ))}
-            {mine.length < max && <FactForm kind={k} onSave={d => saveSub(game.code, { kind: k.id, about: p.id, by, data: d })} />}
+            {mine.length < max && <FactForm code={game.code} kind={k} onSave={d => meSub(token, { kind: k.id, about: p.id, by, data: d })} />}
           </section>
         )
       })}
@@ -113,7 +117,7 @@ function Facts({ game, p, by, subs, forKid }) {
   )
 }
 
-function FactForm({ kind, onSave }) {
+function FactForm({ code, kind, onSave }) {
   const [d, setD] = useState({ lines: ['', '', ''], fib: 2, clues: ['', '', '', ''] })
   const [saved, setSaved] = useState(false)
   const set = (k, v) => setD(x => ({ ...x, [k]: v }))
@@ -139,7 +143,7 @@ function FactForm({ kind, onSave }) {
     body = d.clues.map((c, i) => <input key={i} aria-label={`Clue ${i + 1}`} style={{ marginTop: 6 }} value={c} onChange={e => set('clues', d.clues.map((x, j) => (j === i ? e.target.value : x)))} placeholder={['Hardest clue: 1 cup of…', 'Next: 2 spoons of…', 'Easier: a pinch of…', 'Easiest (optional): sprinkle of…'][i]} />)
   } else if (kind.id === 'memory') {
     ok = d.photo && d.caption?.trim()
-    body = <div className="grid2"><PhotoPick id={id} label="Photo" value={d.photo} onPick={v => set('photo', v)} /><div><label htmlFor={id + 'c'}>What is it? (where, when or who)</label><input id={id + 'c'} value={d.caption ?? ''} onChange={e => set('caption', e.target.value)} placeholder="Our 2019 trip to the cottage" /></div></div>
+    body = <div className="grid2"><PhotoPick code={code} id={id} label="Photo" value={d.photo} onPick={v => set('photo', v)} /><div><label htmlFor={id + 'c'}>What is it? (where, when or who)</label><input id={id + 'c'} value={d.caption ?? ''} onChange={e => set('caption', e.target.value)} placeholder="Our 2019 trip to the cottage" /></div></div>
   }
   return (
     <form style={{ marginTop: 8 }} onSubmit={e => { e.preventDefault(); if (ok) { onSave(kind.id === 'recipe' ? { clues: d.clues.filter(c => c.trim()) } : kind.id === 'tale' ? { lines: d.lines, fib: d.fib } : d); done() } }}>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useParams, NavLink, Routes, Route, Navigate, Link } from 'react-router-dom'
 import { useGame, inviteUrl } from '../lib/useGame.js'
-import { savePlayer, removePlayer, addLink, removeLink, updateGame, saveSub, removeSub, isHost, setTeams, startNight } from '../lib/store.js'
+import { savePlayer, removePlayer, addLink, removeLink, updateGame, saveSub, removeSub, isHost, setTeams, startNight, gameMasterLink, online } from '../lib/store.js'
 import { makeTeams, TEAM_COLOURS } from '../lib/teams.js'
 import { buildDeck } from '../lib/deck.js'
 import { useNavigate } from 'react-router-dom'
@@ -237,6 +237,26 @@ function Settings({ data }) {
         <div><label htmlFor="sn">Seconds for number questions</label><input id="sn" type="number" min="10" max="180" value={s.numberSeconds} onChange={e => set({ numberSeconds: Number(e.target.value) })} /></div>
       </div>
       <label className="toggle" style={{ marginTop: 14 }}><input type="checkbox" checked={s.bet} onChange={e => set({ bet: e.target.checked })} /> Teams can bet points on the Midnight Snowball</label>
+      {online && <CoHost code={game.code} />}
+    </div>
+  )
+}
+
+// A second game master (say, Dad) opens this once on their phone and can run the night too.
+function CoHost({ code }) {
+  const [copied, setCopied] = useState(false)
+  const link = gameMasterLink(code)
+  const copy = async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { /* show the link instead */ } }
+  const text = `You're a game master for our Christmas Village trivia! Open this on your phone to run the night with me: ${link}`
+  return (
+    <div style={{ marginTop: 18 }}>
+      <h3>Add a second game master</h3>
+      <p className="small">Send this link only to someone who's running the night with you. It lets them see the answers and move the game along. Keep it out of the family chat.</p>
+      <div className="row">
+        <a className="btn ghost small" href={`sms:?&body=${encodeURIComponent(text)}`}>Text it</a>
+        <a className="btn ghost small" href={`mailto:?subject=${encodeURIComponent('Game master link')}&body=${encodeURIComponent(text)}`}>Email it</a>
+        <button className="btn ghost small" onClick={copy}>{copied ? 'Copied!' : 'Copy link'}</button>
+      </div>
     </div>
   )
 }
