@@ -3,6 +3,9 @@ import { useParams, Link } from 'react-router-dom'
 import { STOPS } from '../lib/challenges.js'
 import { stopPictures } from '../lib/stopArt.js'
 import { updateGame } from '../lib/store.js'
+import { TEAM_NAMES } from '../lib/challenges.js'
+import { TEAM_COLOURS } from '../lib/teams.js'
+import MagicTrain from './MagicTrain.jsx'
 
 // What the family sends in for each stop, in plain words.
 const ASKS = {
@@ -24,6 +27,7 @@ export default function StopPage({ data }) {
   const pics = stopPictures(stop)
   const strip = useRef(null)
   const [at, setAt] = useState(0)
+  const [cars, setCars] = useState(8)
   if (!s) return <div className="paper">That stop wasn't found. <Link to=".." relative="path">Back to Village stops</Link></div>
   const stops = game.settings.stops
   const st = stops[s.id] ?? { on: true, count: 0 }
@@ -78,6 +82,22 @@ export default function StopPage({ data }) {
           </div>
         ) : <p className="small muted">Always part of the story.</p>}
       </div>
+      {s.id === 'express' && (() => {
+        const real = data.teams?.length ? data.teams : null
+        const shown = real ?? Array.from({ length: cars }, (_, k) => ({ id: 's' + k, name: TEAM_NAMES[k % TEAM_NAMES.length], colour: TEAM_COLOURS[k % TEAM_COLOURS.length] }))
+        return (
+          <div className="paper train-preview">
+            <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
+              <h3 style={{ margin: 0 }}>Your magical train</h3>
+              {real
+                ? <span className="small muted">{real.length} cars, one for each team</span>
+                : <label className="toggle">Teams <input type="range" min="4" max="10" value={cars} onChange={e => setCars(Number(e.target.value))} aria-label="Number of teams" /> <strong>{cars}</strong></label>}
+            </div>
+            <p className="small muted">One car per team. After every round the train reshuffles: the leading team rides right behind the engine as the Conductor, and last place rides at the back as the Caboose.{real ? '' : ' These are example team names until you make teams.'}</p>
+            <MagicTrain key={shown.length} teams={shown} />
+          </div>
+        )
+      })()}
     </div>
   )
 }
