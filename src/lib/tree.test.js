@@ -1,0 +1,23 @@
+import { describe, it, expect } from 'vitest'
+import { buildTree } from './tree.js'
+
+const P = (id, age) => ({ id, name: id, age: String(age) })
+const L = (a, type, b) => ({ id: a + type + b, a, b, type })
+
+describe('family tree', () => {
+  const players = [P('Wray', 60), P('Stacey', 58), P('Aly', 30), P('Madi', 27), P('Conrad', 28), P('Bestie', 30), P('Solo', 40)]
+  const links = [L('Wray', 'married', 'Stacey'), L('Wray', 'parent', 'Aly'), L('Stacey', 'parent', 'Aly'), L('Wray', 'parent', 'Madi'), L('Stacey', 'parent', 'Madi'), L('Madi', 'dating', 'Conrad'), L('Bestie', 'custom', 'Aly')]
+  const { roots, loose } = buildTree(players, links)
+  it('puts couples together with their kids below', () => {
+    const top = roots[0]
+    expect(top.members.sort()).toEqual(['Stacey', 'Wray'])
+    expect(top.children.map(c => c.members)).toEqual([['Aly'], ['Conrad', 'Madi']])
+  })
+  it('lists people with no family links as not connected yet', () => {
+    expect(loose.sort()).toEqual(['Bestie', 'Solo'])
+  })
+  it('does not loop forever on a bad link', () => {
+    const t = buildTree([P('A', 1), P('B', 2)], [L('A', 'parent', 'B'), L('B', 'parent', 'A')])
+    expect(t.roots.length).toBeGreaterThan(0)
+  })
+})

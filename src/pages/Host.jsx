@@ -5,6 +5,7 @@ import { dayOf, showDay } from '../lib/dates.js'
 import { savePlayer, removePlayer, addLink, removeLink, updateGame, saveSub, removeSub, isHost, setTeams, startNight, gameMasterLink, online } from '../lib/store.js'
 import { useDraft } from '../lib/useDraft.js'
 import SaveStatus from '../components/SaveStatus.jsx'
+import FamilyTree from '../components/FamilyTree.jsx'
 import { makeTeams, TEAM_COLOURS } from '../lib/teams.js'
 import { buildDeck } from '../lib/deck.js'
 import { useNavigate } from 'react-router-dom'
@@ -170,10 +171,8 @@ function Connections({ data }) {
           {done && <p className="small" role="status" style={{ margin: '6px 0 0' }}>{done}</p>}
         </div>
       </form>
-      <div style={{ marginTop: 14 }}>
-        {links.length === 0 && <p className="muted">No connections yet.</p>}
-        {links.map(l => <span className="chip" key={l.id}>{describeLink(l, nameOf)}<button onClick={() => removeLink(game.code, l.id)} aria-label="Remove connection">×</button></span>)}
-      </div>
+      {links.length === 0 && <p className="muted" style={{ marginTop: 14 }}>No connections yet. Your family tree will grow here as you add them.</p>}
+      {links.length > 0 && <FamilyTree players={players} links={links} describe={l => describeLink(l, nameOf)} onRemove={id => removeLink(game.code, id)} />}
     </div>
   )
 }
