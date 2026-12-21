@@ -30,11 +30,13 @@ function Family({ root, links, nameOf, pick, picked }) {
     if (!el) return
     const draw = () => {
       const base = el.getBoundingClientRect()
+      // When the tree is zoomed out, screen sizes are smaller than the drawing's own.
+      const z = el.offsetWidth ? base.width / el.offsetWidth : 1
       const at = id => {
         const b = el.querySelector(`[data-pid="${id}"]:not([data-ref])`) ?? el.querySelector(`[data-pid="${id}"]`)
         if (!b) return null
         const r = b.getBoundingClientRect()
-        return { x: r.left - base.left + r.width / 2, top: r.top - base.top, bottom: r.bottom - base.top, mid: r.top - base.top + r.height / 2 }
+        return { x: (r.left - base.left + r.width / 2) / z, top: (r.top - base.top) / z, bottom: (r.bottom - base.top) / z, mid: (r.top - base.top + r.height / 2) / z }
       }
       const parentsOf = new Map()
       for (const l of links) if (l.type === 'parent') parentsOf.set(l.b, [...(parentsOf.get(l.b) ?? []), l.a])
@@ -95,8 +97,27 @@ function Family({ root, links, nameOf, pick, picked }) {
   )
 }
 
-export default function FamilyTree({ players, links, describe, onRemove }) {
+// card: optional, draws the panel for the picked person (the Family tree tab shows
+// their facts). Without it, the panel lists their connections with × to remove.
+export default function FamilyTree({ players, links, describe, onRemove, card, autoFit, hint = 'Tap anyone to see or remove their connections.' }) {
   const [picked, setPicked] = useState(null)
+  const [zoom, setZoom] = useState(1)
+  const area = useRef(null)
+  const inner = useRef(null)
+  const fit = () => {
+    const a = area.current, i = inner.current
+    if (!a || !i) return
+    const full = i.getBoundingClientRect().width / zoom
+    setZoom(Math.max(0.4, Math.min(1, (a.clientWidth - 8) / full)))
+  }
+  const fitted = useRef(false)
+  useLayoutEffect(() => {
+    if (!autoFit || fitted.current || !inner.current) return
+    fitted.current = true
+    // Wait a moment for the lines and fonts to settle, then fit the whole family.
+    const t = setTimeout(fit, 150)
+    return () => clearTimeout(t)
+  })
   const nameOf = Object.assign(id => players.find(p => p.id === id)?.name ?? '?', { mem: id => !!players.find(p => p.id === id)?.memorial })
   const { roots, loose } = buildTree(players, links)
   const mine = picked ? links.filter(l => l.a === picked || l.b === picked) : []
@@ -104,7 +125,8 @@ export default function FamilyTree({ players, links, describe, onRemove }) {
   const other = links.filter(l => !['parent', 'married', 'engaged', 'dating', 'sibling'].includes(l.type))
   return (
     <div className="ftree-wrap">
-      {picked && (
+      {picked && card && card(picked, () => setPicked(null))}
+      {picked && !card && (
         <div className="ft-panel" role="region" aria-label={`${nameOf(picked)}'s connections`}>
           <strong>{nameOf(picked)}</strong>
           {mine.length === 0 && <span className="small muted"> has no connections yet.</span>}
@@ -112,7 +134,16 @@ export default function FamilyTree({ players, links, describe, onRemove }) {
           <button type="button" className="btn ghost small" onClick={() => setPicked(null)}>Done</button>
         </div>
       )}
-      {roots.length > 0 && <p className="small muted" style={{ margin: '4px 0' }}>Tap anyone to see or remove their connections.</p>}
+      {roots.length > 0 && (
+        <div className="row" style={{ justifyContent: 'space-between', margin: '4px 0' }}>
+          <span className="small muted">{hint}</span>
+          <span className="row ft-zoom" style={{ gap: 4 }}>
+            <button type="button" className="btn ghost small" onClick={() => setZoom(z => Math.max(0.4, +(z - 0.1).toFixed(2)))} aria-label="Zoom out">−</button>
+            <button type="button" className="btn ghost small" onClick={fit}>Fit to screen</button>
+            <button type="button" className="btn ghost small" onClick={() => setZoom(z => Math.min(1.4, +(z + 0.1).toFixed(2)))} aria-label="Zoom in">+</button>
+          </span>
+        </div>
+      )}
       {roots.length > 0 && (
         <div className="ft-legend" aria-hidden="true">
           <span style={{ '--c': '#FF1FA8' }}>Married, engaged or dating</span>
@@ -120,13 +151,15 @@ export default function FamilyTree({ players, links, describe, onRemove }) {
           <span style={{ '--c': '#12B5D6' }}>Siblings</span>
         </div>
       )}
-      <div className="ftree">
+      <div className="ftree" ref={area}>
+        <div className="ftree-in" ref={inner} style={{ zoom }}>
         {roots.map((r, i) => <Family key={i} root={r} links={links} nameOf={nameOf} pick={pick} picked={picked} />)}
+        </div>
       </div>
       {other.length > 0 && (
         <div style={{ marginTop: 10 }}>
           <h3 style={{ fontSize: 18 }}>Other connections</h3>
-          {other.map(l => <span className="chip" key={l.id}>{describe(l)}<button onClick={() => onRemove(l.id)} aria-label="Remove connection">×</button></span>)}
+          {other.map(l => <span className="chip" key={l.id}>{describe(l)}{!card && <button onClick={() => onRemove(l.id)} aria-label="Remove connection">×</button>}</span>)}
         </div>
       )}
       {loose.length > 0 && (
