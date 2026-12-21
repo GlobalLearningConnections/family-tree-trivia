@@ -100,13 +100,21 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
 .ft-family > ul { padding-top: 0 }
 .ft-family li { list-style: none; text-align: center; padding: 0 6px }
 .ft-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible }
-.ft-lines path { fill: none; stroke: var(--red); stroke-width: 2; stroke-linejoin: round }
+.ft-lines path { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round }
+/* Line colours from the Christmas lights: amber parent to kid, cyan siblings, pink couples. */
+.ft-lines path.kid { stroke: #F09A12 }
+.ft-lines path.sib { stroke: #12B5D6 }
 .ft-unit, .ft-person { position: relative; z-index: 1 }
 .ft-unit { display: inline-flex; align-items: center; gap: 2px; background: var(--paper2); border: 2px solid var(--line); border-radius: 14px; padding: 4px 6px; white-space: nowrap }
 .ft-unit.ft-ref { opacity: .6; border-style: dashed }
-.ft-sibs { font-weight: 800; color: var(--red); padding: 4px 12px }
 .ft-pair { display: inline-flex; align-items: center }
-.ft-link { padding: 0 3px; font-size: 14px; color: var(--red) }
+.ft-link { display: inline-flex; align-items: center; font-size: 13px; color: #FF1FA8 }
+.ft-link::before, .ft-link::after { content: ''; width: 7px; height: 3px; border-radius: 2px; background: #FF1FA8 }
+.ft-unit .ft-pair .ft-link + .ft-person { margin-left: 0 }
+.ft-family ul.ft-row { padding-top: 0; align-items: flex-start; gap: 28px }
+.ft-family li.ft-rowli { padding-top: 16px }
+.ft-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; font-weight: 700; margin: 4px 0 10px }
+.ft-legend span::before { content: ''; display: inline-block; width: 18px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; background: var(--c) }
 .ft-note { font-size: 11px; margin-left: 4px }
 .ft-person { font: inherit; font-weight: 700; font-size: 15px; border: 0; background: #fff; color: var(--ink); border-radius: 10px; padding: 6px 10px; cursor: pointer }
 .ft-person:hover { background: #fff3c8 }

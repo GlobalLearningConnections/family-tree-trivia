@@ -7,14 +7,13 @@ function Node({ u, nameOf, pick, picked }) {
   const person = id => (
     <button type="button" key={id} data-pid={id} data-ref={u.ref ? '1' : undefined} className={`ft-person${picked === id ? ' on' : ''}${nameOf.mem?.(id) ? ' memorial' : ''}`} onClick={() => pick(id)}>{nameOf(id)}</button>
   )
+  if (u.row) return <li className="ft-rowli"><ul className="ft-row">{u.children.map((c, i) => <Node key={i} u={c} nameOf={nameOf} pick={pick} picked={picked} />)}</ul></li>
   return (
     <li>
-      {u.siblings
-        ? <div className="ft-unit ft-sibs">Siblings</div>
-        : <div className={`ft-unit${u.ref ? ' ft-ref' : ''}`} title={u.ref ? 'Shown in full elsewhere in the tree' : undefined}>
+      <div className={`ft-unit${u.ref ? ' ft-ref' : ''}`} title={u.ref ? 'Shown in full elsewhere in the tree' : undefined}>
             {u.members.map((m, i) => <span key={m} className="ft-pair">{i > 0 && <span className="ft-link" aria-label={PARTNER_WORD[u.type]}>{PARTNER[u.type]}</span>}{person(m)}</span>)}
             {u.ref && <span className="ft-note">see above</span>}
-          </div>}
+          </div>
       {u.children.length > 0 && <ul>{u.children.map((c, i) => <Node key={i} u={c} nameOf={nameOf} pick={pick} picked={picked} />)}</ul>}
     </li>
   )
@@ -54,10 +53,22 @@ function Family({ root, links, nameOf, pick, picked }) {
         } else { sx = found[0].x; sy = found[0].bottom }
         out.push({ sx, sy, k })
       }
+      // Sibling lines: only between brothers and sisters who don't already share a
+      // parent line, drawn as a little bridge over their heads.
+      const sib = []
+      const shareParent = (a, b) => (parentsOf.get(a) ?? []).some(x => (parentsOf.get(b) ?? []).includes(x))
+      for (const l of links) {
+        if (l.type !== 'sibling' || shareParent(l.a, l.b)) continue
+        const a = at(l.a), b = at(l.b)
+        if (!a || !b) continue
+        const [l1, r1] = [a, b].sort((x, y) => x.x - y.x)
+        const top = Math.min(l1.top, r1.top) - 22
+        sib.push(`M${l1.x.toFixed(1)} ${l1.top.toFixed(1)} V${top.toFixed(1)} H${r1.x.toFixed(1)} V${r1.top.toFixed(1)}`)
+      }
       // Different parents above the same row get their own height for the sideways
       // line, so Rick's line to Jason never reads as Carrie's.
       const lanes = new Map()
-      setLines(out.map(({ sx, sy, k }) => {
+      setLines([...sib.map(d => ({ d, kind: 'sib' })), ...out.map(({ sx, sy, k }) => {
         const row = Math.round(k.top)
         const keys = lanes.get(row) ?? []
         const key = `${sx.toFixed(0)}:${sy.toFixed(0)}`
@@ -68,8 +79,8 @@ function Family({ root, links, nameOf, pick, picked }) {
         const n = lanes.get(row).length
         const gap = k.top - sy
         const my = sy + gap / 2 + (lane - (n - 1) / 2) * Math.min(8, gap / (n + 1))
-        return `M${sx.toFixed(1)} ${sy.toFixed(1)} V${my.toFixed(1)} H${k.x.toFixed(1)} V${k.top.toFixed(1)}`
-      }))
+        return { d: `M${sx.toFixed(1)} ${sy.toFixed(1)} V${my.toFixed(1)} H${k.x.toFixed(1)} V${k.top.toFixed(1)}`, kind: 'kid' }
+      })])
     }
     draw()
     const ro = new ResizeObserver(draw)
@@ -78,7 +89,7 @@ function Family({ root, links, nameOf, pick, picked }) {
   }, [root, links])
   return (
     <div className="ft-family" ref={box}>
-      <svg className="ft-lines" aria-hidden="true">{lines.map((d, i) => <path key={i} d={d} />)}</svg>
+      <svg className="ft-lines" aria-hidden="true">{lines.map((l, i) => <path key={i} d={l.d} className={l.kind} />)}</svg>
       <ul><Node u={root} nameOf={nameOf} pick={pick} picked={picked} /></ul>
     </div>
   )
@@ -102,6 +113,13 @@ export default function FamilyTree({ players, links, describe, onRemove }) {
         </div>
       )}
       {roots.length > 0 && <p className="small muted" style={{ margin: '4px 0' }}>Tap anyone to see or remove their connections.</p>}
+      {roots.length > 0 && (
+        <div className="ft-legend" aria-hidden="true">
+          <span style={{ '--c': '#FF1FA8' }}>Married, engaged or dating</span>
+          <span style={{ '--c': '#F09A12' }}>Parent to child</span>
+          <span style={{ '--c': '#12B5D6' }}>Siblings</span>
+        </div>
+      )}
       <div className="ftree">
         {roots.map((r, i) => <Family key={i} root={r} links={links} nameOf={nameOf} pick={pick} picked={picked} />)}
       </div>

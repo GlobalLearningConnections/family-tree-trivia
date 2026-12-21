@@ -23,6 +23,7 @@ export function buildTree(players, links) {
     return pt ? { members: byAge([id, pt.id]), type: pt.type } : { members: [id] }
   }
   const kidsOfUnit = u => byAge([...new Set(u.members.flatMap(m => kids.get(m) ?? []))])
+  const size = u => 1 + u.children.reduce((t, c) => t + size(c), 0)
   const seen = new Set()
   function grow(u) {
     if (u.members.some(m => seen.has(m))) return { ...u, ref: true, children: [] }
@@ -38,18 +39,27 @@ export function buildTree(players, links) {
     }
     return { ...u, children: units.map(grow) }
   }
-  const size = u => 1 + u.children.reduce((t, c) => t + size(c), 0)
   // Start from people with no parents here, whose partner has none either.
   const rootIds = players.map(p => p.id).filter(id => !parents.has(id) && !(partner.has(id) && parents.has(partner.get(id).id)))
   const roots = [], loose = []
   const sorted = byAge(rootIds).sort((x, y) => (kids.get(y)?.length ?? 0) - (kids.get(x)?.length ?? 0))
   for (const id of sorted) {
     if (seen.has(id)) continue
-    const s = (sibs.get(id) ?? []).filter(x => !parents.has(x) && !seen.has(x))
-    if (s.length) {
-      // Brothers and sisters with no parents listed: group them under a "siblings" heading.
-      const group = byAge([id, ...s])
-      roots.push({ siblings: true, members: [], children: group.filter(x => !seen.has(x)).map(x => grow(unitOf(x))) })
+    // Brothers and sisters with no parents listed sit side by side in one row, joined
+    // by a sibling line (say, Aunt June beside Papa). Partners come along with them.
+    const group = [], q = [...unitOf(id).members]
+    while (q.length) {
+      const x = q.shift()
+      if (group.includes(x) || seen.has(x)) continue
+      group.push(x)
+      for (const y of sibs.get(x) ?? []) if (!parents.has(y)) q.push(y, ...unitOf(y).members)
+    }
+    const units = []
+    for (const x of byAge(group)) if (!units.some(u => u.members.includes(x))) units.push(unitOf(x))
+    if (units.length > 1) {
+      // Smaller families to the left, the biggest one last.
+      const trees = units.map(grow).sort((a, b) => size(a) - size(b))
+      roots.push({ row: true, members: [], children: trees })
       continue
     }
     const u = unitOf(id)
