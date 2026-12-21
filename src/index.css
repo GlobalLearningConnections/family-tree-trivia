@@ -209,3 +209,25 @@ input[type=date]::-webkit-calendar-picker-indicator { opacity: .8; cursor: point
 .gallery-caption h2 { color: #FFF6E0; margin: 2px 0 0; font-size: clamp(30px, 4vw, 52px); text-shadow: 0 3px 12px rgba(0,0,0,.6) }
 .stop-about p { line-height: 1.55 }
 @media (prefers-reduced-motion: reduce) { .gallery-slide img, .gallery-snow { animation: none } }
+
+/* Magical train: engine + one car per team */
+.magic-train { width: 100%; }
+.magic-train svg { width: 100%; height: auto; display: block; overflow: visible; }
+.magic-train .mt-name { font: 800 16px 'Baloo 2', system-ui, sans-serif; fill: #3B1F2B; }
+.magic-train .mt-role { font: 800 12px 'Baloo 2', system-ui, sans-serif; fill: #3B1F2B; }
+.magic-train .mt-pts { font: 800 14px 'Baloo 2', system-ui, sans-serif; fill: #3B1F2B; }
+.magic-train .mt-glow { filter: drop-shadow(0 0 4px rgba(255, 220, 140, .9)); }
+.magic-train .mt-wheel { transform-box: fill-box; transform-origin: center; }
+.magic-train.rolling .mt-wheel { animation: mt-spin 1.1s linear infinite; }
+.magic-train.rolling .mt-body { animation: mt-roll 3.2s cubic-bezier(.2, .7, .25, 1) both; }
+.magic-train.rolling .mt-car { animation: mt-bob 1.4s ease-in-out infinite alternate; }
+.magic-train .mt-puff { opacity: .85; transform-box: fill-box; transform-origin: center; animation: mt-puff 2.4s ease-out infinite; }
+.magic-train .mt-puff.p2 { animation-delay: .8s }
+.magic-train .mt-puff.p3 { animation-delay: 1.6s }
+@keyframes mt-spin { to { transform: rotate(360deg) } }
+@keyframes mt-roll { from { transform: translateX(110%) } to { transform: none } }
+@keyframes mt-bob { to { transform: translateY(-1.5px) } }
+@keyframes mt-puff { 0% { opacity: 0; transform: scale(.5) } 30% { opacity: .9 } 100% { opacity: 0; transform: scale(1.5) translate(10px, -14px) } }
+@media (prefers-reduced-motion: reduce) { .magic-train * { animation: none !important } }
+.train-preview { margin-top: 16px; }
+.train-preview .magic-train { margin-top: 10px; padding: 18px 10px 6px; border-radius: 12px; background: linear-gradient(#2B1B4E, #5B2A6E 60%, #E9E4F4 60%, #F7F3FB); overflow: hidden; }

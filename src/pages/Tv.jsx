@@ -1,3 +1,4 @@
+import MagicTrain from '../components/MagicTrain.jsx'
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import QRCode from 'qrcode'
@@ -217,16 +218,7 @@ function Train({ data, sum, stop }) {
       <div className="tv-card wide">
         <p className="kicker">Leaving {stop?.place ?? 'the station'}</p>
         <h1>All aboard!</h1>
-        <div className="train">
-          {order.map((t, i) => (
-            <div key={t.id} className="car" style={{ background: t.colour, animationDelay: `${i * 0.2}s` }}>
-              <span className="role">{i === 0 ? 'Conductor' : i === order.length - 1 ? 'Caboose' : `Car ${i + 1}`}</span>
-              <strong>{t.name}</strong>
-              <span className="pts">{sum[t.id]}</span>
-            </div>
-          ))}
-          <svg className="engine" viewBox="0 0 120 80" aria-hidden="true"><rect x="10" y="30" width="70" height="34" rx="6" fill="#B0123F" /><rect x="60" y="12" width="30" height="52" rx="4" fill="#7A0C2C" /><rect x="66" y="18" width="18" height="14" rx="2" fill="#FFE7A0" /><rect x="22" y="14" width="12" height="18" fill="#2A1A33" /><path d="M14 64 L2 74 H20 Z" fill="#C9A43A" /><circle cx="30" cy="68" r="10" fill="#2A1A33" stroke="#C9A43A" strokeWidth="3" /><circle cx="70" cy="68" r="10" fill="#2A1A33" stroke="#C9A43A" strokeWidth="3" /><circle cx="28" cy="8" r="7" fill="#fff" opacity=".8" className="puff" /></svg>
-        </div>
+        <MagicTrain teams={order} sum={sum} />
       </div>
     </div>
   )
