@@ -89,3 +89,5 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
 .next-step .next-why { font-size: 16px; font-weight: 600 }
 .save-status { font-size: 14px; font-weight: 700; padding: 2px 10px; border-radius: 99px; background: rgba(0,0,0,.35) }
 .fact-card { background: var(--paper2); border-radius: 14px; padding: 10px 12px; margin-top: 10px }
+.connect-form { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 14px; align-items: start }
+@media (max-width: 760px) { .connect-form { grid-template-columns: 1fr } }

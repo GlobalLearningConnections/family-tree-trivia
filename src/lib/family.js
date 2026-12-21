@@ -65,5 +65,6 @@ export function households(players, links) {
 
 export function describeLink(l, nameOf) {
   const labels = { married: 'is married to', engaged: 'is engaged to', dating: 'is dating', sibling: 'is a sibling of', parent: 'is a parent of' }
+  if (l.type === 'custom') return `${nameOf(l.a)} is ${l.label} ${nameOf(l.b)}`
   return `${nameOf(l.a)} ${labels[l.type] ?? l.type} ${nameOf(l.b)}`
 }

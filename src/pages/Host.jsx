@@ -109,23 +109,66 @@ function NextStep({ code }) {
 
 function Connections({ data }) {
   const { game, players, links } = data
-  const [a, setA] = useState(''), [type, setType] = useState('married'), [b, setB] = useState('')
+  // Each side can hold several people, so two parents and all their kids connect in one go.
+  const [left, setLeft] = useState([''])
+  const [right, setRight] = useState([''])
+  const [type, setType] = useState('married')
+  const [custom, setCustom] = useState('')
+  const [done, setDone] = useState('')
   const nameOf = id => players.find(p => p.id === id)?.name ?? '?'
+  const as = left.filter(Boolean), bs = right.filter(Boolean)
+  const ready = as.length && bs.length && (type !== 'custom' || custom.trim())
   async function add(e) {
     e.preventDefault()
-    if (a && b && a !== b) await addLink(game.code, type === 'child' ? { a: b, b: a, type: 'parent' } : { a, b, type })
-    setB('')
+    if (!ready) return
+    let n = 0
+    for (const a of as) for (const b of bs) {
+      if (a === b) continue
+      if (type === 'child') await addLink(game.code, { a: b, b: a, type: 'parent' })
+      else if (type === 'custom') await addLink(game.code, { a, b, type: 'custom', label: custom.trim() })
+      else await addLink(game.code, { a, b, type })
+      n++
+    }
+    setLeft(['']); setRight([''])
+    setDone(`Added ${n} connection${n === 1 ? '' : 's'}.`)
+    setTimeout(() => setDone(''), 3000)
   }
   const sorted = [...players].sort((x, y) => x.name.localeCompare(y.name))
+  const side = (list, setList, other, label, idp) => (
+    <div>
+      <label htmlFor={idp + 0}>{label}</label>
+      {list.map((v, i) => (
+        <div key={i} className="row" style={{ gap: 6, marginBottom: 6, flexWrap: 'nowrap' }}>
+          <select id={idp + i} value={v} onChange={e => setList(list.map((x, j) => (j === i ? e.target.value : x)))}>
+            <option value="">Choose…</option>
+            {sorted.filter(p => p.id === v || (!list.includes(p.id) && !other.includes(p.id))).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+          {list.length > 1 && <button type="button" className="btn ghost small" aria-label="Remove this person" onClick={() => setList(list.filter((_, j) => j !== i))}>×</button>}
+        </div>
+      ))}
+      <button type="button" className="btn ghost small" onClick={() => setList([...list, ''])}>+ Add another person</button>
+    </div>
+  )
   return (
     <div className="paper">
       <h2>How is everyone connected?</h2>
-      <p className="muted">Optional, but it helps: teams split up couples and households, and parents get to fill in for their kids under 13.</p>
-      <form className="grid2" onSubmit={add} style={{ alignItems: 'end' }}>
-        <div><label htmlFor="ca">Person</label><select id="ca" value={a} onChange={e => setA(e.target.value)}><option value="">Choose…</option>{sorted.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
-        <div><label htmlFor="ct">is</label><select id="ct" value={type} onChange={e => setType(e.target.value)}>{RELATIONS.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}<option value="child">child of</option></select></div>
-        <div><label htmlFor="cb">Person</label><select id="cb" value={b} onChange={e => setB(e.target.value)}><option value="">Choose…</option>{sorted.filter(p => p.id !== a).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
-        <div><button className="btn" disabled={!a || !b}>Connect</button></div>
+      <p className="muted">Optional, but it helps: teams split up couples and households, and parents get to fill in for their kids under 13. Use + to add several people at once, like two parents on the left and all their kids on the right.</p>
+      <form className="connect-form" onSubmit={add}>
+        {side(left, setLeft, right, 'Person', 'ca')}
+        <div>
+          <label htmlFor="ct">is</label>
+          <select id="ct" value={type} onChange={e => setType(e.target.value)}>
+            {RELATIONS.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}
+            <option value="child">child of</option>
+            <option value="custom">something else (type it)…</option>
+          </select>
+          {type === 'custom' && <input aria-label="How they're connected" style={{ marginTop: 6 }} value={custom} onChange={e => setCustom(e.target.value)} placeholder="e.g. best friend of, cousin of, grandparent of" />}
+        </div>
+        {side(right, setRight, left, 'Person', 'cb')}
+        <div style={{ alignSelf: 'end' }}>
+          <button className="btn" disabled={!ready}>Connect{as.length * bs.length > 1 ? ` all ${as.length * bs.length}` : ''}</button>
+          {done && <p className="small" role="status" style={{ margin: '6px 0 0' }}>{done}</p>}
+        </div>
       </form>
       <div style={{ marginTop: 14 }}>
         {links.length === 0 && <p className="muted">No connections yet.</p>}
