@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { STOPS } from '../lib/challenges.js'
-import { stopPictures } from '../lib/stopArt.js'
+import { stopPictures, stationTrack } from '../lib/stopArt.js'
 import { updateGame } from '../lib/store.js'
 import { TEAM_NAMES } from '../lib/challenges.js'
 import { TEAM_COLOURS } from '../lib/teams.js'
@@ -94,7 +94,10 @@ export default function StopPage({ data }) {
                 : <label className="toggle">Teams <input type="range" min="4" max="10" value={cars} onChange={e => setCars(Number(e.target.value))} aria-label="Number of teams" /> <strong>{cars}</strong></label>}
             </div>
             <p className="small muted">One car per team. After every round the train reshuffles: the leading team rides right behind the engine as the Conductor, and last place rides at the back as the Caboose.{real ? '' : ' These are example team names until you make teams.'}</p>
-            <MagicTrain key={shown.length} teams={shown} />
+            <div className="station-scene" style={{ backgroundImage: `url(${stationTrack()})` }}>
+              <span className="gallery-snow" aria-hidden="true" />
+              <div className="station-train"><MagicTrain key={shown.length} teams={shown} rails={false} /></div>
+            </div>
           </div>
         )
       })()}

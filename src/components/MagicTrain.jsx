@@ -136,16 +136,16 @@ function Car({ x, team, role, last, pts, idx }) {
   )
 }
 
-export default function MagicTrain({ teams, sum, rolling = true }) {
+export default function MagicTrain({ teams, sum, rolling = true, rails = true }) {
   const n = teams.length
   const W = ENG_W + n * (CAR_W + GAP) + 10
   return (
     <div className={`magic-train${rolling ? ' rolling' : ''}`}>
       <svg viewBox={`-6 -14 ${W + 12} ${H + 22}`} role="img" aria-label={`The Christmas train with ${n} cars: ${teams.map(t => t.name).join(', ')}`}>
-        <g className="mt-rails">
+        {rails && <g className="mt-rails">
           <rect x="-6" y={H - 10} width={W + 12} height="6" fill="#6B4A3A" />
           {Array.from({ length: Math.ceil(W / 26) + 1 }, (_, i) => <rect key={i} x={i * 26 - 6} y={H - 6} width="14" height="6" fill="#4A2E22" />)}
-        </g>
+        </g>}
         <g className="mt-body">
           <Engine x={0} />
           {teams.map((t, i) => (
