@@ -6,10 +6,12 @@ import { savePlayer, removePlayer, addLink, removeLink, updateGame, saveSub, rem
 import { useDraft } from '../lib/useDraft.js'
 import SaveStatus from '../components/SaveStatus.jsx'
 import FamilyTree from '../components/FamilyTree.jsx'
+import StopPage from '../components/StopPage.jsx'
 import { makeTeams, TEAM_COLOURS } from '../lib/teams.js'
 import { buildDeck } from '../lib/deck.js'
 import { useNavigate } from 'react-router-dom'
 import { STOPS, RELATIONS } from '../lib/challenges.js'
+import { stopPictures } from '../lib/stopArt.js'
 import { ageOf, isKid, kidsManagedBy, describeLink, parentsOf } from '../lib/family.js'
 
 export default function Host() {
@@ -32,6 +34,7 @@ export default function Host() {
           <Route path="tree" element={<TreeTab data={data} />} />
           <Route path="invites" element={<Invites data={data} />} />
           <Route path="stops" element={<Stops data={data} />} />
+          <Route path="stops/:stop" element={<StopPage data={data} />} />
           <Route path="questions" element={<Questions data={data} />} />
           <Route path="settings" element={<Settings data={data} />} />
           <Route path="teams" element={<Teams data={data} />} />
@@ -357,7 +360,7 @@ function Stops({ data }) {
   return (
     <>
       <div className="notice row" style={{ justifyContent: 'space-between' }}>
-        <span>Pick the stops for your game night. <strong>{total} questions</strong> in all, about {Math.round(total * 2.2)} minutes of play.</span>
+        <span>Pick the stops for your game night, and tap any stop to see its page. <strong>{total} questions</strong> in all, about {Math.round(total * 2.2)} minutes of play.</span>
         <span className="view-switch" role="group" aria-label="View">
           <button type="button" className={view === 'grid' ? 'on' : ''} aria-pressed={view === 'grid'} onClick={() => setView('grid')}>▦ Grid</button>
           <button type="button" className={view === 'list' ? 'on' : ''} aria-pressed={view === 'list'} onClick={() => setView('list')}>☰ Lines</button>
@@ -370,14 +373,14 @@ function Stops({ data }) {
             const on = st.on || !s.defaultCount
             return (
               <div key={s.id} className={`stop-line ${on ? '' : 'off'}`}>
-                <div className="stop-pic" style={{ '--d': `${(i % 5) * -3}s` }}>
-                  <img src={`${import.meta.env.BASE_URL}art/${s.art}.jpg`} alt="" />
+                <Link to={s.id} className="stop-pic" style={{ '--d': `${(i % 5) * -3}s` }} aria-label={`Open ${s.name}`}>
+                  <img src={stopPictures(s.id)[0]} alt="" />
                   <span className="stop-snow" aria-hidden="true" />
                   <span className="stop-num">{i + 1}</span>
-                </div>
+                </Link>
                 <div className="stop-line-text">
                   <div className="small stop-place">{s.place}{s.type ? ` · ${s.type}` : ''}</div>
-                  <h3>{s.name}</h3>
+                  <h3><Link to={s.id} className="stop-link">{s.name}</Link></h3>
                   <p>{s.what}</p>
                   <div className="row stop-line-ctl">{controls(s, st)}</div>
                 </div>
@@ -391,9 +394,9 @@ function Stops({ data }) {
             const st = stops[s.id] ?? { on: true, count: 0 }
             return (
               <div key={s.id} className={`stop ${st.on ? '' : 'off'}`}>
-                <img src={`${import.meta.env.BASE_URL}art/${s.art}.jpg`} alt="" />
+                <Link to={s.id} aria-label={`Open ${s.name}`}><img src={stopPictures(s.id)[0]} alt="" /></Link>
                 <div className="b">
-                  <h3 style={{ color: 'var(--red)' }}>{s.name}</h3>
+                  <h3 style={{ color: 'var(--red)' }}><Link to={s.id} className="stop-link">{s.name}</Link></h3>
                   <div className="small muted">{s.place}{s.type ? ` · ${s.type}` : ''}</div>
                   <div className="small">{s.what}</div>
                   <div className="row" style={{ justifyContent: 'space-between' }}>{controls(s, st)}</div>
