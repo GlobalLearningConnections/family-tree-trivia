@@ -1,0 +1,238 @@
+import { useState } from 'react'
+import { useParams, NavLink, Routes, Route, Navigate, Link } from 'react-router-dom'
+import { useGame, inviteUrl } from '../lib/useGame.js'
+import { savePlayer, removePlayer, addLink, removeLink, updateGame, saveSub, removeSub, isHost } from '../lib/store.js'
+import { STOPS, RELATIONS } from '../lib/challenges.js'
+import { ageOf, isKid, kidsManagedBy, describeLink, parentsOf } from '../lib/family.js'
+
+export default function Host() {
+  const { code } = useParams()
+  const data = useGame(code)
+  if (data === undefined) return <div className="scene" />
+  if (!data || !isHost(code)) return <div className="scene"><div className="wrap"><div className="paper">This village wasn't found on this device. <Link to="/">Go home</Link></div></div></div>
+  const g = data.game
+  const tabs = [['people', 'People'], ['connections', 'Connections'], ['invites', 'Invites'], ['stops', 'Village stops'], ['questions', 'Questions'], ['settings', 'Settings']]
+  return (
+    <div className="scene">
+      <div className="lights" aria-hidden="true" />
+      <div className="wrap">
+        <h1>The {g.family} Christmas Village</h1>
+        <div className="row"><span className="badge">Game code {g.code}</span><span>{g.date ? new Date(g.date).toLocaleString([], { dateStyle: 'full', timeStyle: 'short' }) : 'No date set yet'}</span></div>
+        <nav className="tabs">{tabs.map(([p, l]) => <NavLink key={p} to={`/host/${code}/${p}`} className={({ isActive }) => (isActive ? 'on' : '')}>{l}</NavLink>)}</nav>
+        <Routes>
+          <Route path="people" element={<People data={data} />} />
+          <Route path="connections" element={<Connections data={data} />} />
+          <Route path="invites" element={<Invites data={data} />} />
+          <Route path="stops" element={<Stops data={data} />} />
+          <Route path="questions" element={<Questions data={data} />} />
+          <Route path="settings" element={<Settings data={data} />} />
+          <Route path="*" element={<Navigate to="people" replace />} />
+        </Routes>
+      </div>
+    </div>
+  )
+}
+
+function People({ data }) {
+  const { game, players } = data
+  const [paste, setPaste] = useState('')
+  async function addMany() {
+    const names = paste.split(/[\n,]+/).map(s => s.trim()).filter(Boolean)
+    for (const name of names) if (!players.some(p => p.name.toLowerCase() === name.toLowerCase())) await savePlayer(game.code, { name })
+    setPaste('')
+  }
+  const set = (p, k) => e => savePlayer(game.code, { id: p.id, [k]: e.target.value })
+  return (
+    <>
+      <div className="paper">
+        <h2>Who's playing?</h2>
+        <p className="muted">Type or paste names, one per line or separated by commas. Ages, birthdays, phone numbers and emails are all optional. People can fill in their own later from their invite.</p>
+        <label htmlFor="paste">Add people</label>
+        <textarea id="paste" value={paste} onChange={e => setPaste(e.target.value)} placeholder={'Grandma Jean\nGrandpa Bill\nAunt Becky'} />
+        <div className="row" style={{ marginTop: 8 }}><button className="btn" onClick={addMany} disabled={!paste.trim()}>Add to the village</button><span className="muted small">{players.length} people so far</span></div>
+      </div>
+      {players.length > 0 && (
+        <div className="paper">
+          <div className="person head"><span>Name</span><span>Age</span><span>Birthday</span><span>Phone</span><span>Email</span><span /></div>
+          {players.map(p => (
+            <div className="person" key={p.id}>
+              <input aria-label="Name" value={p.name} onChange={set(p, 'name')} />
+              <input aria-label="Age" inputMode="numeric" value={p.birthday ? ageOf(p) ?? '' : p.age} disabled={!!p.birthday} onChange={set(p, 'age')} placeholder="Age" />
+              <input aria-label="Birthday" type="date" value={p.birthday} onChange={set(p, 'birthday')} />
+              <input aria-label="Phone" type="tel" value={p.phone} onChange={set(p, 'phone')} placeholder="Phone" />
+              <input aria-label="Email" type="email" value={p.email} onChange={set(p, 'email')} placeholder="Email" />
+              <button className="btn ghost small" onClick={() => removePlayer(game.code, p.id)} aria-label={`Remove ${p.name}`}>Remove</button>
+            </div>
+          ))}
+          <p className="muted small">Next: add <Link to={`/host/${game.code}/connections`}>connections</Link> so teams mix households and parents can fill in for their little kids.</p>
+        </div>
+      )}
+    </>
+  )
+}
+
+function Connections({ data }) {
+  const { game, players, links } = data
+  const [a, setA] = useState(''), [type, setType] = useState('married'), [b, setB] = useState('')
+  const nameOf = id => players.find(p => p.id === id)?.name ?? '?'
+  async function add(e) {
+    e.preventDefault()
+    if (a && b && a !== b) await addLink(game.code, type === 'child' ? { a: b, b: a, type: 'parent' } : { a, b, type })
+    setB('')
+  }
+  const sorted = [...players].sort((x, y) => x.name.localeCompare(y.name))
+  return (
+    <div className="paper">
+      <h2>How is everyone connected?</h2>
+      <p className="muted">Optional, but it helps: teams split up couples and households, and parents get to fill in for their kids under 13.</p>
+      <form className="grid2" onSubmit={add} style={{ alignItems: 'end' }}>
+        <div><label htmlFor="ca">Person</label><select id="ca" value={a} onChange={e => setA(e.target.value)}><option value="">Choose…</option>{sorted.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+        <div><label htmlFor="ct">is</label><select id="ct" value={type} onChange={e => setType(e.target.value)}>{RELATIONS.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}<option value="child">child of</option></select></div>
+        <div><label htmlFor="cb">Person</label><select id="cb" value={b} onChange={e => setB(e.target.value)}><option value="">Choose…</option>{sorted.filter(p => p.id !== a).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+        <div><button className="btn" disabled={!a || !b}>Connect</button></div>
+      </form>
+      <div style={{ marginTop: 14 }}>
+        {links.length === 0 && <p className="muted">No connections yet.</p>}
+        {links.map(l => <span className="chip" key={l.id}>{describeLink(l, nameOf)}<button onClick={() => removeLink(game.code, l.id)} aria-label="Remove connection">×</button></span>)}
+      </div>
+    </div>
+  )
+}
+
+function inviteText(game, p, kids) {
+  const extra = kids.length ? ` You can fill in for ${kids.map(k => k.name).join(' and ')} too.` : ''
+  return `Hi ${p.name}! The ${game.family} Christmas Village needs your memories for our Christmas trivia game. Make your profile and send in a few fun facts here (it takes 5 minutes):${extra} ${inviteUrl(p.token)}`
+}
+
+function Invites({ data }) {
+  const { game, players, links, subs } = data
+  const [copied, setCopied] = useState('')
+  async function copy(id, text) {
+    try { await navigator.clipboard.writeText(text); setCopied(id); setTimeout(() => setCopied(''), 1500) } catch { setCopied('') }
+  }
+  const managed = p => parentsOf(p.id, links).length > 0 && isKid(p)
+  const people = players.filter(p => !managed(p))
+  return (
+    <div className="paper">
+      <h2>Send invites</h2>
+      <p className="muted">Each person gets their own link to make a profile and send in facts. Text and Email open your phone or computer's Messages or Mail with the invite already written. You just press Send. Kids under 13 with a parent connected are filled in by their parent, so they don't need their own invite.</p>
+      {people.map(p => {
+        const kids = kidsManagedBy(p.id, players, links)
+        const text = inviteText(game, p, kids)
+        const sent = subs.filter(s => s.by === p.id).length
+        const done = Object.keys(p.profile ?? {}).length > 0
+        return (
+          <div key={p.id} className="row" style={{ justifyContent: 'space-between', borderBottom: '1px dashed var(--line)', padding: '10px 0' }}>
+            <div>
+              <strong>{p.name}</strong> {kids.length > 0 && <span className="muted small">+ {kids.map(k => k.name).join(', ')}</span>}
+              <div className="small muted">{done ? 'Profile started' : 'No profile yet'} · {sent} facts sent</div>
+            </div>
+            <div className="row">
+              {p.phone && <a className="btn small" href={`sms:${p.phone.replace(/[^\d+]/g, '')}?&body=${encodeURIComponent(text)}`}>Text</a>}
+              {p.email && <a className="btn small" href={`mailto:${p.email}?subject=${encodeURIComponent(`The ${game.family} Christmas Village`)}&body=${encodeURIComponent(text)}`}>Email</a>}
+              <button className="btn ghost small" onClick={() => copy(p.id, text)}>{copied === p.id ? 'Copied!' : 'Copy invite'}</button>
+              <a className="btn ghost small" href={`#/me/${p.token}`} target="_blank" rel="noreferrer">Open</a>
+            </div>
+          </div>
+        )
+      })}
+      {people.length === 0 && <p>Add people first.</p>}
+    </div>
+  )
+}
+
+function Stops({ data }) {
+  const { game } = data
+  const stops = game.settings.stops
+  const set = (id, patch) => updateGame(game.code, { settings: { stops: { ...stops, [id]: { ...stops[id], ...patch } } } })
+  const total = STOPS.filter(s => s.defaultCount && stops[s.id]?.on).reduce((n, s) => n + Number(stops[s.id].count || 0), 0)
+  return (
+    <>
+      <div className="notice">Pick the stops for your game night. <strong>{total} questions</strong> in all, about {Math.round(total * 2.2)} minutes of play.</div>
+      <div className="stops">
+        {STOPS.map(s => {
+          const st = stops[s.id] ?? { on: true, count: 0 }
+          return (
+            <div key={s.id} className={`stop ${st.on ? '' : 'off'}`}>
+              <img src={`${import.meta.env.BASE_URL}art/${s.art}.jpg`} alt="" />
+              <div className="b">
+                <h3 style={{ color: 'var(--red)' }}>{s.name}</h3>
+                <div className="small muted">{s.place}{s.type ? ` · ${s.type}` : ''}</div>
+                <div className="small">{s.what}</div>
+                {s.defaultCount ? (
+                  <div className="row">
+                    <label className="toggle"><input type="checkbox" checked={st.on} onChange={e => set(s.id, { on: e.target.checked })} /> Include</label>
+                    <label className="toggle small" style={{ marginLeft: 'auto' }}>Questions <input style={{ width: 64 }} type="number" min="1" max="15" value={st.count} disabled={!st.on} onChange={e => set(s.id, { count: e.target.value })} /></label>
+                  </div>
+                ) : <span className="small muted">Always part of the story</span>}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </>
+  )
+}
+
+const SUB_LABEL = { letter: 'Unsigned Letter', tale: 'Tall Tale', number: 'Candy Jar number', recipe: 'Recipe for a Relative', memory: 'Snow Globe memory' }
+const SUB_PLURAL = { letter: 'Unsigned Letters', tale: 'Tall Tales', number: 'Candy Jar numbers', recipe: 'Recipes', memory: 'Snow Globe memories' }
+
+function Questions({ data }) {
+  const { game, players, subs } = data
+  const nameOf = id => players.find(p => p.id === id)?.name ?? 'Someone'
+  const babies = players.filter(p => p.profile?.babyPhoto).length
+  const favs = players.filter(p => p.profile?.favSong || p.profile?.favMovie || p.profile?.favFood).length
+  return (
+    <div className="paper">
+      <h2>What the family sent in</h2>
+      <div className="row small">
+        {Object.keys(SUB_LABEL).map(k => <span key={k} className="badge">{SUB_PLURAL[k]}: {subs.filter(s => s.kind === k).length}</span>)}
+        <span className="badge">Baby photos: {babies}</span><span className="badge">Favourites: {favs}</span>
+      </div>
+      <p className="muted small">Skip anything you don't want in the game. Quick-fire, Put in Order and Most Likely To questions are built from profiles when the game starts.</p>
+      {subs.length === 0 && <p>Nothing yet. Send the invites!</p>}
+      {[...subs].sort((x, y) => y.at - x.at).map(s => (
+        <div key={s.id} style={{ borderBottom: '1px dashed var(--line)', padding: '10px 0', opacity: s.status === 'skip' ? 0.5 : 1 }}>
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <span><span className="badge">{SUB_LABEL[s.kind]}</span> about <strong>{nameOf(s.about)}</strong>{s.by !== s.about && <span className="muted small"> (sent by {nameOf(s.by)})</span>}</span>
+            <span className="row">
+              <button className="btn ghost small" onClick={() => saveSub(game.code, { id: s.id, status: s.status === 'skip' ? 'new' : 'skip' })}>{s.status === 'skip' ? 'Use it' : 'Skip'}</button>
+              <button className="btn ghost small" onClick={() => removeSub(game.code, s.id)}>Delete</button>
+            </span>
+          </div>
+          <SubPreview s={s} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function SubPreview({ s }) {
+  const d = s.data ?? {}
+  if (s.kind === 'letter') return <p style={{ fontStyle: 'italic', margin: '6px 0' }}>"{d.text}"</p>
+  if (s.kind === 'tale') return <ol style={{ margin: '6px 0' }}>{d.lines?.map((t, i) => <li key={i}>{t} {i === d.fib && <span className="badge">tall tale</span>}</li>)}</ol>
+  if (s.kind === 'number') return <p style={{ margin: '6px 0' }}>{d.question} <strong>{d.answer}</strong></p>
+  if (s.kind === 'recipe') return <ul style={{ margin: '6px 0' }}>{d.clues?.filter(Boolean).map((t, i) => <li key={i}>{t}</li>)}</ul>
+  if (s.kind === 'memory') return <div className="row" style={{ margin: '6px 0' }}>{d.photo && <img className="photo" src={d.photo} alt="" />}<span>{d.caption}</span></div>
+  return null
+}
+
+function Settings({ data }) {
+  const { game } = data
+  const s = game.settings
+  const set = patch => updateGame(game.code, { settings: patch })
+  return (
+    <div className="paper">
+      <h2>Settings</h2>
+      <div className="grid2">
+        <div><label htmlFor="sf">Family name</label><input id="sf" value={game.family} onChange={e => updateGame(game.code, { family: e.target.value })} /></div>
+        <div><label htmlFor="sd">Game night</label><input id="sd" type="datetime-local" value={game.date} onChange={e => updateGame(game.code, { date: e.target.value })} /></div>
+        <div><label htmlFor="sdl">Last day to send in facts</label><input id="sdl" type="date" value={s.deadline} onChange={e => set({ deadline: e.target.value })} /></div>
+        <div><label htmlFor="sfp">Facts each person can send (per kind)</label><input id="sfp" type="number" min="1" max="5" value={s.factsPerPerson} onChange={e => set({ factsPerPerson: Number(e.target.value) })} /></div>
+        <div><label htmlFor="ss">Seconds per question</label><input id="ss" type="number" min="10" max="120" value={s.seconds} onChange={e => set({ seconds: Number(e.target.value) })} /></div>
+        <div><label htmlFor="sn">Seconds for number questions</label><input id="sn" type="number" min="10" max="180" value={s.numberSeconds} onChange={e => set({ numberSeconds: Number(e.target.value) })} /></div>
+      </div>
+      <label className="toggle" style={{ marginTop: 14 }}><input type="checkbox" checked={s.bet} onChange={e => set({ bet: e.target.checked })} /> Teams can bet points on the Midnight Snowball</label>
+    </div>
+  )
+}
