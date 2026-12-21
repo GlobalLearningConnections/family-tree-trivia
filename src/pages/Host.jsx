@@ -314,6 +314,7 @@ function Invites({ data }) {
               <div className="small muted">{done ? 'Profile started' : 'No profile yet'} · {sent} {sent === 1 ? 'fact' : 'facts'} sent</div>
             </div>
             <div className="row">
+              <label className="toggle small no-phone" title="For a little kid or someone without a smartphone. They still play, and teams make sure everyone has phones to answer on."><input type="checkbox" checked={!!p.noPhone} onChange={e => savePlayer(game.code, { id: p.id, noPhone: e.target.checked })} /> 📵 No phone</label>
               {p.phone && <a className="btn small" href={`sms:${p.phone.replace(/[^\d+]/g, '')}?&body=${encodeURIComponent(text)}`}>Text</a>}
               {p.email && <a className="btn small" href={`mailto:${p.email}?subject=${encodeURIComponent(`The ${game.family} Christmas Village`)}&body=${encodeURIComponent(text)}`}>Email</a>}
               <button className="btn ghost small" onClick={() => copy(p.id, text)}>{copied === p.id ? 'Copied!' : 'Copy invite'}</button>
@@ -475,7 +476,7 @@ function Teams({ data }) {
     <>
       <div className="paper">
         <h2>Fair teams</h2>
-        <p className="muted">Teams spread ages evenly and split up couples and households, so nobody's team is full of the people who know their facts.</p>
+        <p className="muted">Teams spread ages evenly and split up couples and households, so nobody's team is full of the people who know their facts. People marked 📵 No phone in Invites are spread out too, so every team has phones to answer on.</p>
         <div className="row">
           <label className="toggle" htmlFor="tc">Number of teams</label>
           <input id="tc" type="number" min="2" max="12" value={count} onChange={e => setCount(Number(e.target.value))} style={{ width: 80 }} />
@@ -487,10 +488,11 @@ function Teams({ data }) {
           {teams.map((t, i) => (
             <div key={t.id} className="paper" style={{ borderTop: `8px solid ${t.colour ?? TEAM_COLOURS[i]}`, marginTop: 0 }}>
               <input aria-label="Team name" value={t.name} onChange={e => rename(i, e.target.value)} style={{ fontWeight: 800 }} />
+              <div className="small muted">📱 {t.members.filter(id => !players.find(p => p.id === id)?.noPhone).length} with phones{t.members.some(id => players.find(p => p.id === id)?.noPhone) && ` · 📵 ${t.members.filter(id => players.find(p => p.id === id)?.noPhone).length} without`}</div>
               <ul style={{ paddingLeft: 18 }}>
                 {t.members.map(id => (
-                  <li key={id} className="row" style={{ justifyContent: 'space-between' }}>{nameOf(id)}
-                    <select aria-label={`Move ${nameOf(id)}`} value={i} onChange={e => move(id, Number(e.target.value))} style={{ width: 'auto', padding: '2px 6px' }}>{teams.map((x, k) => <option key={x.id} value={k}>{x.name}</option>)}</select>
+                  <li key={id} className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap', gap: 8 }}><span style={{ minWidth: 0 }}>{nameOf(id)}{players.find(p => p.id === id)?.noPhone && <span title="No phone" aria-label="no phone"> 📵</span>}</span>
+                    <select aria-label={`Move ${nameOf(id)}`} value={i} onChange={e => move(id, Number(e.target.value))} style={{ width: 'auto', maxWidth: '55%', padding: '2px 6px', flex: 'none' }}>{teams.map((x, k) => <option key={x.id} value={k}>{x.name}</option>)}</select>
                   </li>
                 ))}
               </ul>
