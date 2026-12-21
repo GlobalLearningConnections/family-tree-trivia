@@ -19,6 +19,7 @@ export const ops = {
     const i = g.players.findIndex(x => x.id === p.id)
     if (i >= 0) g.players[i] = { ...g.players[i], ...p }
     else g.players.push(p)
+    if (p.memorial && g.teams) g.teams = g.teams.map(t => ({ ...t, members: t.members.filter(m => m !== p.id) }))
   },
   removePlayer: id => g => {
     g.players = g.players.filter(p => p.id !== id)

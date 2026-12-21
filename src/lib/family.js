@@ -2,6 +2,11 @@
 
 export const KID_AGE = 13
 
+// Someone the family has lost. They stay in People and the tree, and the family can
+// share memories of them, but they never play: no team, no invite, no phone.
+export const inMemory = p => !!p?.memorial
+export const playing = players => players.filter(p => !p.memorial)
+
 export function ageOf(p, today = new Date()) {
   if (p.birthday) {
     const [y, m, d] = p.birthday.split('-').map(Number)

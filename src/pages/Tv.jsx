@@ -125,6 +125,7 @@ function Question({ q, data, now, reveal }) {
   return (
     <div className="tv-q">
       <div className="tv-card qcard">
+        {q.remembering && <div className="remembering">✦ In loving memory of {q.remembering.join(' and ')} ✦</div>}
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <h2 className="prompt">{q.prompt}</h2>
           {!reveal && <Timer left={left} total={q.seconds} />}
