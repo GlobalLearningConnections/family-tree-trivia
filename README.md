@@ -1,0 +1,17 @@
+# Family Christmas Village trivia
+
+A free, whimsical family trivia game. Build your family's Christmas village, invite everyone to send in fun facts, and play on the TV with phones as answer pads.
+
+- **Setup:** add players, connections (married, dating, sibling, parent), pick which village stops to play, and send each person their own invite link.
+- **Invites:** each person makes a profile and sends in facts. Parents fill in for kids under 13.
+- **Game night:** coming next (TV, phones and game master panel).
+
+## Develop
+
+```
+npm install
+npm run dev
+npx vitest run
+```
+
+Pushes to `main` deploy to GitHub Pages.
