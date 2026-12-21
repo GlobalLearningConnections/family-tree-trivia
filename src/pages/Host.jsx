@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, Fragment } from 'react'
 import { useParams, NavLink, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom'
 import { useGame, inviteUrl } from '../lib/useGame.js'
 import { dayOf, showDay } from '../lib/dates.js'
@@ -18,7 +18,7 @@ export default function Host() {
   if (data === undefined) return <div className="scene" />
   if (!data || !isHost(code)) return <div className="scene"><div className="wrap"><div className="paper">This village wasn't found on this device. <Link to="/">Go home</Link></div></div></div>
   const g = data.game
-  const tabs = [['people', 'People'], ['connections', 'Connections'], ['invites', 'Invites'], ['stops', 'Village stops'], ['questions', 'Questions'], ['teams', 'Teams and start'], ['settings', 'Settings']]
+  const tabs = [['people', 'People'], ['connections', 'Connections'], ['tree', 'Family tree'], ['invites', 'Invites'], ['stops', 'Village stops'], ['questions', 'Questions'], ['teams', 'Teams and start'], ['settings', 'Settings']]
   return (
     <div className="scene">
       <div className="lights" aria-hidden="true" />
@@ -29,6 +29,7 @@ export default function Host() {
         <Routes>
           <Route path="people" element={<People data={data} />} />
           <Route path="connections" element={<Connections data={data} />} />
+          <Route path="tree" element={<TreeTab data={data} />} />
           <Route path="invites" element={<Invites data={data} />} />
           <Route path="stops" element={<Stops data={data} />} />
           <Route path="questions" element={<Questions data={data} />} />
@@ -104,7 +105,8 @@ function People({ data }) {
 // A big button at the bottom of each setup tab that goes to the next one.
 const NEXT = {
   people: ['connections', 'Connections', 'Who is married, dating, siblings or parents, so teams mix households and parents can fill in for their kids.'],
-  connections: ['invites', 'Invites', 'Text or email everyone their own link to fill in a profile and send fun facts.'],
+  connections: ['tree', 'Family tree', 'See the whole family, and tap anyone for their birthday, connections and facts.'],
+  tree: ['invites', 'Invites', 'Text or email everyone their own link to fill in a profile and send fun facts.'],
   invites: ['stops', 'Village stops', 'Pick which challenges to play tonight and how many questions each.'],
   stops: ['questions', 'Questions', 'See what the family has sent in, and skip anything you don’t want.'],
   questions: ['teams', 'Teams and start', 'Make fair teams, then start game night.'],
@@ -118,6 +120,91 @@ function NextStep({ code }) {
       <span className="next-label">Next: {next[1]} <span aria-hidden="true">→</span></span>
       <span className="next-why">{next[2]}</span>
     </Link>
+  )
+}
+
+// The Family tree tab: the whole family to look at. Tap anyone for their card.
+function TreeTab({ data }) {
+  const { players, links, subs } = data
+  const nameOf = id => players.find(p => p.id === id)?.name ?? '?'
+  return (
+    <div className="paper">
+      <h2>The {data.game.family} family tree</h2>
+      {links.length === 0
+        ? <p>Add connections first, and the tree grows here.</p>
+        : <FamilyTree players={players} links={links} describe={l => describeLink(l, nameOf)} onRemove={() => {}} autoFit
+            hint="Tap anyone to see their birthday, connections and fun facts."
+            card={(id, close) => <PersonCard p={players.find(x => x.id === id)} links={links} subs={subs ?? []} nameOf={nameOf} close={close} />} />}
+    </div>
+  )
+}
+
+const FACT_LABEL = { letter: 'Unsigned Letter', tale: 'Tall Tale', number: 'Candy Jar', recipe: 'Recipe for a Relative', memory: 'Snow Globe memory' }
+function showBirthday(b) {
+  if (!b) return null
+  const [y, m, d] = b.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' })
+}
+
+function PersonCard({ p, links, subs, nameOf, close }) {
+  const [spoil, setSpoil] = useState(false)
+  if (!p) return null
+  const pr = p.profile ?? {}
+  const age = ageOf(p)
+  const list = ids => [...new Set(ids)].map(nameOf).join(', ').replace(/, ([^,]*)$/, ' and $1')
+  const par = links.filter(l => l.type === 'parent' && l.b === p.id).map(l => l.a)
+  const kids = links.filter(l => l.type === 'parent' && l.a === p.id).map(l => l.b)
+  const partners = links.filter(l => ['married', 'engaged', 'dating'].includes(l.type) && (l.a === p.id || l.b === p.id))
+  const sibs = [...links.filter(l => l.type === 'sibling' && (l.a === p.id || l.b === p.id)).map(l => (l.a === p.id ? l.b : l.a)),
+    ...links.filter(l => l.type === 'parent' && par.includes(l.a) && l.b !== p.id).map(l => l.b)]
+  const others = links.filter(l => !['parent', 'married', 'engaged', 'dating', 'sibling'].includes(l.type) && (l.a === p.id || l.b === p.id))
+  const WORD = { married: 'Married to', engaged: 'Engaged to', dating: 'Dating' }
+  const fam = [
+    ...partners.map(l => [WORD[l.type], nameOf(l.a === p.id ? l.b : l.a)]),
+    par.length && ['Child of', list(par)],
+    kids.length && ['Parent of', list(kids)],
+    sibs.length && ['Siblings', list(sibs)],
+    ...others.map(l => ['Also', describeLink(l, nameOf)]),
+  ].filter(Boolean)
+  const facts = subs.filter(s => s.about === p.id && s.status !== 'skip')
+  const favs = [['Christmas song', pr.favSong], ['Christmas movie', pr.favMovie], ['Holiday food', pr.favFood], ['Tradition', pr.favTradition]].filter(x => x[1])
+  return (
+    <div className="pcard" role="region" aria-label={`About ${p.name}`}>
+      <div className="pcard-top">
+        {pr.photo ? <img className="pcard-photo" src={pr.photo} alt="" /> : <div className="pcard-photo" aria-hidden="true">{p.name.slice(0, 1)}</div>}
+        <div style={{ flex: 1 }}>
+          <h3 style={{ margin: 0 }}>{p.memorial && '✦ '}{p.name}{pr.nickname && <span className="small muted"> "{pr.nickname}"</span>}</h3>
+          {p.memorial && <div className="small" style={{ color: '#6B4E8C', fontStyle: 'italic' }}>In loving memory</div>}
+        </div>
+        <button type="button" className="btn ghost small" onClick={close}>Close</button>
+      </div>
+      <dl>
+        {!p.memorial && age != null && <><dt>Age</dt><dd>{age}</dd></>}
+        {p.birthday && <><dt>Birthday</dt><dd>{showBirthday(p.birthday)}</dd></>}
+        {fam.map(([k, v], i) => <Fragment key={'f' + i}><dt>{k}</dt><dd>{v}</dd></Fragment>)}
+        {favs.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>)}
+        {!p.memorial && p.phone && <><dt>Phone</dt><dd>{p.phone}</dd></>}
+        {!p.memorial && p.email && <><dt>Email</dt><dd>{p.email}</dd></>}
+        {pr.babyPhoto && <><dt>Baby photo</dt><dd>✓ sent in</dd></>}
+      </dl>
+      {facts.length === 0
+        ? <p className="small muted" style={{ marginBottom: 0 }}>No fun facts sent in about {p.name} yet.</p>
+        : !spoil
+          ? <button type="button" className="btn small" style={{ marginTop: 10 }} onClick={() => setSpoil(true)}>Show {facts.length} fun {facts.length === 1 ? 'fact' : 'facts'} (spoilers for game night!)</button>
+          : <div className="facts">
+              {facts.map(f => (
+                <div className="fact" key={f.id}>
+                  <div className="small" style={{ fontWeight: 800 }}>{FACT_LABEL[f.kind] ?? f.kind}{f.by && f.by !== p.id && <span className="muted"> · from {nameOf(f.by)}</span>}</div>
+                  {f.kind === 'letter' && <div>"{f.data.text}"</div>}
+                  {f.kind === 'tale' && <ul style={{ margin: '4px 0', paddingLeft: 18 }}>{f.data.lines.map((l, i) => <li key={i}>{l}{i === f.data.fib && <strong> (tall tale)</strong>}</li>)}</ul>}
+                  {f.kind === 'number' && <div>{f.data.question} <strong>{f.data.answer}</strong></div>}
+                  {f.kind === 'recipe' && <div>{f.data.clues.join(' · ')}</div>}
+                  {f.kind === 'memory' && <div>{f.data.caption}{f.data.photo && <img src={f.data.photo} alt="" />}</div>}
+                </div>
+              ))}
+              <button type="button" className="btn ghost small" onClick={() => setSpoil(false)}>Hide facts</button>
+            </div>}
+    </div>
   )
 }
 

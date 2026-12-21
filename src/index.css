@@ -94,7 +94,8 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
 
 /* Family tree on the Connections tab. Lines are an SVG drawn over each family card. */
 .ftree-wrap { margin-top: 18px }
-.ftree { display: flex; flex-wrap: wrap; gap: 18px 28px; justify-content: center; overflow-x: auto; padding: 8px 0 12px }
+.ftree { overflow: auto; padding: 8px 0 12px; max-height: 80vh }
+.ftree-in { display: flex; flex-wrap: wrap; gap: 18px 28px; justify-content: center; width: max-content; max-width: none; margin: 0 auto }
 .ft-family { position: relative; background: rgba(255,255,255,.35); border-radius: 18px; padding: 12px 10px }
 .ft-family ul { display: flex; justify-content: center; margin: 0; padding: 30px 0 0 }
 .ft-family > ul { padding-top: 0 }
@@ -129,3 +130,16 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
 .ft-person.memorial { background: #F1E9FB; color: #5A3F7A; font-style: italic }
 .ft-person.memorial::before { content: '✦ '; color: #C9A227; font-style: normal }
 .memory-box { border-top: 3px solid #C9A227; background: #FBF7FF }
+
+/* Family tree tab: a person's card */
+.pcard { position: fixed; right: 18px; top: 90px; width: min(380px, calc(100vw - 36px)); max-height: calc(100vh - 110px); overflow: auto; z-index: 30; background: #fffaf0; border: 2px solid var(--gold); border-radius: 18px; padding: 14px 16px; margin-bottom: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.25) }
+.pcard-top { display: flex; gap: 14px; align-items: center }
+.pcard-photo { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; background: var(--paper2); display: grid; place-items: center; font: 800 26px 'Baloo 2', sans-serif; color: var(--red); flex: none }
+.pcard dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 10px 0 0 }
+.pcard dt { font-weight: 800; color: var(--soft) }
+.pcard dd { margin: 0 }
+.pcard .facts { display: grid; gap: 8px; margin-top: 8px }
+.pcard .fact { background: var(--paper2); border-radius: 10px; padding: 8px 10px }
+.pcard .fact img { max-width: 160px; border-radius: 8px; display: block; margin-top: 4px }
+@media (max-width: 700px) { .pcard { top: auto; bottom: 10px; right: 10px; left: 10px; width: auto; max-height: 70vh } }
+.pcard .facts > .btn { justify-self: start }
