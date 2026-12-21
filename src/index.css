@@ -185,3 +185,27 @@ input[type=checkbox], input[type=radio] { accent-color: var(--red) }
 input[type=date]::-webkit-calendar-picker-indicator { opacity: .8; cursor: pointer }
 .person .no-phone { justify-content: center }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+
+/* A stop's own page */
+.stop-link { color: inherit; text-decoration: none }
+.stop-link:hover { text-decoration: underline }
+.btn.light { background: rgba(255,246,224,.92) }
+.stop-page { display: grid; gap: 16px }
+.gallery { position: relative; border-radius: 22px; overflow: hidden; box-shadow: 0 14px 40px rgba(0,0,0,.45); aspect-ratio: 16 / 9; background: #1b0f2e }
+.gallery-strip { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none }
+.gallery-strip::-webkit-scrollbar { display: none }
+.gallery-slide { flex: 0 0 100%; height: 100%; scroll-snap-align: start; overflow: hidden }
+.gallery-slide img { width: 100%; height: 100%; object-fit: cover; display: block; animation: stop-drift 20s ease-in-out infinite alternate }
+.gallery-snow { position: absolute; inset: -30% 0 0; pointer-events: none; opacity: .9;
+  background-image: radial-gradient(3px 3px at 10% 20%, #fff, transparent), radial-gradient(4px 4px at 30% 70%, #fff, transparent), radial-gradient(2px 2px at 55% 35%, #fff, transparent), radial-gradient(4px 4px at 75% 15%, #fff, transparent), radial-gradient(3px 3px at 90% 60%, #fff, transparent), radial-gradient(2px 2px at 45% 90%, #fff, transparent), radial-gradient(3px 3px at 20% 45%, #ffe9b0, transparent), radial-gradient(3px 3px at 65% 55%, #fff, transparent);
+  background-size: 50% 40%; animation: stop-snow 12s linear infinite }
+.gallery-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 54px; height: 54px; border-radius: 50%; border: 0; background: rgba(255,246,224,.9); color: var(--red); font: 800 34px/1 'Baloo 2', sans-serif; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.35) }
+.gallery-arrow:disabled { opacity: .3; cursor: default }
+.gallery-arrow.left { left: 14px } .gallery-arrow.right { right: 14px }
+.gallery-dots { position: absolute; bottom: 14px; right: 18px; display: flex; gap: 8px }
+.gallery-dots button { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; background: transparent; padding: 0; cursor: pointer }
+.gallery-dots button.on { background: var(--gold); border-color: var(--gold) }
+.gallery-caption { position: absolute; left: 0; right: 0; bottom: 0; padding: 60px 24px 18px; background: linear-gradient(transparent, rgba(20,10,40,.85)); pointer-events: none }
+.gallery-caption h2 { color: #FFF6E0; margin: 2px 0 0; font-size: clamp(30px, 4vw, 52px); text-shadow: 0 3px 12px rgba(0,0,0,.6) }
+.stop-about p { line-height: 1.55 }
+@media (prefers-reduced-motion: reduce) { .gallery-slide img, .gallery-snow { animation: none } }
