@@ -1,0 +1,139 @@
+// Builds the night's questions from what the family sent in and their profiles.
+import { STOPS, LIKELY_PROMPTS } from './challenges.js'
+import { ageOf } from './family.js'
+
+function rng(seed) {
+  let s = seed >>> 0 || 7
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32)
+}
+const shuffle = (a, r) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]] } return b }
+
+// Three wrong names close in age to the right person, so it's not a giveaway.
+export function nameOptions(answerId, players, r, n = 4) {
+  const ans = players.find(p => p.id === answerId)
+  const a = ageOf(ans) ?? 35
+  const others = shuffle(players.filter(p => p.id !== answerId), r)
+    .map(p => ({ p, d: Math.abs((ageOf(p) ?? 35) - a) + r() * 4 }))
+    .sort((x, y) => x.d - y.d)
+    .slice(0, n - 1)
+    .map(x => x.p)
+  return shuffle([ans, ...others], r).map(p => ({ id: p.id, label: p.name }))
+}
+
+export function buildDeck({ game, players, subs }, seed = 1) {
+  const r = rng(seed)
+  const S = game.settings
+  const on = id => S.stops?.[id]?.on !== false
+  const want = id => Number(S.stops?.[id]?.count ?? STOPS.find(s => s.id === id)?.defaultCount ?? 0)
+  const usable = subs.filter(s => s.status !== 'skip' && players.some(p => p.id === s.about))
+  const used = new Set()
+  const take = (kind, n) => {
+    // Spread across people: one each before anyone gets a second.
+    const pool = shuffle(usable.filter(s => s.kind === kind && !used.has(s.id)), r)
+    const out = [], seen = new Set()
+    for (const pass of [0, 1, 2, 3]) for (const s of pool) {
+      if (out.length >= n) break
+      if (out.includes(s) || (pass === 0 && seen.has(s.about))) continue
+      out.push(s); seen.add(s.about)
+    }
+    out.forEach(s => used.add(s.id))
+    return out
+  }
+  const name = id => players.find(p => p.id === id)?.name ?? '?'
+  const sec = S.seconds ?? 30, nsec = S.numberSeconds ?? 60
+  let qn = 0
+  const Q = (stop, q) => ({ id: `${stop}-${qn++}`, stop, points: 2, seconds: sec, about: [], ...q })
+
+  const makers = {
+    letters: n => take('letter', n).map(s => Q('letters', { kind: 'choice', prompt: 'Who wrote this letter?', quote: s.data.text, options: nameOptions(s.about, players, r), answer: s.about, about: [s.about] })),
+    tales: n => take('tale', n).map(s => {
+      const opts = shuffle(s.data.lines.map((t, i) => ({ id: 'l' + i, label: t })), r)
+      return Q('tales', { kind: 'choice', prompt: `Which one about ${name(s.about)} is the tall tale?`, options: opts, answer: 'l' + s.data.fib, about: [s.about] })
+    }),
+    jar: n => take('number', n).map(s => Q('jar', { kind: 'number', prompt: `${name(s.about)} asks: ${s.data.question}`, answer: Number(s.data.answer), seconds: nsec, about: [s.about] })),
+    portraits: n => shuffle(players.filter(p => p.profile?.babyPhoto), r).slice(0, n).map(p => Q('portraits', { kind: 'choice', prompt: 'Who is this baby?', img: p.profile.babyPhoto, options: nameOptions(p.id, players, r), answer: p.id, about: [p.id] })),
+    recipe: n => take('recipe', n).map(s => Q('recipe', { kind: 'clues', prompt: 'Who is this recipe for?', clues: s.data.clues.slice(0, 4), options: nameOptions(s.about, players, r), answer: s.about, about: [s.about], points: 3, seconds: sec + 15 })),
+    globe: n => {
+      const mem = usable.filter(s => s.kind === 'memory')
+      return take('memory', n).map(s => {
+        const wrong = shuffle(mem.filter(m => m.id !== s.id).map(m => m.data.caption), r).slice(0, 3)
+        const opts = shuffle([{ id: 'right', label: s.data.caption }, ...wrong.map((c, i) => ({ id: 'w' + i, label: c }))], r)
+        return Q('globe', { kind: opts.length > 1 ? 'choice' : 'number', prompt: 'What is this moment?', img: s.data.photo, zoom: true, options: opts, answer: 'right', about: [s.about] })
+      }).filter(q => q.options.length > 1)
+    },
+    carols: n => {
+      const facts = []
+      for (const p of players) {
+        const pr = p.profile ?? {}
+        if (pr.favSong) facts.push([p, `Whose favourite Christmas song is "${pr.favSong}"?`])
+        if (pr.favMovie) facts.push([p, `Whose favourite Christmas movie is "${pr.favMovie}"?`])
+        if (pr.favFood) facts.push([p, `Whose favourite holiday food is ${pr.favFood}?`])
+        if (pr.favTradition) facts.push([p, `Whose favourite tradition is ${pr.favTradition}?`])
+      }
+      const out = [], seen = new Set()
+      for (const [p, prompt] of shuffle(facts, r)) {
+        if (out.length >= n) break
+        if (seen.has(p.id) && facts.length > n) continue
+        seen.add(p.id)
+        out.push(Q('carols', { kind: 'choice', prompt, options: nameOptions(p.id, players, r), answer: p.id, about: [p.id] }))
+      }
+      return out
+    },
+    lightup: n => {
+      const out = []
+      const aged = players.filter(p => ageOf(p) != null)
+      for (let i = 0; i < n * 4 && out.length < n; i++) {
+        const t = r()
+        if (t < 0.5 && aged.length >= 2) {
+          const [a, b] = shuffle(aged, r)
+          if (ageOf(a) === ageOf(b)) continue
+          const truth = ageOf(a) > ageOf(b)
+          out.push(Q('lightup', { kind: 'choice', prompt: `True or false: ${a.name} is older than ${b.name}.`, options: [{ id: 'T', label: 'True' }, { id: 'F', label: 'False' }], answer: truth ? 'T' : 'F', points: 1, seconds: 10, about: [a.id, b.id] }))
+        } else {
+          const withFav = players.filter(p => p.profile?.favMovie || p.profile?.favSong)
+          if (withFav.length < 2) continue
+          const [a, b] = shuffle(withFav, r)
+          const fa = a.profile.favMovie || a.profile.favSong, fb = b.profile.favMovie || b.profile.favSong
+          const truth = r() < 0.5 || fa === fb
+          out.push(Q('lightup', { kind: 'choice', prompt: `True or false: ${a.name}'s favourite is "${truth ? fa : fb}".`, options: [{ id: 'T', label: 'True' }, { id: 'F', label: 'False' }], answer: truth ? 'T' : 'F', points: 1, seconds: 10, about: [a.id] }))
+        }
+      }
+      const seen = new Set()
+      return out.filter(q => !seen.has(q.prompt) && seen.add(q.prompt))
+    },
+    trim: n => {
+      const aged = players.filter(p => ageOf(p) != null)
+      const out = []
+      for (let i = 0; i < n && aged.length >= 4; i++) {
+        let four = shuffle(aged, r).slice(0, 4)
+        if (new Set(four.map(ageOf)).size < 4) four = shuffle(aged, r).slice(0, 4)
+        const answer = [...four].sort((a, b) => ageOf(b) - ageOf(a) || a.name.localeCompare(b.name)).map(p => p.id)
+        out.push(Q('trim', { kind: 'order', prompt: 'Hang them oldest at the top to youngest at the bottom.', options: four.map(p => ({ id: p.id, label: p.name })), answer, points: 1, about: four.map(p => p.id) }))
+      }
+      return out
+    },
+    likely: n => shuffle(LIKELY_PROMPTS, r).slice(0, n).map(t => {
+      const four = shuffle(players.filter(p => (ageOf(p) ?? 20) >= 10), r).slice(0, 4)
+      return Q('likely', { kind: 'poll', prompt: `Who is most likely to ${t}?`, options: four.map(p => ({ id: p.id, label: p.name })), answer: null, points: 1 })
+    }).filter(q => q.options.length >= 2),
+  }
+
+  const deck = []
+  for (const s of STOPS) {
+    if (!s.defaultCount || !on(s.id) || !makers[s.id]) continue
+    deck.push(...makers[s.id](want(s.id)))
+  }
+  // Thin Ice: leftovers from any kind, double points.
+  if (on('ice')) {
+    const n = want('ice')
+    const extra = [...makers.letters(n), ...makers.tales(n), ...makers.jar(n), ...makers.recipe(n)]
+    shuffle(extra, r).slice(0, n).forEach(q => deck.push({ ...q, id: `ice-${qn++}`, stop: 'ice', fromStop: q.stop, points: q.points * 2 }))
+  }
+  if (on('snowball')) {
+    const nums = makers.jar(1)
+    const aged = players.filter(p => ageOf(p) != null)
+    const q = nums[0] ?? (aged.length ? Q('jar', { kind: 'number', prompt: `Add up the ages of everyone in the ${game.family} family tonight.`, answer: aged.reduce((t, p) => t + ageOf(p), 0), seconds: nsec }) : null)
+    if (q) deck.push({ ...q, id: `snowball-${qn++}`, stop: 'snowball', bet: S.bet !== false, points: 3 })
+  }
+  return deck
+}

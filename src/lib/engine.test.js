@@ -1,0 +1,74 @@
+import { describe, it, expect } from 'vitest'
+import { buildDeck, nameOptions } from './deck.js'
+import { makeTeams } from './teams.js'
+import { scoreQuestion, totals } from './score.js'
+import { defaultStops } from './challenges.js'
+
+const players = Array.from({ length: 16 }, (_, i) => ({ id: 'p' + i, name: 'P' + i, age: 8 + i * 4, profile: i % 2 ? { favMovie: 'Elf' + i, babyPhoto: 'x' } : {} }))
+const links = [
+  { a: 'p10', b: 'p11', type: 'married' },
+  { a: 'p10', b: 'p0', type: 'parent' },
+  { a: 'p12', b: 'p13', type: 'married' },
+]
+const subs = players.flatMap(p => [
+  { id: 'l' + p.id, kind: 'letter', about: p.id, by: p.id, data: { text: 'story ' + p.id } },
+  { id: 't' + p.id, kind: 'tale', about: p.id, by: p.id, data: { lines: ['a', 'b', 'c'], fib: 1 } },
+  { id: 'n' + p.id, kind: 'number', about: p.id, by: p.id, data: { question: 'how many?', answer: '12' } },
+  { id: 'r' + p.id, kind: 'recipe', about: p.id, by: p.id, data: { clues: ['1', '2', '3'] } },
+])
+const game = { family: 'Test', settings: { stops: defaultStops(), seconds: 30, numberSeconds: 60, bet: true } }
+
+describe('teams', () => {
+  it('makes even teams and splits couples', () => {
+    const t = makeTeams(players, links, 4, 3)
+    expect(t.map(x => x.members.length)).toEqual([4, 4, 4, 4])
+    const teamOf = id => t.find(x => x.members.includes(id)).id
+    expect(teamOf('p10')).not.toBe(teamOf('p11'))
+    expect(teamOf('p12')).not.toBe(teamOf('p13'))
+    const avg = x => x.members.reduce((s, m) => s + players.find(p => p.id === m).age, 0) / x.members.length
+    const avgs = t.map(avg)
+    expect(Math.max(...avgs) - Math.min(...avgs)).toBeLessThan(15)
+  })
+})
+
+describe('deck', () => {
+  it('builds questions for every chosen stop without reusing a fact', () => {
+    const d = buildDeck({ game, players, subs })
+    const stops = new Set(d.map(q => q.stop))
+    for (const s of ['letters', 'lightup', 'trim', 'tales', 'jar', 'portraits', 'recipe', 'carols', 'likely', 'ice', 'snowball']) expect(stops.has(s)).toBe(true)
+    const quotes = d.filter(q => q.quote).map(q => q.quote)
+    expect(new Set(quotes).size).toBe(quotes.length)
+    expect(d.filter(q => q.stop === 'letters')).toHaveLength(3)
+    expect(new Set(d.map(q => q.id)).size).toBe(d.length)
+  })
+  it('skips stops that are turned off', () => {
+    const g = { ...game, settings: { ...game.settings, stops: { ...defaultStops(), tales: { on: false, count: 3 } } } }
+    expect(buildDeck({ game: g, players, subs }).some(q => q.stop === 'tales')).toBe(false)
+  })
+  it('always includes the right person in name choices', () => {
+    let s = 5; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280)
+    const o = nameOptions('p3', players, r)
+    expect(o).toHaveLength(4)
+    expect(o.some(x => x.id === 'p3')).toBe(true)
+  })
+})
+
+describe('scoring', () => {
+  const teams = [{ id: 'a', members: ['p1', 'p2'] }, { id: 'b', members: ['p3'] }, { id: 'c', members: ['p4'] }]
+  it('scores choice, number (closest and exact), order and clues', () => {
+    expect(scoreQuestion({ kind: 'choice', answer: 'x', points: 2 }, { a: { value: 'x' }, b: { value: 'y' } }, teams)).toEqual({ a: 2, b: 0, c: 0 })
+    expect(scoreQuestion({ kind: 'number', answer: 10, points: 2 }, { a: { value: '8' }, b: { value: '12' }, c: { value: '20' } }, teams)).toEqual({ a: 2, b: 2, c: 0 })
+    expect(scoreQuestion({ kind: 'number', answer: 10, points: 2 }, { a: { value: '10' } }, teams)).toEqual({ a: 3, b: 0, c: 0 })
+    expect(scoreQuestion({ kind: 'order', answer: ['1', '2', '3', '4'], points: 1 }, { a: { value: ['1', '2', '4', '3'] } }, teams).a).toBe(2)
+    expect(scoreQuestion({ kind: 'clues', answer: 'x', points: 3 }, { a: { value: 'x', clue: 0 }, b: { value: 'x', clue: 2 } }, teams)).toEqual({ a: 3, b: 1, c: 0 })
+  })
+  it('adds or takes away the Snowball bet', () => {
+    const q = { kind: 'number', answer: 10, points: 3, bet: true }
+    expect(scoreQuestion(q, { a: { value: '10' }, b: { value: '50' } }, teams, {}, { a: 5, b: 2 })).toEqual({ a: 9, b: -2, c: 0 })
+  })
+  it('only counts revealed questions, plus fixes', () => {
+    const deck = [{ id: 'q1', stop: 'letters', kind: 'choice', answer: 'x', points: 2 }, { id: 'q2', stop: 'letters', kind: 'choice', answer: 'x', points: 2 }]
+    const live = { revealed: { q1: true }, answers: { q1: { a: { value: 'x' } }, q2: { b: { value: 'x' } } }, adjust: [{ team: 'c', points: 1 }] }
+    expect(totals(deck, live, teams).sum).toEqual({ a: 2, b: 0, c: 1 })
+  })
+})
