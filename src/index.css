@@ -58,7 +58,7 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
 .tabs a { padding: 8px 14px; border-radius: 99px; background: rgba(22,12,41,.75); text-decoration: none; font-weight: 700 }
 .tabs a.on { background: var(--gold); color: var(--ink) }
 
-.person { display: grid; grid-template-columns: 1.4fr .6fr 1fr 1fr 1.3fr auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--line) }
+.person { display: grid; grid-template-columns: 1.2fr .5fr 1.25fr 1fr 1.2fr 74px 236px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--line) }
 .person.head { font-weight: 800; color: var(--soft); font-size: 14px; border: 0 }
 @media (max-width: 760px) {
   .person { grid-template-columns: 1fr 1fr; }
@@ -163,3 +163,10 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
 .stop-line.off { opacity: .55 }
 .stop-line-ctl { flex-wrap: nowrap; gap: 12px }
 @media (max-width: 700px) { .stop-line { grid-template-columns: 64px 1fr } .stop-line img { width: 64px; height: 44px } .stop-line-ctl { grid-column: 1 / -1 } }
+
+/* Form controls stay light on the cream paper, even though the page itself is dark. */
+input, select, textarea { color-scheme: light }
+input[type=checkbox], input[type=radio] { accent-color: var(--red) }
+input[type=date]::-webkit-calendar-picker-indicator { opacity: .8; cursor: pointer }
+.person .no-phone { justify-content: center }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
