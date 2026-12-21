@@ -33,3 +33,16 @@ describe('in memory of', () => {
     expect(g.teams[0].members).toEqual(['a'])
   })
 })
+
+describe('no phone', () => {
+  it('spreads people without phones so every team has phones', () => {
+    const ps = Array.from({ length: 12 }, (_, i) => ({ id: 'p' + i, name: 'P' + i, age: String(10 + i * 6), noPhone: i < 4 }))
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const teams = makeTeams(ps, [], 4, seed)
+      for (const t of teams) {
+        expect(t.members.filter(id => ps.find(p => p.id === id).noPhone).length).toBeLessThanOrEqual(1)
+        expect(t.members.some(id => !ps.find(p => p.id === id).noPhone)).toBe(true)
+      }
+    }
+  })
+})

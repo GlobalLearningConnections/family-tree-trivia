@@ -20,6 +20,7 @@ export function makeTeams(everyone, links, count, seed = 1, pinned = {}) {
   const homeOf = new Map()
   hh.forEach((g, i) => g.forEach(id => homeOf.set(id, i)))
   const age = id => ageOf(players.find(p => p.id === id)) ?? 35
+  const noPhone = id => !!players.find(p => p.id === id)?.noPhone
 
   for (const [id, t] of Object.entries(pinned)) if (teams[t] && players.some(p => p.id === id)) teams[t].members.push(id)
   const placed = new Set(Object.keys(pinned))
@@ -34,10 +35,22 @@ export function makeTeams(everyone, links, count, seed = 1, pinned = {}) {
     let best = null, bestScore = Infinity
     for (const t of teams) {
       const clash = t.members.filter(m => homeOf.get(m) === home).length
-      const score = t.members.length * 10 + clash * 100 + t.members.reduce((s, m) => s + age(m), 0) / 1000 + r() * 0.5
+      // People with no phone are spread out, so every team has phones to answer on.
+      const phoneless = noPhone(id) ? t.members.filter(noPhone).length : 0
+      const score = t.members.length * 10 + clash * 100 + phoneless * 40 + t.members.reduce((s, m) => s + age(m), 0) / 1000 + r() * 0.5
       if (score < bestScore) { bestScore = score; best = t }
     }
     best.members.push(id)
+  }
+  // Last check: a team with no phone at all swaps someone with the team that has the most.
+  for (const t of teams) {
+    if (!t.members.length || t.members.some(m => !noPhone(m))) continue
+    const rich = [...teams].sort((a, b) => b.members.filter(m => !noPhone(m)).length - a.members.filter(m => !noPhone(m)).length)[0]
+    const give = rich.members.find(m => !noPhone(m) && !(m in pinned))
+    const take = t.members.find(m => !(m in pinned))
+    if (!give || !take || rich.members.filter(m => !noPhone(m)).length < 2) continue
+    rich.members = rich.members.map(m => (m === give ? take : m))
+    t.members = t.members.map(m => (m === take ? give : m))
   }
   return teams
 }
