@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { useInvite, shrinkPhoto } from '../lib/useGame.js'
 import { meProfile, meSub, meRemoveSub, uploadPhoto } from '../lib/store.js'
 import { kidsManagedBy, ageOf } from '../lib/family.js'
+import { showDay } from '../lib/dates.js'
 import { SubPreview } from './Host.jsx'
 
 export default function Me() {
@@ -21,7 +22,7 @@ export default function Me() {
       <div className="wrap" style={{ maxWidth: 720 }}>
         <h1>The {game.family} Christmas Village</h1>
         <p style={{ textShadow: '0 2px 8px #000' }}>
-          The village runs on family memories. Fill in your profile and send in a few fun facts. Everything is optional, and nobody sees your answers until game night{game.date ? `, ${new Date(game.date).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}` : ''}.
+          The village runs on family memories. Fill in your profile and send in a few fun facts. Everything is optional, and nobody sees your answers until game night{game.date ? `, ${showDay(game.date)}` : ''}.
           {game.settings.deadline && <> Please send them by {new Date(game.settings.deadline + 'T12:00').toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}.</>}
         </p>
         {kids.length > 0 && (
