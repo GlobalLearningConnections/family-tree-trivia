@@ -107,7 +107,7 @@ declare l jsonb; cur jsonb;
 begin
   select live into l from public.ftt_games where code = p_code for update;
   if l is null or l ->> 'q' is distinct from p_qid then return false; end if;
-  if l ->> 'pausedLeft' is null and (l ->> 'endsAt') is not null and public.ftt_now_ms() > (l ->> 'endsAt')::bigint + 1500 then return false; end if;
+  if l ->> 'pausedLeft' is null and (l ->> 'endsAt') is not null and public.ftt_now_ms() > (l ->> 'endsAt')::numeric + 1500 then return false; end if;
   cur := coalesce(l -> 'answers' -> p_qid -> p_team, '{}');
   if coalesce((cur ->> 'locked')::boolean, false) then return false; end if;
   cur := cur || jsonb_build_object('value', p_value, 'at', public.ftt_now_ms()) || (coalesce(p_extra, '{}') - 'at' - 'value');
@@ -125,7 +125,7 @@ declare l jsonb;
 begin
   select live into l from public.ftt_games where code = p_code for update;
   if l is null or l ->> 'q' is distinct from p_qid then return false; end if;
-  if l ->> 'pausedLeft' is null and (l ->> 'endsAt') is not null and public.ftt_now_ms() > (l ->> 'endsAt')::bigint + 1500 then return false; end if;
+  if l ->> 'pausedLeft' is null and (l ->> 'endsAt') is not null and public.ftt_now_ms() > (l ->> 'endsAt')::numeric + 1500 then return false; end if;
   update public.ftt_games
      set live = jsonb_set(l, '{votes}', coalesce(l -> 'votes', '{}') || jsonb_build_object(p_qid, coalesce(l -> 'votes' -> p_qid, '{}') || jsonb_build_object(p_player, p_option))),
          updated_at = now()
