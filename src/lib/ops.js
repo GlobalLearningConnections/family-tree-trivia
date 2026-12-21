@@ -28,7 +28,7 @@ export const ops = {
   },
   addLink: l => g => {
     if (l.a === l.b) return
-    const same = x => x.id === l.id || (x.type === l.type && ((x.a === l.a && x.b === l.b) || (l.type !== 'parent' && x.a === l.b && x.b === l.a)))
+    const same = x => x.id === l.id || (x.type === l.type && x.label === l.label && ((x.a === l.a && x.b === l.b) || (l.type !== 'parent' && x.a === l.b && x.b === l.a)))
     if (!g.links.some(same)) g.links.push(l)
   },
   removeLink: id => g => { g.links = g.links.filter(l => l.id !== id) },
