@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useParams } from 'react-router-dom'
 import { useInvite, shrinkPhoto } from '../lib/useGame.js'
 import { meProfile, meSub, meRemoveSub, uploadPhoto } from '../lib/store.js'
 import { kidsManagedBy, ageOf } from '../lib/family.js'
 import { showDay } from '../lib/dates.js'
-import { SubPreview } from './Host.jsx'
+import { useDraft } from '../lib/useDraft.js'
+import SaveStatus from '../components/SaveStatus.jsx'
 
 export default function Me() {
   const { token } = useParams()
@@ -21,6 +22,7 @@ export default function Me() {
       <div className="lights" aria-hidden="true" />
       <div className="wrap" style={{ maxWidth: 720 }}>
         <h1>The {game.family} Christmas Village</h1>
+        <SaveStatus token={token} />
         <p style={{ textShadow: '0 2px 8px #000' }}>
           The village runs on family memories. Fill in your profile and send in a few fun facts. Everything is optional, and nobody sees your answers until game night{game.date ? `, ${showDay(game.date)}` : ''}.
           {game.settings.deadline && <> Please send them by {new Date(game.settings.deadline + 'T12:00').toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}.</>}
@@ -97,39 +99,74 @@ function Facts({ token, game, p, by, subs, forKid }) {
   return (
     <div className="paper">
       <h2>{forKid ? `Fun facts about ${p.name}` : 'Send in fun facts'}</h2>
-      <p className="muted">Each one becomes a question at a different stop in the village. Send as many or as few as you like.</p>
-      {KINDS.map(k => {
-        const mine = subs.filter(s => s.kind === k.id)
-        return (
-          <section key={k.id} style={{ borderTop: '2px dashed var(--line)', paddingTop: 12, marginTop: 12 }}>
-            <h3>{k.title} <span className="small muted" style={{ fontFamily: 'Baloo 2' }}>{k.where}</span></h3>
-            <p className="small muted" style={{ margin: 0 }}>{k.help}</p>
-            {mine.map(s => (
-              <div key={s.id} className="row" style={{ justifyContent: 'space-between', background: 'var(--paper2)', borderRadius: 12, padding: '4px 12px', marginTop: 8 }}>
-                <SubPreview s={s} />
-                <button className="btn ghost small" onClick={() => meRemoveSub(token, s.id)}>Remove</button>
-              </div>
-            ))}
-            {mine.length < max && <FactForm code={game.code} kind={k} onSave={d => meSub(token, { kind: k.id, about: p.id, by, data: d })} />}
-          </section>
-        )
-      })}
+      <p className="muted">Each one becomes a question at a different stop in the village. Send as many or as few as you like. Everything saves as you type.</p>
+      {KINDS.map(k => <KindSection key={k.id} token={token} code={game.code} p={p} by={by} k={k} max={max} mine={subs.filter(s => s.kind === k.id).sort((x, y) => x.at - y.at)} />)}
     </div>
   )
 }
 
-function FactForm({ code, kind, onSave }) {
-  const [d, setD] = useState({ lines: ['', '', ''], fib: 2, clues: ['', '', '', ''] })
-  const [saved, setSaved] = useState(false)
-  const set = (k, v) => setD(x => ({ ...x, [k]: v }))
-  const done = () => { setD({ lines: ['', '', ''], fib: 2, clues: ['', '', '', ''] }); setSaved(true); setTimeout(() => setSaved(false), 2000) }
-  const id = 'f-' + kind.id
-  let body, ok
+const BLANK = { lines: ['', '', ''], fib: 2, clues: ['', '', '', ''] }
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('')
+
+function valid(kind, d) {
+  if (kind === 'letter') return !!d.text?.trim()
+  if (kind === 'tale') return d.lines.every(l => l.trim())
+  if (kind === 'number') return !!d.question?.trim() && d.answer !== undefined && d.answer !== ''
+  if (kind === 'recipe') return d.clues.filter(c => c.trim()).length >= 3
+  if (kind === 'memory') return !!d.photo && !!d.caption?.trim()
+  return false
+}
+function clean(kind, d) {
+  if (kind === 'letter') return { text: d.text }
+  if (kind === 'tale') return { lines: d.lines, fib: d.fib }
+  if (kind === 'number') return { question: d.question, answer: d.answer }
+  if (kind === 'recipe') return { clues: d.clues.filter(c => c.trim()) }
+  return { photo: d.photo, caption: d.caption }
+}
+
+// One kind of fact: the ones already saved, plus one being written. A fact being
+// written is kept on this phone until every part is filled in, then it saves itself.
+function KindSection({ token, code, p, by, k, max, mine }) {
+  const [draft, setDraft] = useDraft(`fact:${token}:${p.id}:${k.id}`, null)
+  const [firstId] = useState(newId)
+  useEffect(() => { if (draft && mine.some(s => s.id === draft.id)) setDraft(null) }, [draft, mine, setDraft])
+  const open = draft ?? (mine.length === 0 ? { id: firstId, d: BLANK } : null)
+  const entries = mine.map(s => ({ id: s.id, data: s.data, saved: true }))
+  if (open && !mine.some(s => s.id === open.id)) entries.push({ id: open.id, data: open.d, saved: false })
+  const save = (id, data) => meSub(token, { id, kind: k.id, about: p.id, by, data })
+  return (
+    <section style={{ borderTop: '2px dashed var(--line)', paddingTop: 12, marginTop: 12 }}>
+      <h3>{k.title} <span className="small muted" style={{ fontFamily: 'Baloo 2' }}>{k.where}</span></h3>
+      <p className="small muted" style={{ margin: 0 }}>{k.help}</p>
+      {entries.map(e => (
+        <FactCard key={e.id} fid={e.id} code={code} kind={k} initial={e.data} saved={e.saved}
+          onDraft={e.saved ? null : d => setDraft({ id: e.id, d })}
+          onSave={data => save(e.id, data)}
+          onRemove={() => (e.saved ? meRemoveSub(token, e.id) : setDraft(null))} />
+      ))}
+      {entries.every(e => e.saved) && mine.length < max && (
+        <button className="btn ghost small" style={{ marginTop: 8 }} onClick={() => setDraft({ id: newId(), d: BLANK })}>+ Add {mine.length ? 'another' : 'one'}</button>
+      )}
+    </section>
+  )
+}
+
+function FactCard({ fid, code, kind, initial, saved, onDraft, onSave, onRemove }) {
+  const [d, setD] = useState(() => ({ ...BLANK, ...initial }))
+  const [status, setStatus] = useState(saved ? 'saved' : 'draft')
+  // Every change is handed to the store straight away. It keeps it on this phone
+  // and sends it a moment later, so nothing typed is lost.
+  const set = (k, v) => {
+    const n = { ...d, [k]: v }
+    setD(n)
+    onDraft?.(n)
+    if (valid(kind.id, n)) { onSave(clean(kind.id, n)); setStatus('saved') } else setStatus('incomplete')
+  }
+  const id = 'f-' + fid
+  let body
   if (kind.id === 'letter') {
-    ok = d.text?.trim()
-    body = <textarea id={id} aria-label={kind.title} value={d.text ?? ''} onChange={e => set('text', e.target.value)} placeholder={kind.example} />
+    body = <textarea aria-label={kind.title} value={d.text ?? ''} onChange={e => set('text', e.target.value)} placeholder={kind.example} />
   } else if (kind.id === 'tale') {
-    ok = d.lines.every(l => l.trim())
     body = d.lines.map((l, i) => (
       <div key={i} className="row" style={{ marginTop: 6 }}>
         <input aria-label={`Statement ${i + 1}`} style={{ flex: 1 }} value={l} onChange={e => set('lines', d.lines.map((x, j) => (j === i ? e.target.value : x)))} placeholder={i === d.fib ? 'The made-up one' : 'Something true'} />
@@ -137,19 +174,20 @@ function FactForm({ code, kind, onSave }) {
       </div>
     ))
   } else if (kind.id === 'number') {
-    ok = d.question?.trim() && d.answer !== undefined && d.answer !== ''
     body = <div className="grid2"><input aria-label="Question" value={d.question ?? ''} onChange={e => set('question', e.target.value)} placeholder={kind.example} /><input aria-label="Answer" inputMode="decimal" value={d.answer ?? ''} onChange={e => set('answer', e.target.value.replace(/[^\d.]/g, ''))} placeholder="The number" /></div>
   } else if (kind.id === 'recipe') {
-    ok = d.clues.filter(c => c.trim()).length >= 3
     body = d.clues.map((c, i) => <input key={i} aria-label={`Clue ${i + 1}`} style={{ marginTop: 6 }} value={c} onChange={e => set('clues', d.clues.map((x, j) => (j === i ? e.target.value : x)))} placeholder={['Hardest clue: 1 cup of…', 'Next: 2 spoons of…', 'Easier: a pinch of…', 'Easiest (optional): sprinkle of…'][i]} />)
   } else if (kind.id === 'memory') {
-    ok = d.photo && d.caption?.trim()
     body = <div className="grid2"><PhotoPick code={code} id={id} label="Photo" value={d.photo} onPick={v => set('photo', v)} /><div><label htmlFor={id + 'c'}>What is it? (where, when or who)</label><input id={id + 'c'} value={d.caption ?? ''} onChange={e => set('caption', e.target.value)} placeholder="Our 2019 trip to the cottage" /></div></div>
   }
+  const note = { saved: '✓ Saved', incomplete: saved ? 'Fill in every part and it saves.' : 'Fill in every part and it saves by itself.', draft: '' }[status]
   return (
-    <form style={{ marginTop: 8 }} onSubmit={e => { e.preventDefault(); if (ok) { onSave(kind.id === 'recipe' ? { clues: d.clues.filter(c => c.trim()) } : kind.id === 'tale' ? { lines: d.lines, fib: d.fib } : d); done() } }}>
+    <div className="fact-card">
       {body}
-      <div className="row" style={{ marginTop: 8 }}><button className="btn small" disabled={!ok}>Send it in</button>{saved && <span className="small">Sent! Thank you.</span>}</div>
-    </form>
+      <div className="row" style={{ marginTop: 6, justifyContent: 'space-between' }}>
+        <span className="small" role="status">{note}</span>
+        <button className="btn ghost small" onClick={onRemove}>Remove</button>
+      </div>
+    </div>
   )
 }

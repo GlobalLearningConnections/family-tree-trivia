@@ -1,8 +1,10 @@
-import { useState } from 'react'
-import { useParams, NavLink, Routes, Route, Navigate, Link } from 'react-router-dom'
+import { useState, useRef } from 'react'
+import { useParams, NavLink, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom'
 import { useGame, inviteUrl } from '../lib/useGame.js'
 import { dayOf, showDay } from '../lib/dates.js'
 import { savePlayer, removePlayer, addLink, removeLink, updateGame, saveSub, removeSub, isHost, setTeams, startNight, gameMasterLink, online } from '../lib/store.js'
+import { useDraft } from '../lib/useDraft.js'
+import SaveStatus from '../components/SaveStatus.jsx'
 import { makeTeams, TEAM_COLOURS } from '../lib/teams.js'
 import { buildDeck } from '../lib/deck.js'
 import { useNavigate } from 'react-router-dom'
@@ -21,7 +23,7 @@ export default function Host() {
       <div className="lights" aria-hidden="true" />
       <div className="wrap">
         <h1>The {g.family} Christmas Village</h1>
-        <div className="row"><span className="badge">Game code {g.code}</span><span>{g.date ? showDay(g.date, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : 'No date set yet'}</span></div>
+        <div className="row"><span className="badge">Game code {g.code}</span><SaveStatus code={code} /><span>{g.date ? showDay(g.date, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : 'No date set yet'}</span></div>
         <nav className="tabs">{tabs.map(([p, l]) => <NavLink key={p} to={`/host/${code}/${p}`} className={({ isActive }) => (isActive ? 'on' : '')}>{l}</NavLink>)}</nav>
         <Routes>
           <Route path="people" element={<People data={data} />} />
@@ -33,6 +35,7 @@ export default function Host() {
           <Route path="teams" element={<Teams data={data} />} />
           <Route path="*" element={<Navigate to="people" replace />} />
         </Routes>
+        <NextStep code={code} />
       </div>
     </div>
   )
@@ -40,11 +43,20 @@ export default function Host() {
 
 function People({ data }) {
   const { game, players } = data
-  const [paste, setPaste] = useState('')
+  const [paste, setPasteState] = useDraft('paste:' + game.code, '')
+  const pasteRef = useRef(paste)
+  const setPaste = v => { pasteRef.current = v; setPasteState(v) }
+  // Names are added when you press the button or click away from the box.
   async function addMany() {
-    const names = paste.split(/[\n,]+/).map(s => s.trim()).filter(Boolean)
-    for (const name of names) if (!players.some(p => p.name.toLowerCase() === name.toLowerCase())) await savePlayer(game.code, { name })
+    const text = pasteRef.current
+    if (!text.trim()) return
     setPaste('')
+    const seen = new Set(players.map(p => p.name.toLowerCase()))
+    for (const name of text.split(/[\n,]+/).map(s => s.trim()).filter(Boolean)) {
+      if (seen.has(name.toLowerCase())) continue
+      seen.add(name.toLowerCase())
+      await savePlayer(game.code, { name })
+    }
   }
   const set = (p, k) => e => savePlayer(game.code, { id: p.id, [k]: e.target.value })
   return (
@@ -53,7 +65,7 @@ function People({ data }) {
         <h2>Who's playing?</h2>
         <p className="muted">Type or paste names, one per line or separated by commas. Ages, birthdays, phone numbers and emails are all optional. People can fill in their own later from their invite.</p>
         <label htmlFor="paste">Add people</label>
-        <textarea id="paste" value={paste} onChange={e => setPaste(e.target.value)} placeholder={'Grandma Jean\nGrandpa Bill\nAunt Becky'} />
+        <textarea id="paste" value={paste} onChange={e => setPaste(e.target.value)} onBlur={() => setTimeout(addMany, 200)} placeholder={'Grandma Jean\nGrandpa Bill\nAunt Becky'} />
         <div className="row" style={{ marginTop: 8 }}><button className="btn" onClick={addMany} disabled={!paste.trim()}>Add to the village</button><span className="muted small">{players.length} people so far</span></div>
       </div>
       {players.length > 0 && (
@@ -69,10 +81,29 @@ function People({ data }) {
               <button className="btn ghost small" onClick={() => removePlayer(game.code, p.id)} aria-label={`Remove ${p.name}`}>Remove</button>
             </div>
           ))}
-          <p className="muted small">Next: add <Link to={`/host/${game.code}/connections`}>connections</Link> so teams mix households and parents can fill in for their little kids.</p>
         </div>
       )}
     </>
+  )
+}
+
+// A big button at the bottom of each setup tab that goes to the next one.
+const NEXT = {
+  people: ['connections', 'Connections', 'Who is married, dating, siblings or parents, so teams mix households and parents can fill in for their kids.'],
+  connections: ['invites', 'Invites', 'Text or email everyone their own link to fill in a profile and send fun facts.'],
+  invites: ['stops', 'Village stops', 'Pick which challenges to play tonight and how many questions each.'],
+  stops: ['questions', 'Questions', 'See what the family has sent in, and skip anything you don’t want.'],
+  questions: ['teams', 'Teams and start', 'Make fair teams, then start game night.'],
+}
+function NextStep({ code }) {
+  const tab = useLocation().pathname.split('/')[3]
+  const next = NEXT[tab]
+  if (!next) return null
+  return (
+    <Link className="next-step" to={`/host/${code}/${next[0]}`}>
+      <span className="next-label">Next: {next[1]} <span aria-hidden="true">→</span></span>
+      <span className="next-why">{next[2]}</span>
+    </Link>
   )
 }
 
