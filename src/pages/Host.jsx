@@ -364,17 +364,23 @@ function Stops({ data }) {
         </span>
       </div>
       {view === 'list' ? (
-        <div className="paper stop-lines">
-          {STOPS.map(s => {
+        <div className="stop-lines">
+          {STOPS.map((s, i) => {
             const st = stops[s.id] ?? { on: true, count: 0 }
+            const on = st.on || !s.defaultCount
             return (
-              <div key={s.id} className={`stop-line ${st.on || !s.defaultCount ? '' : 'off'}`}>
-                <img src={`${import.meta.env.BASE_URL}art/${s.art}.jpg`} alt="" />
-                <div className="stop-line-text">
-                  <strong style={{ color: 'var(--red)' }}>{s.name}</strong> <span className="small muted">{s.place}{s.type ? ` · ${s.type}` : ''}</span>
-                  <div className="small">{s.what}</div>
+              <div key={s.id} className={`stop-line ${on ? '' : 'off'}`}>
+                <div className="stop-pic" style={{ '--d': `${(i % 5) * -3}s` }}>
+                  <img src={`${import.meta.env.BASE_URL}art/${s.art}.jpg`} alt="" />
+                  <span className="stop-snow" aria-hidden="true" />
+                  <span className="stop-num">{i + 1}</span>
                 </div>
-                <div className="row stop-line-ctl">{controls(s, st)}</div>
+                <div className="stop-line-text">
+                  <div className="small stop-place">{s.place}{s.type ? ` · ${s.type}` : ''}</div>
+                  <h3>{s.name}</h3>
+                  <p>{s.what}</p>
+                  <div className="row stop-line-ctl">{controls(s, st)}</div>
+                </div>
               </div>
             )
           })}
