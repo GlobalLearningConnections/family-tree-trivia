@@ -17,12 +17,15 @@ export const LINES = new Set(['lobby', 'boarding', 'intro', 'reveal', 'train', '
 
 export const narratorOn = game => game?.settings?.narrator !== false
 
+// The stops whose own character asks the question.
+const ASKS_ITSELF = new Set(['tales', 'jar', 'portraits', 'globe'])
+
 // Which line goes with a TV screen. Carol-oke questions have music instead.
 export function lineFor(step, q) {
   if (!step) return null
   if (step.type === 'stop') return 'stop-' + step.stop
   if (step.type === 'q') {
-    if (!q || q.kind === 'sing') return null
+    if (!q || q.kind === 'sing' || ASKS_ITSELF.has(q.stop)) return null
     if (q.stop === 'letters' && q.remembering?.length) return 'q-letters-mem'
     return 'q-' + q.stop
   }

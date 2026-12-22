@@ -3,7 +3,7 @@ import { pickVoice, CAST, hostSay, hushHost, setLiveVoice } from './hostVoice.js
 import { readdirSync } from 'node:fs'
 import { sayable, clipId, clipFor, clipParts, LINES, PRETEND, RECORDED } from './castClips.js'
 import { makeAsker, comingUp, rollLines, familyLines } from './castLive.js'
-import { letterParts } from './letter.js'
+import { readingOf } from './reading.js'
 import { puffReveal } from './hosts.js'
 import { sayJoe, stopJoe } from './narrator.js'
 
@@ -153,7 +153,7 @@ describe('recordings', () => {
     const { makePreview } = await import('./preview.js')
     const missing = []
     const check = (who, text) => { if (!clipParts(who, text).every(p => clipFor(who, p))) missing.push(`${who}: ${text}`) }
-    for (const stop of ['express', 'letters', 'tales', 'jar', 'portraits', 'globe', 'carols', 'carols mine']) {
+    for (const stop of ['express', 'letters', 'lightup', 'trim', 'snowball', 'tales', 'jar', 'portraits', 'globe', 'carols', 'carols mine']) {
       if (stop === 'carols mine') m.set('mine', '1')
       const songs = [{ title: 'It’s Beginning to Look a Lot Like Christmas' }]
       const id = stop.split(' ')[0]
@@ -169,7 +169,7 @@ describe('recordings', () => {
       }
     }
     vi.unstubAllGlobals(); vi.doUnmock('./songPack.js'); vi.doUnmock('./studio.js')
-    expect(missing).toEqual([])
+    expect(missing.join("\n")).toBe("")
   })
   it('asks for Miss Puff’s answer once every team has locked in', () => {
     const teams = [{ id: 'a', name: 'Owls' }, { id: 'b', name: 'Yetis' }]
@@ -179,6 +179,7 @@ describe('recordings', () => {
     expect(at({ a: { value: 9, locked: true }, b: { value: 20, locked: true } })).toEqual([['jar', "It's 10! Sweets for Owls!"]])
   })
   it('reads a letter as written, and a very long one in parts', () => {
+    const letterParts = quote => readingOf({ stop: 'letters', quote }).parts
     expect(letterParts(' Pass the gravy\nplease. ')).toEqual(['Pass the gravy please.'])
     const long = 'I once drove two hours to the wrong airport. '.repeat(20).trim()
     const parts = letterParts(long)

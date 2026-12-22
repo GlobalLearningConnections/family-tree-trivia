@@ -13,7 +13,7 @@ export const CAST = {
   jar: { pitch: 1, rate: 0.95, like: ['Serena', 'Kate', 'Moira', 'Microsoft Sonia', 'Microsoft Libby', 'Google UK English Female', 'Karen', 'Microsoft Hazel'] },
   portraits: { pitch: 1, rate: 0.93, like: ['Evan', 'Tom', 'Alex', 'Microsoft Guy', 'Google UK English Male', 'Daniel', 'Microsoft David'] },
   globe: { pitch: 0.92, rate: 0.9, like: ['Nathan', 'Lee', 'Daniel', 'Microsoft Christopher', 'Microsoft Thomas', 'Google UK English Male', 'Microsoft Mark'] },
-  letters: { pitch: 0.85, rate: 0.9, like: ['Daniel', 'Arthur', 'Microsoft Ryan', 'Microsoft George', 'Google UK English Male'] }, // Father Christmas reads the letters
+  father: { pitch: 0.85, rate: 0.9, like: ['Daniel', 'Arthur', 'Microsoft Ryan', 'Microsoft George', 'Google UK English Male'] }, // Father Christmas, when he reads a question
   carols: { pitch: 0.9, rate: 0.95, like: ['Aaron', 'Alex', 'Daniel', 'Microsoft Eric', 'Google UK English Male', 'Microsoft David'] },
 }
 

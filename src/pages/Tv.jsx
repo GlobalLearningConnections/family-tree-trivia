@@ -27,7 +27,7 @@ import { crierOpen, crierFib, storyTimes, taleLine, ASK } from '../lib/crier.js'
 import { narrate, lineFor, narratorOn, stopNarrator } from '../lib/narrator.js'
 import { hostSay, hushHost } from '../lib/hostVoice.js'
 import { rollLines, useCastLive } from '../lib/castLive.js'
-import { letterParts } from '../lib/letter.js'
+import { readingOf } from '../lib/reading.js'
 import { timeline, startedBy } from '../lib/pace.js'
 import Soundtrack from '../components/Soundtrack.jsx'
 import { fetchMusic, musicOn, musicVolume, OVERTURE } from '../lib/soundtrack.js'
@@ -114,15 +114,17 @@ function useHostVoice(who, line, turn) {
   return [voice, setVoice]
 }
 
-// Father Christmas reads the letter once, and again whenever the game master asks.
-function LetterVoice({ quote, readAt }) {
-  const parts = letterParts(quote)
+// Reads the question once, and again whenever the game master asks. Barnaby reads his along
+// with the stories (CrierBox), so his is only for reading again: whatever has been told so far.
+function Reader({ q, readAt, told, on }) {
+  const { who, parts } = readingOf(q)
   const heard = useRef(readAt)
-  useHostVoice('letters', parts, 'queue')
+  useEffect(() => { if (on) hostSay(who, parts, 'queue') }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => hushHost(), [])
   useEffect(() => {
     if (!readAt || readAt === heard.current) return
     heard.current = readAt
-    hostSay('letters', parts, 'now')
+    hostSay(who, [...parts, ...q.options?.slice(0, told).flatMap(taleLine) ?? []], 'now')
   }, [readAt]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
 }
@@ -240,7 +242,8 @@ function StopCard({ stop, data }) {
 // The storybook narrator reads each new screen aloud once, after `wait` seconds of music.
 function NarratorCue({ on, line, id, wait }) {
   useEffect(() => {
-    if (!on || !line) return
+    if (!on) return
+    if (!line) return stopNarrator() // a character has the floor now
     if (!wait) return narrate(line, id)
     const t = setTimeout(() => narrate(line, id), wait * 1000)
     return () => clearTimeout(t)
@@ -278,7 +281,6 @@ function Question({ q, data, now, reveal }) {
           {!reveal && q.kind !== 'sing' && <Timer left={left} total={q.seconds} />}
         </div>
         {q.quote && <blockquote className="letter">"{q.quote}"</blockquote>}
-        {q.quote && !reveal && <LetterVoice key={q.id} quote={q.quote} readAt={live.readAt} />}
         {q.img && !['portraits', 'globe'].includes(q.stop) && <div className="qimg"><img src={q.img} alt="" style={{ transform: `scale(${zoom})` }} /></div>}
         {q.stop === 'portraits' && (
           <div className={`portrait-frame${reveal ? ' revealed' : ''}`}>
@@ -322,6 +324,7 @@ function Question({ q, data, now, reveal }) {
       {q.stop === 'carols' && <FiggyBox q={q} team={teams.find(t => t.id === q.team)} votes={votes} reveal={reveal} now={now} singAt={live.q === q.id ? live.singAt : null} at={live.at} />}
       {q.stop === 'globe' && <FlurryBox q={q} reveal={reveal} now={now} at={live.at} clue={clue} />}
       {q.stop === 'portraits' && <FlashBox q={q} reveal={reveal} now={now} at={live.at} />}
+      {!reveal && readingOf(q) && <Reader key={q.id} q={q} readAt={live.readAt} told={q.stop === 'tales' ? startedBy(storyTimes(q).starts, now - live.at) : 0} on={q.stop !== 'tales' && (readingOf(q).who !== 'father' || narratorOn(data.game))} />}
       {q.stop === 'portraits' && reveal && !q.remembering && <div className="soft-flash" key={q.id} />}
     </div>
   )
@@ -353,7 +356,7 @@ function CrierBox({ q, reveal, now, at }) {
   const told = startedBy(starts, t)
   const reading = reveal ? t < 4200 : t < end
   const line = reveal ? crierFib(q) : told < 1 ? crierOpen(q) : t < end ? `Tale number ${told}!` : ASK
-  const story = !reveal && told > 0 && t < end ? taleLine(q.options[told - 1], told - 1) : line
+  const story = reveal || t >= end ? line : told < 1 ? [line, ...readingOf(q).parts] : taleLine(q.options[told - 1], told - 1)
   const [voice, setVoice] = useHostVoice('tales', story, reveal ? 'now' : 'queue')
   return (
     <div className="crier-box">

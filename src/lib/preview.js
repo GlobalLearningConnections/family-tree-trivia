@@ -48,7 +48,7 @@ export async function makePreview(real, stopId) {
   const opening = stopId === 'express'
   const before = playedBefore(stopId)
   const stops = Object.fromEntries(Object.entries(defaultStops()).map(([id, st]) => [id, before.includes(id)
-    ? { count: 2, on: true } : { ...st, on: opening ? id === 'letters' : id === stopId }]))
+    ? { count: 2, on: true } : { ...st, ...(id === 'lightup' && { count: 4 }), on: opening ? id === 'letters' : id === stopId }]))
   const settings = { ...real.game.settings, stops, helperControls: true }
   // Carol-oke: songs set up on this laptop if there are any, otherwise our Jingle Bells demo.
   let studioCode = real.game.code

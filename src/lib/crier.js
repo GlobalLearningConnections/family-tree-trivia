@@ -1,4 +1,4 @@
-import { timeline } from './pace.js'
+import { timeline, sayMs } from './pace.js'
 
 // What Barnaby says. Jokes are about how outrageous the stories are, never about the
 // person, and stories about someone we're remembering get a gentle line instead.
@@ -20,10 +20,10 @@ const hash = s => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0
 export const crierOpen = q => pick(OPEN, hash(q.id))
 export const crierFib = q => (q.remembering ? GENTLE : pick(FIB, hash(q.id + 'f')))
 
-// Each story gets the time it takes to read aloud. The first waits for Grandfather Joe
-// and for Barnaby's hello.
-const FIRST_STORY = 6500
+// Each story gets the time it takes to read aloud. The first waits for Barnaby's hello and
+// for him to read the question.
+const HELLO = 4200
 // Said in two parts, so the number can be a ready-made recording.
 export const taleLine = (o, i) => [`Tale number ${i + 1}!`, o.label]
-export const storyTimes = q => timeline(q.options.map((o, i) => taleLine(o, i).join(' ')), FIRST_STORY, 3200)
+export const storyTimes = q => timeline(q.options.map((o, i) => taleLine(o, i).join(' ')), HELLO + sayMs(q.prompt), 3200)
 export const ASK = 'Which one is the fib?'

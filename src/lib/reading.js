@@ -1,0 +1,35 @@
+import { sayMs } from './pace.js'
+
+// Each stop's own character reads its questions aloud. Father Christmas ('father') reads at
+// the stops that don't have one. Nothing here may give away an answer.
+
+// A recording can hold about 400 characters, so a long letter is read in parts, split
+// between sentences where it can be.
+const MOST = 380
+function inParts(quote) {
+  const words = (quote ?? '').replace(/\s+/g, ' ').trim()
+  if (words.length <= MOST) return words ? [words] : []
+  const pieces = words.split(/(?<=[.!?…])\s+/).flatMap(s => (s.length <= MOST ? [s] : s.match(new RegExp(`.{1,${MOST}}(?=\\s|$)|\\S{${MOST}}`, 'g')).map(x => x.trim())))
+  return pieces.reduce((out, s) => {
+    const last = out[out.length - 1]
+    if (last && last.length + s.length < MOST) out[out.length - 1] = `${last} ${s}`
+    else out.push(s)
+    return out
+  }, [])
+}
+
+const names = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`)
+
+// What gets read out for a question, and by whom. Flashbulb's and Flurry's hellos already ask
+// their question, and Figgy calls each team up to sing, so those have nothing more to read.
+export function readingOf(q) {
+  if (q.stop === 'letters') return { who: 'father', parts: inParts(q.quote) }
+  if (q.stop === 'lightup') return { who: 'father', parts: inParts(q.prompt.replace(/^True or false: /, '')) }
+  // The names in the order they're shown, which is a shuffled one.
+  if (q.stop === 'trim') return { who: 'father', parts: [`${names(q.options.map(o => o.label))}.`] }
+  if (q.stop === 'snowball') return { who: 'father', parts: inParts(q.prompt) }
+  if (q.stop === 'jar' || q.stop === 'tales') return { who: q.stop, parts: inParts(q.prompt) }
+  return null
+}
+// Reading aloud doesn't eat into the time to answer.
+export const readSeconds = q => Math.ceil((1700 + sayMs((readingOf(q)?.parts ?? []).join(' '))) / 1000)
