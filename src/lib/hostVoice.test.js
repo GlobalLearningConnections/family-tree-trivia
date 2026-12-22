@@ -157,7 +157,7 @@ describe('recordings', () => {
       if (stop === 'carols mine') m.set('mine', '1')
       const songs = [{ title: 'It’s Beginning to Look a Lot Like Christmas' }]
       const id = stop.split(' ')[0]
-      const code = await makePreview({ game: { code: 'AAAAA', family: 'X', settings: { songs } } }, id)
+      const code = await makePreview({ game: { code: 'AAAAA', family: 'X', settings: { songs } } }, id, true)
       const d = JSON.parse(m.get('ftt:games'))[code]
       if (id === 'express') rollLines(d).flat().forEach(l => check('pip', l))
       const qs = d.deck.filter(q => q.stop === id)

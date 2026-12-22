@@ -100,7 +100,8 @@ function refreshSoon(code, ms = 120) {
 export async function loadGame(code) {
   code = code.toUpperCase()
   const st = state(code)
-  if (st.server === undefined) await refresh(code)
+  // Fetched before this device had the key (somebody just logged in): get the full village.
+  if (st.server === undefined || (st.server && !st.server.host && hostKey(code))) await refresh(code)
   return view(code) ?? null
 }
 export const peek = code => view(code.toUpperCase())
@@ -356,5 +357,3 @@ export async function uploadPhoto(code, dataUrl) {
   if (error) throw error
   return sb().storage.from('photos').getPublicUrl(path).data.publicUrl
 }
-
-export const myGames = () => []

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams, useLocation, useNavigate, Link } from 'react-router-dom'
 import { loadGame } from '../lib/store.js'
+import { useDraft } from '../lib/useDraft.js'
 import { useGame } from '../lib/useGame.js'
-import { makePreview, pretendAnswer, endStep } from '../lib/preview.js'
+import { makePreview, pretendAnswer, endStep, ourTeamOf } from '../lib/preview.js'
 import { current, goTo } from '../lib/night.js'
 import { now, setWarp } from '../lib/clock.js'
 import { runTick } from '../lib/runThrough.js'
@@ -11,16 +12,17 @@ import { STOPS } from '../lib/challenges.js'
 
 const LABEL = { lobby: 'Waiting room', rollcall: 'Roll call', boarding: 'Boarding the train', intro: 'How to play', stop: 'Arriving at the stop', q: 'Question', reveal: 'Answer and points', train: 'All aboard the train', mailbox: 'The mailbox', key: 'The golden key', northpole: 'North Pole', awards: 'Awards' }
 
-// Watch a round: the real TV, game master phone and player phone, side by side, playing a
-// pretend family that lives only in this browser. It plays by itself, or step by step.
+// Watch a round: the real TV, game master phone and player phone, side by side, played by
+// this village's own people (or a pretend family) in this browser only. It plays by itself, or step by step.
 export default function Preview() {
   const { code, stop } = useParams()
   const [take, setTake] = useState(0)
   const auto = !!useLocation().state?.auto || take > 0
-  return <Round key={`${code}:${stop}:${take}`} code={code} stop={stop} auto={auto} again={() => setTake(n => n + 1)} />
+  const [pretend, setPretend] = useDraft('previewPretend:' + code, false)
+  return <Round key={`${code}:${stop}:${take}:${pretend}`} code={code} stop={stop} auto={auto} again={() => setTake(n => n + 1)} pretend={pretend} setPretend={setPretend} />
 }
 
-function Round({ code, stop, auto, again }) {
+function Round({ code, stop, auto, again, pretend, setPretend }) {
   const nav = useNavigate()
   const [pv, setPv] = useState(null)
   const [err, setErr] = useState('')
@@ -32,10 +34,10 @@ function Round({ code, stop, auto, again }) {
     loadGame(code).then(real => {
       if (!STOPS.some(x => x.id === stop)) throw new Error('That stop isn’t in the game.')
       if (!real) throw new Error('That village wasn’t found on this device.')
-      return makePreview(real, stop)
+      return makePreview(real, stop, pretend)
     }).then(c => on && setPv(c)).catch(e => on && setErr(e.message || 'The preview couldn’t start.'))
     return () => { on = false }
-  }, [code, stop])
+  }, [code, stop, pretend])
   const data = useGame(pv ?? 'PVNONE')
   const s = STOPS.find(x => x.id === stop)
   const { steps, step, q } = data?.deck ? current(data) : { steps: [], step: {}, q: null }
@@ -89,10 +91,14 @@ function Round({ code, stop, auto, again }) {
   }, [auto, setRate])
 
   if (err) return <div className="paper" style={{ margin: 30 }}>{err} <Link to={`/host/${code}/stops`}>Back to Village stops</Link></div>
-  if (!pv || !data?.deck) return <div className="preview-wrap"><p className="preview-loading">Setting up a pretend family…</p></div>
+  if (!pv || !data?.deck) return <div className="preview-wrap"><p className="preview-loading">Getting everyone on the train…</p></div>
   const base = `${location.pathname}#`
   const next = STOPS[STOPS.indexOf(s) + 1]
   const qs = data.deck.filter(x => x.stop === step.stop)
+  const real = data.game, pre = data.game.preview
+  const me = data.players.find(p => p.id === pre.me)
+  const note = pre.own ? (pre.samples ? 'Your people and teams, with made-up facts and pictures where nobody has sent any yet.' : 'Your people, teams and facts. This shows real answers.')
+    : pretend ? 'A pretend family.' : `Add a few more people and ages, and ${real.family} will play this one.`
   const label = (LABEL[step.type] ?? step.type) + (q && qs.length > 1 ? ` ${qs.indexOf(q) + 1} of ${qs.length}` : '')
   return (
     <div className="preview-wrap">
@@ -101,7 +107,10 @@ function Round({ code, stop, auto, again }) {
         <div className="preview-title">
           <strong>{s?.name}</strong>
           {!PAINTED[stop] && <span className="pv-todo">🚧 Not finished yet: its paintings and host are still to come, so you’ll see a stand-in picture.</span>}
-          <span>Pretend family, only on this screen. Nothing here touches your real village.</span>
+          <span>{note}</span>
+          <div className="pv-who" role="group" aria-label="Who plays">
+            {[[false, real.family], [true, 'Pretend family']].map(([p, l]) => <button type="button" key={l} className={pretend === p ? 'on' : ''} aria-pressed={pretend === p} onClick={() => setPretend(p)}>{l}</button>)}
+          </div>
         </div>
         <div className="preview-steps">
           <button type="button" className="btn small" onClick={() => move(i - 1)} disabled={mode === 'ready' || mode === 'done' || i <= start}>‹ Back</button>
@@ -134,7 +143,7 @@ function Round({ code, stop, auto, again }) {
           </TvBox>
         </figure>
         <figure className="pv-phone"><figcaption>🎮 Your phone (game master)</figcaption><div className="pv-phone-box"><iframe ref={gm} title="Game master phone" src={`${base}/gm/${pv}`} /></div></figure>
-        <figure className="pv-phone"><figcaption>📱 A player’s phone (Max, The Penguins)</figcaption><div className="pv-phone-box"><iframe ref={phone} title="Player phone" src={`${base}/play/${pv}`} /></div></figure>
+        <figure className="pv-phone"><figcaption>📱 A player’s phone ({me?.name}, {ourTeamOf(data).name})</figcaption><div className="pv-phone-box"><iframe ref={phone} title="Player phone" src={`${base}/play/${pv}`} /></div></figure>
       </div>
       <p className="preview-tip">The pink dots show which buttons get pressed. On the night, only you press Next. You can tap the phones yourself at any time, and songs always play at their real speed.</p>
     </div>

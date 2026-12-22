@@ -211,7 +211,7 @@ function Intro({ data }) {
         <h1>All aboard the Christmas Eve Express!</h1>
         <ol className="jingles">{jingles.map(([t, d], i) => <li key={t} style={{ animationDelay: `${i * 0.6}s` }}><strong>{t}.</strong> {d}</li>)}</ol>
       </div>
-      <div className="tv-card teams-reveal">
+      <div className={`tv-card teams-reveal${data.teams.length > 5 ? ' many' : ''}`}>
         <h2>Tonight's crews</h2>
         {data.teams.map((t, i) => (
           <div key={t.id} className="team-row" style={{ animationDelay: `${1 + i * 0.5}s`, borderColor: t.colour }}>

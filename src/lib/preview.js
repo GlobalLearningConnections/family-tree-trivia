@@ -1,5 +1,7 @@
-// Round previews: a pretend family plays one stop, in this browser only. Nothing here
-// is saved to the real village, its scores or its live game.
+// Round previews: this village's own people and teams play one stop, in this browser only.
+// Nothing here is saved to the real village, its scores or its live game. Where the family
+// hasn't sent enough in yet, samples fill the gap (previewCast.js). A pretend family can
+// play instead: their lines are all recorded, and nobody sees a real answer.
 import { goTo } from './night.js'
 import { answer } from './store.js'
 import { totals, trainOrder } from './score.js'
@@ -14,6 +16,7 @@ import { installSongPack } from './songPack.js'
 import { songsOf } from './songs.js'
 import { TEAM_COLOURS } from './teams.js'
 import { mascotsFor } from './mascots.js'
+import { ownCast } from './previewCast.js'
 
 const art = f => `${import.meta.env.BASE_URL}art/mascots/${f}.png`
 const FAMILY = [
@@ -26,8 +29,7 @@ const LETTERS = ['Don’t forget to leave carrots out for the reindeer!', 'Whoev
 const TALES = [['I once met Santa at the mall and he sneezed on me', 'I won a gingerbread house contest in grade 4', 'I can ice skate backwards'], ['I’ve never seen Home Alone', 'I fell asleep under the tree one year', 'I can juggle oranges'], ['I knitted a scarf for the dog', 'I got lost in a corn maze', 'I’ve been on a sleigh ride']]
 const NUMBERS = [['How many lights are on our tree?', 350], ['How many cookies did we bake last year?', 96], ['How many years have we done Christmas Eve at Grandma’s?', 31]]
 
-export async function makePreview(real, stopId) {
-  const code = 'PV' + uid(4).toUpperCase().replace(/[^A-Z0-9]/g, 'X')
+export function pretendCast(real) {
   const players = FAMILY.map(([name, age, pic, gender], i) => ({
     id: 'p' + i, token: uid(14), name, age: String(age), birthday: '', phone: '', email: '', gender, role: 'player',
     profile: { photo: art(pic), babyPhoto: art(pic), globePhoto: art(pic), favMovie: FAVS[i][0], favSong: FAVS[i][1], favFood: FAVS[i][2] },
@@ -45,6 +47,18 @@ export async function makePreview(real, stopId) {
     { id: 't1', name: nm('penguin'), members: ['p0', 'p3', 'p4', 'p7'], captain: 'p4', colour: TEAM_COLOURS[2] },
     { id: 't2', name: nm('reindeer'), members: ['p1', 'p2', 'p5', 'p6'], captain: 'p5', colour: TEAM_COLOURS[0] },
   ]
+  const pics = Object.fromEntries(teams.map(t => [t.id, t.members.map(id => players.find(p => p.id === id).profile.photo)]))
+  return { players, subs, teams, pics, me: 'p7' }
+}
+
+export async function makePreview(real, stopId, pretend = false) {
+  const own = pretend ? null : ownCast(real)
+  // Too few people yet, or nobody's age for the stops made of ages: the pretend family plays.
+  return (own && await build(real, stopId, own, true)) || build(real, stopId, pretendCast(real), false)
+}
+
+async function build(real, stopId, { players, subs, teams, pics, me, samples }, own) {
+  const code = 'PV' + uid(4).toUpperCase().replace(/[^A-Z0-9]/g, 'X')
   const opening = stopId === 'express'
   const before = playedBefore(stopId)
   const stops = Object.fromEntries(Object.entries(defaultStops()).map(([id, st]) => [id, before.includes(id)
@@ -55,7 +69,7 @@ export async function makePreview(real, stopId) {
   if (stopId === 'carols') {
     const mine = []
     for (const s of songsOf(real.game.settings)) if (studioStatus(await loadStudio(real.game.code, s.title)).ready) mine.push({ ...s, studio: true })
-    if (mine.length) settings.songs = mine
+    if (mine.length) settings.songs = mine.slice(0, 2)
     else {
       const blob = await (await fetch(`${import.meta.env.BASE_URL}demo/jingle-bells-demo.zip`)).blob()
       await installSongPack(code, [new File([blob], 'jingle-bells-demo.zip')])
@@ -63,22 +77,23 @@ export async function makePreview(real, stopId) {
       studioCode = code
     }
   }
-  const game = { ...real.game, code, createdAt: now(), settings, studioCode, preview: { of: real.game.code, stop: stopId } }
+  const game = { ...real.game, code, createdAt: now(), settings, studioCode, preview: { of: real.game.code, stop: stopId, me, own, samples: !!samples?.[stopId] || (['snowball', 'mailbox', 'northpole'].includes(stopId) && Object.keys(samples ?? {}).length > 0) } }
   const deck = buildDeck({ game, players, subs, teams }, 7)
+  if (STOPS.find(s => s.id === stopId)?.defaultCount && !deck.some(q => q.stop === stopId)) return null
   const steps = makeSteps(deck)
   const start = startStep(steps, stopId)
-  const photos = Object.fromEntries(await Promise.all(teams.map(async t => [t.id, await crewPhoto(t, players)])))
+  const photos = Object.fromEntries(await Promise.all(teams.map(async t => [t.id, await crewPhoto(pics[t.id])])))
   game.preview.start = start
   game.preview.photos = photos
   const live = freshLive(now())
   // Past the opening, both teams are already aboard the train.
-  if (!opening) live.boarded = { t1: { name: teams[0].name, at: now() - 2000, photo: photos.t1 }, t2: { name: teams[1].name, at: now() - 1000, photo: photos.t2 } }
+  if (!opening) live.boarded = Object.fromEntries(teams.map((t, k) => [t.id, { name: t.name, at: now() - 1000 * (teams.length - k), photo: photos[t.id] }]))
   playEarlier(live, deck.filter(q => before.includes(q.stop)), deck, teams, players)
   const doc = { game, players, links: [], subs, teams, deck, live }
   putPreview(doc)
   await goTo(doc, start)
   setHostKey(code, uid(16)); setRole(code, 'main')
-  try { localStorage.setItem('ftt:me:' + code, 'p7') } catch { /* private mode */ }
+  try { localStorage.setItem('ftt:me:' + code, me) } catch { /* private mode */ }
   return code
 }
 
@@ -114,16 +129,16 @@ function playEarlier(live, done, deck, teams, players) {
   done.forEach((q, n) => {
     live.revealed[q.id] = true
     if (['poll', 'sing'].includes(q.kind)) live.votes[q.id] = Object.fromEntries(players.map((p, i) => [p.id, voteFor(q, i)]))
-    else live.answers[q.id] = Object.fromEntries(teams.map((t, k) => [t.id, { value: answerFor(q, k === 0 ? q.stop !== first || done.length < 4 : n % 2 === 0), locked: true, at: live.at }]))
+    else live.answers[q.id] = Object.fromEntries(teams.map((t, k) => [t.id, { value: answerFor(q, k === 0 ? q.stop !== first || done.length < 4 : (n + k) % 2 === 1), locked: true, at: live.at }]))
     if (q.stop !== done[n + 1]?.stop) live.history.push({ stop: q.stop, order: trainOrder(totals(deck, live, teams).sum, teams).map(t => t.id) })
   })
 }
 
 // A pretend crew photo: the team's painted characters together in the snow.
-async function crewPhoto(team, players) {
+async function crewPhoto(pics) {
   try {
     const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src })
-    const [bg, ...crew] = await Promise.all([`${import.meta.env.BASE_URL}art/stops/letters-1.jpg`, ...team.members.map(id => players.find(p => p.id === id).profile.photo)].map(load))
+    const [bg, ...crew] = await Promise.all([`${import.meta.env.BASE_URL}art/stops/letters-1.jpg`, ...pics.slice(0, 4)].map(load))
     const c = document.createElement('canvas'); c.width = 480; c.height = 360
     const x = c.getContext('2d')
     x.drawImage(bg, 0, bg.height * 0.1, bg.height * 0.8 * 4 / 3, bg.height * 0.8, 0, 0, 480, 360)
@@ -132,12 +147,15 @@ async function crewPhoto(team, players) {
   } catch { return null }
 }
 
-// The other team answers by itself, so the reveal has someone to score.
+// The team whose phone is on show, and everyone else.
+export const ourTeamOf = data => data.teams.find(t => t.members.includes(data.game.preview.me)) ?? data.teams[0]
+export const theOthers = data => data.teams.filter(t => t !== ourTeamOf(data))
+
+// The other teams answer by themselves, so the reveal has someone to score.
 export async function pretendAnswer(data, q) {
-  if (!q || data.live?.answers?.[q.id]?.t2) return
-  let v
-  if (q.kind === 'choice' || q.kind === 'clues') v = q.answer
-  else if (q.kind === 'number') v = Number(q.answer) + 7
-  else if (q.kind === 'order') v = [...q.answer].reverse()
-  if (v !== undefined) await answer(data.game.code, q.id, 't2', v)
+  if (!q || ['poll', 'sing'].includes(q.kind)) return
+  for (const [k, t] of theOthers(data).entries()) {
+    if (data.live?.answers?.[q.id]?.[t.id]) continue
+    await answer(data.game.code, q.id, t.id, answerFor(q, k % 3 === 0 && q.kind !== 'number' && q.kind !== 'order'))
+  }
 }

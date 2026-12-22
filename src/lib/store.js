@@ -2,7 +2,7 @@
 // database address, otherwise everything stays in this browser (tests, trying it out).
 import * as local from './store-local.js'
 import * as remote from './store-remote.js'
-import { setHostKey, captureHostLink, hostedGames, rememberGame } from './keys.js'
+import { setHostKey, captureHostLink, rememberGame } from './keys.js'
 export { isHost, gameMasterLink, gmRole, canDrive } from './keys.js'
 export { now } from './clock.js'
 
@@ -23,7 +23,6 @@ export async function createGame(g) {
   rememberGame({ code: r.code, ...g })
   return r
 }
-export const myGames = () => hostedGames()
 
 export const loadGame = code => by(code).loadGame(code)
 export const peek = code => (online && !isPreview(code) ? remote.peek(code) : undefined)
