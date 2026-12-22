@@ -7,7 +7,7 @@ import { useDraft } from '../lib/useDraft.js'
 import SaveStatus from '../components/SaveStatus.jsx'
 import FamilyTree from '../components/FamilyTree.jsx'
 import StopPage from '../components/StopPage.jsx'
-import { makeTeams, TEAM_COLOURS, bonusKind, BONUS_LABEL, suggestCaptains, resizeTeams, teamLabel, roleOf, isGM } from '../lib/teams.js'
+import { makeTeams, TEAM_COLOURS, bonusKind, BONUS_LABEL, suggestCaptains, resizeTeams, teamLabel, roleOf, isGM, tagOf } from '../lib/teams.js'
 import { buildDeck } from '../lib/deck.js'
 import { useNavigate } from 'react-router-dom'
 import { STOPS, RELATIONS } from '../lib/challenges.js'
@@ -75,7 +75,7 @@ function People({ data }) {
     <>
       <div className="paper">
         <h2>Who's playing?</h2>
-        <p className="muted">Type or paste names, one per line or separated by commas. Ages, birthdays, phone numbers and emails are all optional. People can fill in their own later from their invite. Tick <strong>No phone?</strong> for little kids or anyone without a smartphone: they still play, and teams make sure everyone has a phone to answer on. <strong>Role</strong>: a <em>Player</em> counts fully, <em>Just for fun</em> joins a team as a ✨ bonus extra (little ones, or anyone playing at their own pace; under 10 and 65+ start here, change it any time), and a <em>Game master</em> runs the night instead of being on a team. For a loved one who has passed, press <strong>✦ In memory of</strong>: they stay in the family tree and get questions in their honour, but aren't on a team.</p>
+        <p className="muted">Type or paste names, one per line or separated by commas. Ages, birthdays, phone numbers and emails are all optional. People can fill in their own later from their invite. Tick <strong>No phone?</strong> for little kids or anyone without a smartphone: they still play, and teams make sure everyone has a phone to answer on. <strong>Role</strong>: a <em>Player</em> counts fully. A <em>Player in training</em> (ages 4 to 9 to start) counts too, and they're spread so no team gets several. <em>Just for fun</em> (under 4 to start, or anyone joining in at their own pace) rides along as a ✨ extra that isn't counted in team sizes, and babies go with a parent. A <em>Game master</em> runs the night instead of being on a team. Ages suggest a role; change anyone any time. A red age box means no age yet. For a loved one who has passed, press <strong>✦ In memory of</strong>: they stay in the family tree and get questions in their honour, but aren't on a team.</p>
         <label htmlFor="paste">Add people</label>
         <textarea id="paste" value={paste} onChange={e => setPaste(e.target.value)} onBlur={() => setTimeout(addMany, 200)} placeholder={'Grandma Jean\nGrandpa Bill\nAunt Becky'} />
         <div className="row" style={{ marginTop: 8 }}><button className="btn" onClick={addMany} disabled={!paste.trim()}>Add to the village</button><span className="muted small">{players.length} people so far</span></div>
@@ -95,9 +95,9 @@ function People({ data }) {
                 </>
               ) : (
                 <>
-                  <input aria-label="Age" inputMode="numeric" value={p.birthday ? ageOf(p) ?? '' : p.age} disabled={!!p.birthday} onChange={set(p, 'age')} placeholder="Age" />
+                  <input aria-label="Age" inputMode="numeric" className={ageOf(p) == null ? 'age-missing' : ''} title={ageOf(p) == null ? 'No age yet, so they count as a Player' : undefined} value={p.birthday ? ageOf(p) ?? '' : p.age} disabled={!!p.birthday} onChange={set(p, 'age')} placeholder="?" />
                   <select aria-label="Boy or girl" value={p.gender ?? ''} onChange={set(p, 'gender')}><option value="">—</option><option value="boy">Boy</option><option value="girl">Girl</option><option value="nonbinary">Non-binary</option></select>
-                  <select aria-label="Role" className={`role-${roleOf(p)}`} value={roleOf(p)} onChange={e => setRole(p, e.target.value)}><option value="player">Player</option><option value="fun">Just for fun</option><option value="gm">Game master</option></select>
+                  <select aria-label="Role" className={`role-${roleOf(p)}`} value={roleOf(p)} onChange={e => setRole(p, e.target.value)}><option value="player">Player</option><option value="training">Player in training</option><option value="fun">Just for fun</option><option value="gm">Game master</option></select>
                   <input aria-label="Birthday" type="date" value={p.birthday} onChange={set(p, 'birthday')} />
                   <input aria-label="Phone" type="tel" value={p.phone} onChange={set(p, 'phone')} placeholder="Phone" />
                   <input aria-label="Email" type="email" value={p.email} onChange={set(p, 'email')} placeholder="Email" />
@@ -589,7 +589,7 @@ function Teams({ data }) {
       {step < 5 && (
         <button className="next-step" onClick={() => go(step + 1)}>
           <span className="next-label">Next: {TEAM_STEPS[step + 1]} <span aria-hidden="true">→</span></span>
-          <span className="next-why">{['Choose how many teams, now that you know who is playing.', 'Choose which mascots captains can pick from on game night.', 'Pick one captain for each team.', 'Put everyone on a team, with bonus players spread out.', 'Start game night when everyone is here.'][step]}</span>
+          <span className="next-why">{['Choose how many teams, now that you know who is playing.', 'Choose which mascots captains can pick from on game night.', 'Pick one captain for each team.', 'Put everyone on a team, with players in training and just-for-fun extras spread out.', 'Start game night when everyone is here.'][step]}</span>
         </button>
       )}
     </>
@@ -631,7 +631,7 @@ function TeamCount({ data, teams, count, regulars, bonus, save }) {
       </div>
       <p className="muted" style={{ textAlign: 'center' }}>{regulars.length} players, so <strong>{Math.floor(per)}{per % 1 ? `–${Math.ceil(per)}` : ''}</strong> players on each team{bonus.length > 0 && <>, plus about {Math.floor(bonus.length / count)}{bonus.length % count ? `–${Math.ceil(bonus.length / count)}` : ''} ✨ just-for-fun {bonus.length === 1 ? 'extra' : 'extras'}</>}.{data.players.some(isGM) && <> Game masters ({data.players.filter(isGM).map(p => p.name).join(', ')}) aren't counted.</>}</p>
       {bonus.length > 0 && (
-        <p className="small muted" style={{ textAlign: 'center' }}>✨ Just for fun: {bonus.map(p => p.name).join(', ')}. They're shared out evenly on top of each team, and babies go with a parent. Change anyone's role in People.</p>
+        <p className="small muted" style={{ textAlign: 'center' }}>✨ Just for fun: {bonus.map(p => p.name).join(', ')}. They ride along as extras, shared out evenly, with babies on a parent's team. 🌱 Players in training and the 65+ crowd count as players and are spread evenly. Change anyone's role in People.</p>
       )}
     </div>
   )
@@ -694,8 +694,9 @@ function Captains({ data, teams, save }) {
 }
 
 const GENDER = { boy: 'Boys', girl: 'Girls', nonbinary: 'Non-binary' }
+const BADGE = { fun: '✨', training: '🌱', elder: '👵' }
 const AGE_BANDS = [[0, 5, 'Under 5'], [5, 10, '5 to 9'], [10, 18, '10 to 17'], [18, 30, '18 to 29'], [30, 50, '30 to 49'], [50, 65, '50 to 64'], [65, 200, '65 and up']]
-const GROUPS = [['age', 'Age group'], ['gen', 'Generation'], ['gender', 'Boy / girl'], ['home', 'Household'], ['phone', 'Phone'], ['bonus', 'Player or just for fun'], ['team', 'Team'], ['none', 'No groups']]
+const GROUPS = [['age', 'Age group'], ['gen', 'Generation'], ['gender', 'Boy / girl'], ['home', 'Household'], ['phone', 'Phone'], ['bonus', 'Role'], ['team', 'Team'], ['none', 'No groups']]
 
 // People step: everyone as chips you can sort and group, then drag (or tap) onto a team.
 // Anyone placed by hand stays put when you press Suggest again.
@@ -723,7 +724,7 @@ function TeamPeople({ data, teams, save }) {
       case 'gender': return GENDER[p.gender] ?? 'Not filled in'
       case 'home': return homeName.get(p.id)
       case 'phone': return p.noPhone ? '📵 No phone' : '📱 Has a phone'
-      case 'bonus': return bonusKind(p) ? `✨ Just for fun: ${BONUS_LABEL[bonusKind(p)]}` : 'Players'
+      case 'bonus': return tagOf(p) ? BADGE[tagOf(p)] + ' ' + BONUS_LABEL[tagOf(p)][0].toUpperCase() + BONUS_LABEL[tagOf(p)].slice(1) : 'Players'
       case 'team': return teamAt(p.id) >= 0 ? teamLabel(teams[teamAt(p.id)], teamAt(p.id)) : 'Not on a team'
       default: return 'Everyone'
     }
@@ -770,7 +771,8 @@ function TeamPeople({ data, teams, save }) {
         {showTeam && <span className="pchip-dot" style={{ background: at >= 0 ? t.colour ?? TEAM_COLOURS[at] : 'transparent', borderColor: at >= 0 ? 'transparent' : '#c9b9a0' }} />}
         {t?.captain === p.id && '⭐ '}{p.name}
         {age(p) != null && <small>{age(p)}</small>}
-        {bonusKind(p) && <span className="pchip-bonus" title={`Bonus: ${BONUS_LABEL[bonusKind(p)]}`}>✨</span>}
+        {tagOf(p) && <span className="pchip-bonus" title={BONUS_LABEL[tagOf(p)]}>{BADGE[tagOf(p)]}</span>}
+        {age(p) == null && <span className="pchip-noage" title="No age entered">age?</span>}
         {p.noPhone && <span title="No phone">📵</span>}
         {fixed.has(p.id) && <span className="pchip-pin" title="Placed by hand">📌</span>}
       </button>
@@ -781,7 +783,7 @@ function TeamPeople({ data, teams, save }) {
     <>
       <div className="paper">
         <h3>Who's on each team</h3>
-        <p className="muted">Drag anyone onto a team, or tap their name and then tap a team. People you place by hand get a 📌 and stay put when you press Suggest. Suggest fills in everyone else: ages spread evenly, couples and households split up, and the ✨ bonus players shared out (babies with a parent, kids 5 to 9 on different teams, 65+ evenly).</p>
+        <p className="muted">Drag anyone onto a team, or tap their name and then tap a team. People you place by hand get a 📌 and stay put when you press Suggest. Suggest fills in everyone else: ages spread evenly, couples and households split up, 🌱 players in training and 👵 65+ spread evenly, and ✨ just-for-fun extras shared out with babies on a parent's team.</p>
         <div className="row">
           <button className="btn" onClick={suggest} disabled={live.length < 2}>{teams.some(t => t.members.some(m => m !== t.captain)) ? '✨ Suggest again' : '✨ Suggest teams'}</button>
           {fixed.size > 0 && <button className="btn ghost small" onClick={unlockAll}>Let Suggest move the {fixed.size} 📌 too</button>}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { makeTeams, bonusKind, suggestCaptains, resizeTeams } from './teams.js'
+import { makeTeams, bonusKind, tagOf, roleOf, suggestCaptains, resizeTeams } from './teams.js'
 
 const yr = new Date().getFullYear()
 const P = (id, age, extra = {}) => ({ id, name: id, birthday: `${yr - age}-01-01`, phone: '555', ...extra })
@@ -13,12 +13,17 @@ const links = [
 ]
 
 describe('bonus players', () => {
-  it('knows who is a bonus player', () => {
-    expect(bonusKind(P('x', 3))).toBe('baby')
-    expect(bonusKind(P('x', 8))).toBe('mini')
-    expect(bonusKind(P('x', 66))).toBe('elder')
-    expect(bonusKind(P('x', 30))).toBe(null)
-    expect(bonusKind({ id: 'x' })).toBe(null)
+  it('suggests roles by age', () => {
+    expect(roleOf(P('x', 3))).toBe('fun')
+    expect(roleOf(P('x', 4))).toBe('training')
+    expect(roleOf(P('x', 9))).toBe('training')
+    expect(roleOf(P('x', 66))).toBe('player')
+    expect(roleOf({ id: 'x' })).toBe('player')
+    expect(bonusKind(P('x', 3))).toBe('fun')
+    expect(bonusKind(P('x', 8))).toBe(null)
+    expect(tagOf(P('x', 8))).toBe('training')
+    expect(tagOf(P('x', 70))).toBe('elder')
+    expect(roleOf(P('x', 3, { role: 'player' }))).toBe('player')
   })
   for (const seed of [1, 2, 3, 4, 5]) it(`spreads them fairly (seed ${seed})`, () => {
     const t = makeTeams(players, links, 4, seed)
@@ -27,6 +32,8 @@ describe('bonus players', () => {
     expect([teamOf('a0'), teamOf('a1')]).toContain(teamOf('baby1'))
     expect(teamOf('baby2')).toBe(teamOf('a5'))
     const regular = t.map(x => x.members.filter(m => !bonusKind(players.find(p => p.id === m))).length)
+    const elders = t.map(x => x.members.filter(m => tagOf(players.find(p => p.id === m)) === 'elder').length)
+    expect(Math.max(...elders)).toBeLessThanOrEqual(1)
     expect(Math.max(...regular) - Math.min(...regular)).toBeLessThanOrEqual(1)
     const bonus = t.map(x => x.members.filter(m => bonusKind(players.find(p => p.id === m))).length)
     expect(Math.max(...bonus) - Math.min(...bonus)).toBeLessThanOrEqual(2)
