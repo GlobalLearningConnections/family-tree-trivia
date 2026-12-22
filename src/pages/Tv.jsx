@@ -11,8 +11,7 @@ import { totals, trainOrder, leadersOf, scoreQuestion, winnersOf, pollTop, award
 import { STOPS, teamArt } from '../lib/challenges.js'
 import { useNow } from '../lib/useNow.js'
 import Garland from '../components/Garland.jsx'
-import Elf from '../components/Elf.jsx'
-import Crier from '../components/Crier.jsx'
+import Character from '../components/Character.jsx'
 import { PAINTED } from '../lib/stopArt.js'
 import { HOSTS, PUFF_OPEN, PUFF_GASP, puffDuring, puffReveal, flashOpen, flashDuring, flashReveal, flurryOpen, flurryDuring, flurryReveal, figgyOpen, figgyYourTurn, figgyDuring, figgyReveal } from '../lib/hosts.js'
 import { singScore } from '../lib/songs.js'
@@ -136,14 +135,13 @@ const nameOfP = (data, id) => data.players.find(p => p.id === id)?.name ?? ''
 function RollCall({ data, now }) {
   const teams = data.teams
   const lines = rollLines(data)
-  const { starts, end } = timeline(lines.map(l => l.join(' ')), 2500, 5200)
+  const { starts } = timeline(lines.map(l => l.join(' ')), 2500, 5200)
   const t = now - data.live.at
   const shown = startedBy(starts, t)
-  const reading = shown > 0 && t < end - 900
   const [voice, setVoice] = useHostVoice('pip', lines[shown - 1], 'queue')
   return (
     <div className="rollcall">
-      <div className="rollcall-elf"><Elf talking={reading} /></div>
+      <div className="rollcall-elf"><Character who="pip" art="elf/pip" className="elf" label="Pip the station elf" /></div>
       <div className="scroll-big">
         <div className="scroll-rod top" />
         <div className="scroll-paper" style={{ '--rows': teams.length }}>
@@ -355,14 +353,13 @@ function CrierBox({ q, reveal, now, at }) {
   const t = now - at
   const { starts, end } = storyTimes(q)
   const told = startedBy(starts, t)
-  const reading = reveal ? t < 4200 : t < end
   const line = reveal ? crierFib(q) : told < 1 ? crierOpen(q) : t < end ? `Tale number ${told}!` : ASK
   const story = reveal || t >= end ? line : told < 1 ? [line, ...readingOf(q).parts] : taleLine(q.options[told - 1], told - 1)
   const [voice, setVoice] = useHostVoice('tales', story, reveal ? 'now' : 'queue')
   return (
     <div className="crier-box">
       <div className="crier-bubble" key={line}>{line}</div>
-      <Crier talking={reading} ringing={reveal ? t < 2400 : told < 1} />
+      <Character who="tales" art="crier/crier" className={`crier${(reveal ? t < 2400 : told < 1) ? ' ringing' : ''}`} label="Barnaby the town crier" />
       {!voice && 'speechSynthesis' in window && <button className="voice-btn" onClick={() => setVoice(true)}>🔊 {HOSTS.tales.short}'s voice</button>}
     </div>
   )
@@ -376,14 +373,10 @@ function PuffBox({ q, reveal, now, at, winners, lastLock }) {
   const gasping = !reveal && lastLock > 0 && now - lastLock < 4500
   const line = reveal ? puffReveal(q, winners, lastLock > 0) : gasping ? PUFF_GASP : t < 7000 ? PUFF_OPEN : puffDuring(q, Math.floor(t / 7000))
   const [voice, setVoice] = useHostVoice('jar', line, reveal ? 'now' : 'chat')
-  const talking = reveal ? t < 4500 : gasping || (t % 7000) < 2600
   return (
     <div className="crier-box">
       <div className="crier-bubble" key={line}>{line}</div>
-      <div className={`host-char puff${talking ? ' talking' : ''}${reveal ? ' tipping' : ''}`} role="img" aria-label={H.name}>
-        <img className="host-still" src={`${BASE}art/puff/puff.png`} alt="" />
-        <img className="host-talk" src={`${BASE}art/puff/puff-talk.png`} alt="" />
-      </div>
+      <Character who="jar" art="puff/puff" className={`host-char puff${reveal ? ' tipping' : ''}`} label={H.name} />
       {!voice && 'speechSynthesis' in window && <button className="voice-btn" onClick={() => setVoice(true)}>🔊 {H.short}'s voice</button>}
     </div>
   )
@@ -397,14 +390,10 @@ function FlashBox({ q, reveal, now, at }) {
   const name = q.options.find(o => o.id === q.answer)?.label ?? ''
   const line = reveal ? flashReveal(q, name) : t < 6500 ? flashOpen() : flashDuring(q, Math.floor(t / 6500))
   const [voice, setVoice] = useHostVoice('portraits', line, reveal ? 'now' : 'chat')
-  const talking = reveal ? t < 3800 : (t % 6500) < 2600
   return (
     <div className="crier-box">
       <div className="crier-bubble" key={line}>{line}</div>
-      <div className={`host-char flashbulb${talking ? ' talking' : ''}${reveal && !q.remembering ? ' flashing' : ''}`} role="img" aria-label={H.name}>
-        <img className="host-still" src={`${BASE}art/flashbulb/flashbulb.png`} alt="" />
-        <img className="host-talk" src={`${BASE}art/flashbulb/flashbulb-talk.png`} alt="" />
-      </div>
+      <Character who="portraits" art="flashbulb/flashbulb" className={`host-char flashbulb${reveal && !q.remembering ? ' flashing' : ''}`} label={H.name} />
       {!voice && 'speechSynthesis' in window && <button className="voice-btn" onClick={() => setVoice(true)}>🔊 {H.short}'s voice</button>}
     </div>
   )
@@ -434,14 +423,10 @@ function FlurryBox({ q, reveal, now, at, clue }) {
   const name = q.options.find(o => o.id === q.answer)?.label ?? ''
   const line = reveal ? flurryReveal(q, name) : t < 6000 ? flurryOpen() : flurryDuring(q, clue)
   const [voice, setVoice] = useHostVoice('globe', line, reveal ? 'now' : 'chat')
-  const talking = reveal ? t < 3800 : (t % 6000) < 2600
   return (
     <div className="crier-box">
       <div className="crier-bubble" key={line}>{line}</div>
-      <div className={`host-char flurry${talking ? ' talking' : ''}`} role="img" aria-label={H.name}>
-        <img className="host-still" src={`${BASE}art/flurry/flurry.png`} alt="" />
-        <img className="host-talk" src={`${BASE}art/flurry/flurry-talk.png`} alt="" />
-      </div>
+      <Character who="globe" art="flurry/flurry" className="host-char flurry" label={H.name} />
       {!voice && 'speechSynthesis' in window && <button className="voice-btn" onClick={() => setVoice(true)}>🔊 {H.short}'s voice</button>}
     </div>
   )
@@ -612,10 +597,7 @@ function FiggyBox({ q, team, votes, reveal, now, at, singAt }) {
   return (
     <div className="crier-box">
       <div className="crier-bubble sung" key={line}>{line}</div>
-      <div className={`host-char figgy${talking ? ' talking' : ''}${reveal ? ' bravo' : ''}`} role="img" aria-label={H.name}>
-        <img className="host-still" src={`${BASE}art/figgy/figgy.png`} alt="" />
-        <img className="host-talk" src={`${BASE}art/figgy/figgy-talk.png`} alt="" />
-      </div>
+      <Character who="carols" art="figgy/figgy" className={`host-char figgy${reveal ? ' bravo' : ''}`} label={H.name} />
       {talking && <div className="notes" aria-hidden="true"><span>♪</span><span>♫</span><span>♪</span></div>}
       {!voice && 'speechSynthesis' in window && <button className="voice-btn" onClick={() => setVoice(true)}>🔊 {H.short}'s voice</button>}
     </div>
