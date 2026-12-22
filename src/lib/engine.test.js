@@ -90,3 +90,18 @@ describe('Cardinal Carol-oke stars', () => {
     expect(singScore(q, team, { c: '9', d: 'x', e: '2' }).points).toBe(2)
   })
 })
+
+import { parseLrc, setLyricText, studioStatus } from './studio.js'
+describe('Carol-oke studio', () => {
+  it('reads timed lyrics from an .lrc file', () => {
+    expect(parseLrc('[ar: x]\n[00:05.00] Second\n[00:01.50] First\n\nno time')).toEqual([{ text: 'First', t: 1.5 }, { text: 'Second', t: 5 }])
+  })
+  it('keeps timings for unchanged lines', () => {
+    const rec = { lines: [{ text: 'a', t: 1 }, { text: 'b', t: 2 }] }
+    expect(setLyricText(rec, 'a\nc')).toEqual([{ text: 'a', t: 1 }, { text: 'c', t: null }])
+  })
+  it('is ready only with both files, timed lines and a team line', () => {
+    expect(studioStatus({ vocal: 1, inst: 1, lines: [{ text: 'a', t: 1 }, { text: 'b', t: 2 }] }).ready).toBe(false)
+    expect(studioStatus({ vocal: 1, inst: 1, lines: [{ text: 'a', t: 1 }, { text: 'b', t: 2 }], sing: 1 }).ready).toBe(true)
+  })
+})

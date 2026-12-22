@@ -499,3 +499,36 @@ input.age-missing { border-color: #e88 ; background: #fff2f2 }
 .song-ready-count.all { color: #1f7a3f }
 .song-status { font-size: 13px; margin: 2px 0 4px 4px; color: #8a4b12 }
 .song-status.ready { color: #1f7a3f }
+
+/* Carol-oke Studio */
+.studio-intro { background: rgba(232,179,58,.16); border-radius: 12px; padding: 10px 12px; margin: 4px 0 12px; font-size: 15px }
+.studio { margin: 6px 0 12px; padding: 12px; border-radius: 12px; background: rgba(45,91,196,.07); display: grid; gap: 10px }
+.studio-files { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.studio-files label { display: grid; gap: 4px; font-weight: 700; font-size: 14px }
+@media (max-width: 700px) { .studio-files { grid-template-columns: 1fr } }
+.studio textarea { width: 100%; font: inherit; font-size: 15px }
+.studio-warn { background: rgba(210,58,46,.14); color: #8a1c12; border-radius: 8px; padding: 8px 10px; margin: 0; font-size: 14px }
+.studio-warn.tv { font-size: 2.4vh; margin-top: 1vh }
+.studio-tap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.studio-lines { margin: 0; padding-left: 22px; display: grid; gap: 4px; max-height: 300px; overflow: auto }
+.studio-lines li { display: grid; grid-template-columns: 64px 1fr auto; gap: 8px; align-items: center; font-size: 14px }
+.studio-lines li.sing { background: rgba(255,31,168,.1); border-radius: 8px }
+.studio-lines .t { font-variant-numeric: tabular-nums; color: #6b5a4a }
+.studio-preview { background: #2a1840; color: #fff; border-radius: 12px; padding: 14px }
+.karaoke { text-align: center; display: grid; gap: .4em; min-height: 6em; align-content: center }
+.k-line { font-size: 20px; line-height: 1.25 }
+.k-line.past { opacity: .45 }
+.k-line.now { font-weight: 800; font-size: 26px; color: #FFC94A; animation: lyric-in .35s ease-out }
+.k-line.next { opacity: .6 }
+.k-line.soon { opacity: .5; letter-spacing: .3em }
+.k-line.turn { font-family: 'Berkshire Swash', serif; font-size: 34px; color: #FF5FC0; animation: sing-pulse 1.4s ease-in-out infinite }
+.k-line.answer { font-weight: 800; font-size: 26px; color: #1f7a3f }
+.karaoke.big .k-line { font-size: 3.6vh }
+.karaoke.big .k-line.now { font-size: 5.4vh; color: #B5179E }
+.karaoke.big .k-line.turn { font-size: 8vh; color: #C2185B; text-shadow: 0 0 2.4vh rgba(255,31,168,.45) }
+.karaoke.big .k-line.answer { font-size: 5vh }
+.tv-play { font-size: 3vh !important; margin: 1.5vh auto 0; display: inline-flex }
+.conducting .host-char.figgy img { animation: figgy-conduct var(--beat, 1.2s) ease-in-out infinite; transform-origin: 50% 90% }
+@keyframes figgy-conduct { 0%, 100% { transform: rotate(-4deg) translateY(0) } 25% { transform: rotate(0) translateY(-1.2vh) } 50% { transform: rotate(4deg) translateY(0) } 75% { transform: rotate(0) translateY(-1.2vh) } }
+@media (prefers-reduced-motion: reduce) { .conducting .host-char.figgy img, .k-line.turn, .k-line.now { animation: none } }
+.pack-btn { cursor: pointer; display: inline-flex }

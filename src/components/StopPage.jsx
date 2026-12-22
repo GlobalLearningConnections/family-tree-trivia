@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { STOPS } from '../lib/challenges.js'
 import { stopPictures, stationTrack } from '../lib/stopArt.js'
@@ -9,6 +9,9 @@ import MagicTrain from './MagicTrain.jsx'
 import { songsOf } from '../lib/songs.js'
 import { MUSIC_APPS, appOf, songLink, youtubeId, pauseSeconds, fmtTime, songStatus } from '../lib/music.js'
 import YouTubePlayer from './YouTubePlayer.jsx'
+import SongStudio from './SongStudio.jsx'
+import { loadStudio, studioStatus } from '../lib/studio.js'
+import { installSongPack } from '../lib/songPack.js'
 
 // What the family sends in for each stop, in plain words.
 const ASKS = {
@@ -113,7 +116,30 @@ export default function StopPage({ data }) {
 function SongList({ game }) {
   const [songs, setSongs] = useState(() => songsOf(game.settings).map(x => ({ ...x })))
   const [finding, setFinding] = useState(null)
+  const [open, setOpen] = useState(null)
+  const [local, setLocal] = useState({})
   const app = appOf(game.settings)
+  // Which songs are fully set up in the studio on THIS laptop.
+  useEffect(() => {
+    let on = true
+    Promise.all(songs.map(x => loadStudio(game.code, x.title).then(r => [x.title, studioStatus(r).ready]))).then(e => on && setLocal(Object.fromEntries(e)))
+    return () => { on = false }
+  }, [game.code, songs])
+  const ready = x => local[x.title] || songStatus(x, app.id).ready
+  const [packMsg, setPackMsg] = useState(null)
+  // One file sets up many songs: add any new titles to the list, then refresh the ticks.
+  const importPack = async file => {
+    setPackMsg({ busy: true, text: 'Loading the song pack…' })
+    try {
+      const { songs: got, problems } = await installSongPack(game.code, file)
+      const have = new Set(songs.map(x => x.title.trim().toLowerCase()))
+      const list = [...songs.map(x => (got.some(g => g.title.toLowerCase() === x.title.trim().toLowerCase()) ? { ...x, studio: true } : x)),
+        ...got.filter(g => !have.has(g.title.toLowerCase())).map(g => ({ title: g.title, artist: g.artist, link: '', pause: '', studio: true }))]
+      setSongs(list); save(list)
+      const noLine = got.filter(g => g.rec.sing == null).map(g => g.title)
+      setPackMsg({ ok: true, text: `Added ${got.length} ${got.length === 1 ? 'song' : 'songs'} to this laptop.${noLine.length ? ` Pick the team’s line in the Studio for: ${noLine.join(', ')}.` : ''}${problems.length ? ` Skipped: ${problems.join('; ')}.` : ''}` })
+    } catch (e) { setPackMsg({ text: e.message || 'That file couldn’t be read as a song pack.' }) }
+  }
   const save = list => updateGame(game.code, { settings: { songs: list.filter(x => x.title.trim()) } })
   const edit = (i, k, v) => setSongs(l => l.map((x, j) => (j === i ? { ...x, [k]: v } : x)))
   const setAndSave = (i, k, v) => { const l = songs.map((x, j) => (j === i ? { ...x, [k]: v } : x)); setSongs(l); save(l) }
@@ -122,14 +148,22 @@ function SongList({ game }) {
   return (
     <div className="paper">
       <h3 style={{ marginTop: 0 }}>The songs</h3>
-      <div className="small"><strong>Music app</strong></div>
+      <div className="studio-intro">
+        <strong>🎚 Best: the Studio.</strong> For each song, add two recordings of the same track, one with the singer and one with just the band (karaoke sites sell both together). Paste the lyrics, tap along to time them, and pick the line the team sings. On the TV, the lyrics light up in time, then the singer fades out and the band plays on while Figgy conducts the team. The files and lyrics stay in this browser on this laptop and are never uploaded, so <strong>set them up on the laptop that runs the TV</strong>.
+      </div>
+      <label className="btn gold small pack-btn">📦 Add a song pack
+        <input type="file" accept=".zip" hidden onChange={e => { const f = e.target.files[0]; e.target.value = ''; if (f) importPack(f) }} />
+      </label>
+      <span className="small muted"> One file with many songs, ready to play. Or set up songs one at a time with 🎚 Studio.</span>
+      {packMsg && <p className={packMsg.ok ? 'song-status ready' : packMsg.busy ? 'small' : 'studio-warn'}>{packMsg.text}</p>}
+      <div className="small" style={{ marginTop: 10 }}><strong>Backup for songs without Studio files</strong></div>
       <div className="music-app" role="radiogroup" aria-label="Music app">
         {MUSIC_APPS.map(a => <button key={a.id} role="radio" aria-checked={app.id === a.id} className={`btn small ${app.id === a.id ? 'gold' : 'ghost'}`} onClick={() => updateGame(game.code, { settings: { musicApp: a.id } })}>{a.label}</button>)}
       </div>
       <p className="small muted">{app.id === 'youtube'
         ? 'Paste a YouTube link for each song (use the official video). It plays on the TV and stops by itself at the pause time, then the TV calls for the next line. Tap Find pause to play it here and set the stop. If a video won’t play inside the game, the panel can still open it on YouTube.'
         : `${app.label} doesn’t let games play music inside them, so the game master panel opens each song in ${app.label}. Pause it there, then press Sing. Paste a link to open the exact song; without one it opens a search.`}</p>
-      {(() => { const n = songs.filter(x => x.title.trim() && songStatus(x, app.id).ready).length; const all = songs.filter(x => x.title.trim()).length; return <p className={`song-ready-count${n === all ? ' all' : ''}`}>{n} of {all} songs ready</p> })()}
+      {(() => { const n = songs.filter(x => x.title.trim() && ready(x)).length; const all = songs.filter(x => x.title.trim()).length; return <p className={`song-ready-count${n === all ? ' all' : ''}`}>{n} of {all} songs ready</p> })()}
       <div className="song-list">
         {songs.map((x, i) => (
           <div key={i}>
@@ -141,10 +175,14 @@ function SongList({ game }) {
                 {app.id === 'youtube' && youtubeId(x.link)
                   ? <button className="btn ghost small" onClick={() => setFinding(finding === i ? null : i)}>{finding === i ? 'Done' : 'Find pause'}</button>
                   : <a className="btn ghost small" href={songLink(x, app.id)} target="_blank" rel="noreferrer">Open</a>}
+                <button className={`btn small ${local[x.title] ? 'gold' : 'ghost'}`} disabled={!x.title.trim()} onClick={() => setOpen(open === i ? null : i)}>{open === i ? 'Close' : '🎚 Studio'}</button>
                 <button className="btn ghost small" onClick={() => remove(i)} aria-label={`Remove ${x.title || 'song'}`}>✕</button>
               </span>
             </div>
-            {x.title.trim() && (() => { const st = songStatus(x, app.id); return <div className={`song-status${st.ready ? ' ready' : ''}`}>{st.ready ? `✓ Ready · stops at ${fmtTime(pauseSeconds(x.pause))}` : `○ ${st.note}`}</div> })()}
+            {open === i && <SongStudio code={game.code} title={x.title} onChange={r => { const ok = studioStatus(r).ready; setLocal(m => ({ ...m, [x.title]: ok })); if (!!x.studio !== ok) setAndSave(i, 'studio', ok) }} />}
+            {open !== i && x.title.trim() && local[x.title] && <div className="song-status ready">✓ Studio ready on this laptop: the singer drops out and the band plays on</div>}
+            {open !== i && x.title.trim() && !local[x.title] && x.studio && <div className="song-status">⚠ This song was set up in the studio on another laptop. Load its files here too if this laptop runs the TV.</div>}
+            {open !== i && !local[x.title] && x.title.trim() && (() => { const st = songStatus(x, app.id); return <div className={`song-status${st.ready ? ' ready' : ''}`}>{st.ready ? `✓ Ready · stops at ${fmtTime(pauseSeconds(x.pause))}` : `○ ${st.note}`}</div> })()}
             {finding === i && <PauseFinder song={x} onPick={t => setAndSave(i, 'pause', fmtTime(t))} />}
           </div>
         ))}
