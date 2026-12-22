@@ -709,6 +709,7 @@ input.age-missing { border-color: #e88 ; background: #fff2f2 }
 .seal-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px }
 .seal-list ul.two, .seal-list ul.gold { grid-template-columns: 1fr 1fr }
 .seal-list ul.gold { gap: 8px }
+.seal-list ul.one { grid-template-columns: 1fr }
 .seal-list a { display: flex; align-items: center; min-height: 44px; padding: 4px 12px; border-radius: 12px; font-weight: 700; font-size: 17px; line-height: 1.15; text-decoration: none; overflow-wrap: anywhere }
 .seal-list a:hover { background: #fbe3a6 }
 .seal-list ul.gold a { min-height: 54px; justify-content: center; text-align: center; background: var(--gold); box-shadow: 0 3px 0 #c98f1a }

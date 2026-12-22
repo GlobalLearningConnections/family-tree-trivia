@@ -14,12 +14,13 @@ export const Page = ({ title, children }) => (
   </div>
 )
 
-// The front page. Logged in, it goes straight to the group opened last.
+// The front page. Logged in, it goes straight to the village map: the group opened last
+// for a game master, or the family a member picked their name in.
 export default function Home() {
   const { status, groups, families } = useAccount()
   if (status === 'loading') return <div className="scene" />
-  if (status === 'in' && !groups.length && families.length) return <Navigate to="/family" replace />
-  if (status === 'in' && groups.length) return <Navigate to={`/host/${groups[0].code}/people`} replace />
+  if (status === 'in' && groups.length) return <Navigate to={`/village/${groups[0].code}`} replace />
+  if (status === 'in' && families.length) return <Navigate to={families.every(f => f.player) ? `/village/${families[0].code}` : '/family'} replace />
   return (
     <Page title="Your family's Christmas village">
       <p style={{ fontSize: 19, textShadow: '0 2px 8px #000' }}>

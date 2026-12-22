@@ -68,7 +68,7 @@ export function GroupList({ using }) {
       <div><strong>{g.family}</strong> <span className="badge">{g.code}</span><div className="small muted">{about(g)}{loggedIn && !saved && `${about(g) && ' · '}Only on this device`}</div></div>
       <div className="row">
         {loggedIn && !saved && <button type="button" className="btn small" disabled={!!busy} onClick={() => save(g.code)}>{busy === g.code ? 'Saving…' : 'Save to my login'}</button>}
-        {g.code === using ? <span className="group-now">✓ Using now</span> : <Link className="btn ghost small" to={`/host/${g.code}/people`}>Open</Link>}
+        {g.code === using ? <span className="group-now">✓ Using now</span> : <Link className="btn ghost small" to={`/village/${g.code}`}>Open</Link>}
       </div>
     </div>
   )

@@ -68,6 +68,7 @@ export const saveSub = async (code, sub) => mutate(code, ops.saveSub(sub.id ? su
 export const removeSub = async (code, id) => mutate(code, ops.removeSub(id))
 export const setTeams = async (code, teams) => mutate(code, ops.setTeams(teams))
 export const startNight = async (code, deck) => mutate(code, g => { g.deck = deck; g.live = freshLive(now()) })
+export const isRunning = async code => !!readAll()[code]?.live
 
 // Invite links: everything a player's link may see.
 export async function loadByToken(token) {

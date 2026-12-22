@@ -3,6 +3,7 @@ import Preview from './pages/Preview.jsx'
 import Board from './pages/Board.jsx'
 import Home, { Login, NewGroup } from './pages/Home.jsx'
 import Family from './pages/Family.jsx'
+import Village from './pages/Village.jsx'
 import Host from './pages/Host.jsx'
 import Me from './pages/Me.jsx'
 import Tv from './pages/Tv.jsx'
@@ -20,6 +21,7 @@ export default function App() {
         <Route path="/family" element={<Family />} />
         <Route path="/family/:find" element={<Family />} />
         <Route path="/new" element={<NewGroup />} />
+        <Route path="/village/:code" element={<Village />} />
         <Route path="/host/:code/*" element={<Host />} />
         <Route path="/me/:token" element={<Me />} />
         <Route path="/tv/:code" element={<Tv />} />

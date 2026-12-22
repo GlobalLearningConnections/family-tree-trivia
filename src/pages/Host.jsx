@@ -6,13 +6,13 @@ import { GroupSettings } from '../components/Groups.jsx'
 import { useParams, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom'
 import { useGame, inviteUrl } from '../lib/useGame.js'
 import { dayOf, showDay } from '../lib/dates.js'
-import { savePlayer, removePlayer, addLink, removeLink, updateGame, saveSub, removeSub, isHost, setTeams, startNight, gameMasterLink, online } from '../lib/store.js'
+import { savePlayer, removePlayer, addLink, removeLink, updateGame, saveSub, removeSub, isHost, setTeams, gameMasterLink, online } from '../lib/store.js'
+import { readiness, startOver } from '../lib/start.js'
 import { useDraft } from '../lib/useDraft.js'
 import SaveStatus from '../components/SaveStatus.jsx'
 import FamilyTree from '../components/FamilyTree.jsx'
 import StopPage from '../components/StopPage.jsx'
 import { makeTeams, TEAM_COLOURS, bonusKind, BONUS_LABEL, suggestCaptains, resizeTeams, teamLabel, roleOf, isGM, tagOf } from '../lib/teams.js'
-import { buildDeck } from '../lib/deck.js'
 import { useNavigate } from 'react-router-dom'
 import { STOPS, RELATIONS } from '../lib/challenges.js'
 import { stopPictures } from '../lib/stopArt.js'
@@ -860,15 +860,13 @@ function TeamPeople({ data, teams, save }) {
 }
 
 function StartNight({ data }) {
-  const { game, teams, live } = data
+  const { game, live } = data
   const nav = useNavigate()
   const [confirmStart, setConfirmStart] = useState(false)
-  const deckSize = buildDeck(data).length
-  const missing = (teams ?? []).filter(t => !t.captain).length
-  const empty = (teams ?? []).filter(t => !t.members.length).length
+  const { questions: deckSize, noCaptain: missing, empty, ready } = readiness(data)
   async function start() {
     if (live && !confirmStart) { setConfirmStart(true); return }
-    await startNight(game.code, buildDeck(data, Date.now() % 100000))
+    await startOver(data)
     nav(`/gm/${game.code}`)
   }
   return (
@@ -878,7 +876,7 @@ function StartNight({ data }) {
       {missing > 0 && <p className="warn-line">{missing} {missing === 1 ? 'team has' : 'teams have'} no captain yet.</p>}
       {empty > 0 && <p className="warn-line">{empty} {empty === 1 ? 'team has' : 'teams have'} nobody on it yet.</p>}
       <div className="row">
-        <button className="btn gold" onClick={start} disabled={!teams?.length || !deckSize || empty > 0}>{live ? (confirmStart ? 'Yes, restart from the beginning' : 'Restart game night') : 'Start game night'}</button>
+        <button className="btn gold" onClick={start} disabled={!ready}>{live ? (confirmStart ? 'Yes, restart from the beginning' : 'Restart game night') : 'Start game night'}</button>
         {live && <a className="btn" href={`#/gm/${game.code}`}>Back to the game master panel</a>}
       </div>
       <p className="small muted">The TV is at <strong>#/tv/{game.code}</strong> and phones join by scanning the code on the TV.</p>
