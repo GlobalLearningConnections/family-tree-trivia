@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
+import { useFit } from '../lib/useFit.js'
 
 // A sign that belongs to the scene and turns into the question: every letter of what was
 // written on it lifts off, swirls and lands as a letter of the question. Any stop can use
@@ -9,25 +10,7 @@ export default function MagicSign({ before, kicker, text, answer = null, turned,
   const box = useRef(null), words = useRef(null), old = useRef(null)
   const was = useRef(turned)
 
-  // The biggest letters that fit the sign, however long the question is.
-  useLayoutEffect(() => {
-    const fit = () => {
-      const el = words.current
-      if (!el) return
-      let lo = 14, hi = window.innerWidth * 0.056
-      for (let i = 0; i < 9; i++) {
-        const mid = (lo + hi) / 2
-        el.style.fontSize = `${mid}px`
-        if (el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1) lo = mid
-        else hi = mid
-      }
-      el.style.fontSize = `${lo}px`
-    }
-    fit()
-    document.fonts?.ready.then(fit)
-    window.addEventListener('resize', fit)
-    return () => window.removeEventListener('resize', fit)
-  }, [text, kicker])
+  useFit(words, 0.056, [text, kicker])
 
   useEffect(() => {
     if (!turned || was.current) return
