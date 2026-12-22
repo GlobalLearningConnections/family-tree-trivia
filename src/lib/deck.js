@@ -116,7 +116,7 @@ export function buildDeck({ game, players, subs }, seed = 1) {
       const out = []
       for (let i = 0; i < n && aged.length >= 4; i++) {
         let four = shuffle(aged, r).slice(0, 4)
-        if (new Set(four.map(ageOf)).size < 4) four = shuffle(aged, r).slice(0, 4)
+        if (new Set(four.map(p => ageOf(p))).size < 4) four = shuffle(aged, r).slice(0, 4)
         const answer = [...four].sort((a, b) => ageOf(b) - ageOf(a) || a.name.localeCompare(b.name)).map(p => p.id)
         out.push(Q('trim', { kind: 'order', prompt: 'Hang them oldest at the top to youngest at the bottom.', options: four.map(p => ({ id: p.id, label: p.name })), answer, points: 1, about: four.map(p => p.id) }))
       }
