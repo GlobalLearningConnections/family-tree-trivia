@@ -1,0 +1,159 @@
+/* Questions built into the painted sets. The painting fills the screen; --u is a hundredth
+   of its width, so every prop keeps its place on it whatever the shape of the screen. */
+.scene-set { --u: max(1vw, 1.7778vh); position: absolute; inset: 0; z-index: 2; overflow: hidden }
+.stage { position: absolute; left: 50%; top: 50%; width: calc(100 * var(--u)); height: calc(56.25 * var(--u)); translate: -50% -50% }
+.stage-paint { position: absolute; inset: 0 }
+.stage-paint img { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 1.4s ease-in-out }
+.fit { overflow: hidden; text-wrap: balance }
+
+.prompt-prop { position: absolute; animation: prop-in .7s cubic-bezier(.2,1.3,.4,1) both }
+.prompt-prop h2 { position: absolute; margin: 0; display: grid; place-content: center; text-align: center; font-family: 'Baloo 2', sans-serif; font-weight: 800; line-height: 1.12; color: #FFF6E0; text-shadow: 0 .06em .12em rgba(0,0,0,.6) }
+.prompt-prop .bauble { position: absolute; right: calc(-3 * var(--u)); top: calc(-2.6 * var(--u)); width: calc(6.6 * var(--u)); min-width: 0; filter: drop-shadow(0 .4vh .6vh rgba(0,0,0,.5)) }
+.prompt-prop .bauble span { font-size: calc(2.3 * var(--u)) }
+@keyframes prop-in { from { transform: translateY(calc(-14 * var(--u))) rotate(-2deg); opacity: 0 } }
+.plank { background-size: 100% 100% }
+.plank h2 { inset: 21% 8% 11% }
+/* Just under the string of lights, clear of each scene's timer. */
+.in-memory { position: absolute; right: 5%; top: 6%; margin: 0; z-index: 4; white-space: nowrap; padding: .15em .9em .1em; border-radius: 99px; background: rgba(58,14,40,.86); box-shadow: inset 0 0 0 calc(.15 * var(--u)) #E8B33A; font-family: 'Berkshire Swash', serif; font-size: calc(1.7 * var(--u)); line-height: 1.25; color: #FFE7A8 }
+.set-tales .in-memory { right: auto; left: 5% }
+
+.name-prop { position: relative; display: flex; align-items: center; gap: calc(.8 * var(--u)); color: #3A1A12; font-weight: 800; transition: opacity .6s, filter .6s, transform .6s cubic-bezier(.2,1.5,.4,1); animation: name-in .6s calc(.5s + var(--i) * .13s) cubic-bezier(.2,1.4,.4,1) backwards }
+@keyframes name-in { from { transform: translateY(calc(4 * var(--u))) scale(.8); opacity: 0 } }
+.name-words { flex: 1; height: 100%; display: grid; align-content: center; line-height: 1.02; overflow-wrap: anywhere }
+.letter-seal { flex: none; display: grid; place-items: center; width: calc(3.2 * var(--u)); height: calc(3.2 * var(--u)); border-radius: 48% 52% 50% 50% / 52% 48% 52% 48%; font-weight: 800; font-size: calc(1.8 * var(--u)); line-height: 1; color: #FFF1D8; background: radial-gradient(circle at 35% 30%, #F0544F, #B3132B 55%, #7E0A1C); box-shadow: inset 0 0 0 calc(.28 * var(--u)) rgba(90,0,14,.35), 0 .2vh .4vh rgba(0,0,0,.4) }
+.name-prop.wrong { opacity: .5; filter: saturate(.5) brightness(.75) }
+.name-prop.right { transform: scale(1.09); z-index: 2; filter: drop-shadow(0 0 calc(1.3 * var(--u)) #FFD34F) }
+
+/* The teams' ornaments, along the bottom. */
+.crew { --w: min(calc(88 * var(--u) / var(--n)), calc(14 * var(--u))); position: absolute; left: 6%; right: 6%; bottom: 1.6%; height: calc(12.4 * var(--u)); display: flex; justify-content: center }
+.hosted .crew { --w: min(calc(70 * var(--u) / var(--n)), calc(14 * var(--u))); right: 24% }
+.crew-one { width: var(--w); display: flex; flex-direction: column; align-items: center; animation: name-in .5s calc(.4s + var(--i) * .07s) backwards }
+.ball { position: relative; flex: none; width: calc(6.6 * var(--u)); height: calc(6.6 * var(--u)); border-radius: 50%; background: radial-gradient(circle at 36% 28%, color-mix(in srgb, var(--team) 45%, #fff), var(--team) 48%, color-mix(in srgb, var(--team) 45%, #150512) 100%); box-shadow: 0 .5vh .8vh rgba(10,0,20,.55); filter: brightness(.62) saturate(.75); transition: filter .5s }
+.ball img { position: absolute; inset: 13%; width: 74%; height: 74%; object-fit: contain; border-radius: 50%; background: radial-gradient(circle, #FFF9E8 55%, rgba(255,240,205,.75) 70%, transparent 72%) }
+.ball-cap { position: absolute; left: 50%; top: -9%; width: 26%; height: 15%; translate: -50% 0; border-radius: 30% 30% 10% 10%; background: linear-gradient(90deg, #8a5a14, #FFE9A8 40%, #C08A2A 75%, #6b430c) }
+.ball-shine { position: absolute; left: 14%; top: 10%; width: 30%; height: 20%; border-radius: 50%; rotate: -32deg; background: radial-gradient(ellipse, rgba(255,255,255,.95), transparent 70%) }
+.thinking .ball { filter: brightness(.9); animation: ball-swing 1.5s ease-in-out infinite; transform-origin: 50% -10% }
+@keyframes ball-swing { 0%, 100% { transform: rotate(-6deg) } 50% { transform: rotate(6deg) } }
+.locked .ball, .won .ball { filter: none; box-shadow: 0 0 calc(1.8 * var(--u)) calc(.3 * var(--u)) color-mix(in srgb, var(--team) 60%, #FFE9A8) }
+.told:not(.won) .ball { filter: brightness(.62) saturate(.7); box-shadow: none }
+.won .ball { animation: ball-hop .6s .5s ease-in-out 4 }
+@keyframes ball-hop { 0%, 100% { transform: none } 40% { transform: translateY(calc(-1.6 * var(--u))) scale(1.06) } }
+.ball-badge { position: absolute; right: -16%; top: -8%; min-width: 1.35em; height: 1.35em; padding: 0 .2em; box-sizing: border-box; display: grid; place-items: center; border-radius: 99px; border: calc(.22 * var(--u)) solid #FFF6E0; background: #2E9E4F; color: #fff; font-weight: 800; font-size: calc(2 * var(--u)); line-height: 1; animation: badge-in .45s cubic-bezier(.2,1.8,.4,1) both }
+.ball-badge.lost { background: #B3132B }
+@keyframes badge-in { from { transform: scale(0) } }
+.crew-name { position: relative; margin-top: calc(.4 * var(--u)); padding: .16em .45em .02em; white-space: nowrap; font-weight: 800; line-height: 1.05; font-size: min(calc(1.75 * var(--u)), calc((var(--w) - 1.4 * var(--u)) / var(--long) / .56)); color: #FFF6E0; background: rgba(34,12,20,.86); border: calc(.18 * var(--u)) solid var(--team); border-radius: .5em }
+.crew.many .crew-name { font-size: min(calc(1.75 * var(--u)), calc((var(--w) * 1.95 - 2 * var(--u)) / var(--long) / .56)) }
+.crew.many .crew-one:nth-child(even) .crew-name { margin-top: calc(2.9 * var(--u)) }
+.crew-name.wordy { white-space: normal; text-align: center; max-width: calc(var(--w) * 1.9) }
+.crew-one.locked .crew-name { background: #17603A }
+
+/* Hosts and extras sit in front of the set. */
+.scene-set .crier-box { position: absolute }
+
+/* Rolling up to a stop */
+.arrive-outside { animation: outside 5.6s ease-in both; transform-origin: 50% 60% }
+.arrive-outside img { width: 100%; height: 100%; display: block }
+@keyframes outside { 0% { transform: scale(1) } 75% { opacity: 1 } 100% { transform: scale(1.35); opacity: 0; visibility: hidden } }
+.arrive .stage-paint { animation: inside 5s 3.8s ease-out both }
+@keyframes inside { from { scale: .93 } to { scale: 1 } }
+.arrive-title { position: absolute; left: 5vw; top: 14vh; display: grid; font-family: 'Berkshire Swash', serif; line-height: 1.05; color: #FFE9A8; text-shadow: 0 .04em 0 #A8152A, 0 .08em .5em rgba(20,0,30,.95), 0 0 .8em rgba(20,0,30,.6); animation: arrive-title 5s both }
+.arrive-title span { font-size: min(3vw, 5.4vh) } .arrive-title strong { font-weight: 400; font-size: min(6.6vw, 11.8vh); max-width: 9em; text-wrap: balance }
+@keyframes arrive-title { 0% { opacity: 0; transform: translateY(3vh) } 12%, 82% { opacity: 1; transform: none } 100% { opacity: 0; transform: translateX(-4vw) } }
+.arrive-rules { position: absolute; left: 50%; bottom: 3vh; translate: -50% 0; width: max-content; max-width: 86vw; box-sizing: border-box; margin: 0; padding: .35em .9em .25em; text-align: center; text-wrap: balance; font-weight: 700; font-size: min(2.4vw, 4.3vh); line-height: 1.22; color: #FFF6E0; background: rgba(34,12,20,.82); border-radius: .7em; animation: arrive-rules .8s 3.6s both }
+@keyframes arrive-rules { from { opacity: 0; transform: translateY(2vh) } }
+
+/* Unsigned Letters */
+.mail-letter { position: absolute; left: 6.5%; top: 11%; width: 48%; height: 49%; box-sizing: border-box; background: linear-gradient(rgba(150,100,40,.16), transparent 3% 32%, rgba(120,80,30,.2) 33.2%, transparent 35% 65%, rgba(120,80,30,.2) 66.4%, transparent 68%), radial-gradient(circle at 50% 40%, #FFF8E4 40%, #F1DDB0); border-radius: calc(.4 * var(--u)); box-shadow: 0 1.4vh 3vh rgba(10,0,10,.55), 0 0 calc(3 * var(--u)) rgba(255,214,130,.35); rotate: -.8deg; transform-origin: 50% 100%; animation: letter-open 1.5s cubic-bezier(.3,.9,.4,1) both }
+@keyframes letter-open { 0% { transform: translateY(calc(20 * var(--u))) scale(.3, .1); opacity: 0 } 35% { transform: translateY(calc(2 * var(--u))) scale(.9, .34); opacity: 1 } 68% { transform: scale(1, .67) } 100% { transform: none } }
+.mail-letter .prompt-prop { left: 5%; right: 13%; top: 4%; height: 17%; animation: none }
+.mail-letter .prompt-prop h2 { inset: 0; place-content: center start; text-align: left; color: #A8152A; text-shadow: none }
+.mail-letter .prompt-prop .bauble { right: calc(-7.6 * var(--u)); top: calc(-3.4 * var(--u)) }
+.mail-words { position: absolute; left: 6%; right: 6%; top: 23%; bottom: 20%; display: grid; align-content: center; font-family: 'Berkshire Swash', serif; line-height: 1.2; color: #2B2350; display: block }
+.mail-words span { animation: ink-in .5s var(--at) both }
+.mail-letter:has(.mail-signed.on) .mail-words span { animation: none }
+@keyframes ink-in { from { opacity: 0; filter: blur(.12em); color: #D9A03A } }
+.mail-signed { position: absolute; right: 7%; bottom: 3%; margin: 0; font-family: 'Berkshire Swash', serif; font-size: calc(2.7 * var(--u)); line-height: 1.1; color: #7a6a58 }
+.mail-signed.on { color: #A8152A; animation: ink-sign .9s .2s both }
+@keyframes ink-sign { from { clip-path: inset(-20% 100% -20% 0) } to { clip-path: inset(-20% -5% -20% 0) } }
+.envelopes { position: absolute; left: 6%; right: 6%; top: 62.5%; height: 13%; display: flex; gap: 1.4%; justify-content: center }
+.envelopes .name-prop { width: 24%; max-width: 24%; box-sizing: border-box; padding: 0 1.4%; border-radius: calc(.4 * var(--u)); background: linear-gradient(168deg, transparent 49.4%, rgba(120,70,20,.22) 50%, transparent 51.5%) 0 0 / 50% 60% no-repeat, linear-gradient(192deg, transparent 49.4%, rgba(120,70,20,.22) 50%, transparent 51.5%) 100% 0 / 50% 60% no-repeat, linear-gradient(#FFF8E6, #F0DDB4); box-shadow: 0 .7vh 1.2vh rgba(10,0,10,.55), inset 0 0 0 calc(.12 * var(--u)) rgba(120,70,20,.35) }
+
+/* The Perfect Tree */
+.set-trim .prompt-prop { left: 6%; top: 11%; width: 44%; height: 27% }
+.tree-name { position: absolute; width: calc(13.4 * var(--u)); height: calc(6 * var(--u)); margin: 0 0 0 calc(-6.7 * var(--u)); display: grid; box-sizing: border-box; padding: calc(.5 * var(--u)) calc(.9 * var(--u)) calc(.3 * var(--u)); border-radius: calc(3 * var(--u)); background: radial-gradient(ellipse at 35% 20%, color-mix(in srgb, var(--col) 25%, #fff), #FFF6E0 45%, #F3DDAE); border: calc(.45 * var(--u)) solid var(--col); box-shadow: 0 .8vh 1.4vh rgba(10,0,30,.6), 0 0 calc(1.6 * var(--u)) color-mix(in srgb, var(--col) 70%, transparent); transition: left 1.5s calc(var(--i) * .25s) cubic-bezier(.4,0,.2,1), top 1.5s calc(var(--i) * .25s) cubic-bezier(.4,0,.2,1); animation: hang-in .8s calc(.5s + var(--i) * .3s) cubic-bezier(.2,1.5,.4,1) backwards, hang-sway 4s calc(var(--i) * -.9s) ease-in-out infinite; transform-origin: 50% -40% }
+.tree-name::before { content: ''; position: absolute; left: 50%; top: calc(-1.7 * var(--u)); width: calc(1.7 * var(--u)); height: calc(1.5 * var(--u)); translate: -50% 0; border-radius: 30% 30% 0 0; background: linear-gradient(90deg, #8a5a14, #FFE9A8 40%, #C08A2A 75%, #6b430c) }
+.tree-name .fit { display: grid; place-content: center; text-align: center; font-weight: 800; line-height: 1; color: #2A1A33; overflow-wrap: anywhere }
+.tree-name b { position: absolute; left: calc(-1.6 * var(--u)); top: calc(-1.8 * var(--u)); width: calc(3.8 * var(--u)); height: calc(3.8 * var(--u)); display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFF3B8, #FFC22E 60%, #C27A08); color: #5a2a00; font-size: calc(2.5 * var(--u)); line-height: 1; animation: badge-in .5s calc(1.5s + var(--i) * .25s) cubic-bezier(.2,1.8,.4,1) both }
+@keyframes hang-in { from { opacity: 0; translate: 0 calc(-12 * var(--u)) } }
+@keyframes hang-sway { 0%, 100% { rotate: -1.6deg } 50% { rotate: 1.6deg } }
+
+/* Snow Globe Memories and Baby, It's Cold Outside: names down the left */
+.names.side { position: absolute; left: 7%; top: 13.5%; width: 26%; height: 60%; display: flex; flex-direction: column; gap: 3.2% }
+.side .name-prop { height: calc(7.4 * var(--u)); box-sizing: border-box; padding: calc(.5 * var(--u)) calc(1.2 * var(--u)) }
+.set-globe .name-prop { border-radius: calc(1.2 * var(--u)); color: #FFF6E0; text-shadow: 0 .06em .1em rgba(0,0,0,.55); background: linear-gradient(rgba(255,226,170,.28), transparent 25%, rgba(40,10,0,.4)), repeating-linear-gradient(2deg, #9A5C2C 0 .5vh, #8E5226 .5vh .8vh, #A3652F .8vh 1.5vh); box-shadow: 0 .7vh 1.2vh rgba(10,0,10,.55), inset 0 0 0 calc(.22 * var(--u)) #4a240e }
+.toy-globe { position: absolute; left: 36%; top: 13.2%; width: 27.6%; height: 48.6% }
+.stage .toy-globe .snow-globe, .stage .toy-globe .globe-glass { width: 100%; height: 100%; margin: 0 }
+.toy-globe .globe-glass { box-shadow: inset 0 0 calc(3 * var(--u)) rgba(255,255,255,.75), 0 0 calc(2 * var(--u)) rgba(255,232,170,.6); background: transparent }
+.toy-globe .globe-glass img { width: 100%; height: 100% }
+.toy-globe .globe-base { display: none }
+.ribbon { left: 33%; top: 64%; width: 34%; height: 11.5% ; background: linear-gradient(rgba(255,170,160,.35), transparent 22%, rgba(70,0,14,.45)), #B8182D; clip-path: none; border-radius: calc(.5 * var(--u)); box-shadow: 0 .7vh 1.2vh rgba(10,0,10,.55), inset 0 0 0 calc(.18 * var(--u)) #FFD98A }
+.ribbon h2 { inset: 6% 5% 2% }
+.set-globe .prompt-prop .bauble, .set-portraits .prompt-prop .bauble { right: calc(-6.6 * var(--u)); top: calc(-1 * var(--u)) }
+
+/* The gallery wall is closer up than its painting, so the gold frame is big. */
+.set-portraits .stage-paint { transform: scale(1.2); transform-origin: 50% 45%; animation: step-closer 1.6s ease-in-out }
+@keyframes step-closer { from { transform: none } }
+.gold-frame { position: absolute; left: 39.1%; top: 15%; width: 21.6%; height: 48.2%; border-radius: 50%; overflow: hidden; box-shadow: inset 0 0 calc(2 * var(--u)) #6b3a00; animation: photo-in 1.6s .2s both }
+.gold-frame img { width: 100%; height: 100%; object-fit: cover; display: block; filter: sepia(.55) contrast(.96); transition: filter 1.4s }
+.gold-frame.revealed img { filter: none }
+.gold-frame::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 calc(2.4 * var(--u)) rgba(80,40,0,.75), inset 0 0 0 calc(.3 * var(--u)) rgba(255,220,140,.6) }
+@keyframes photo-in { from { opacity: 0; filter: brightness(3) } }
+.hung { position: absolute; object-fit: cover; object-position: 50% 20%; filter: sepia(.35) }
+.brass { left: 32%; top: 66%; width: 36%; height: 9.4%; border-radius: calc(.6 * var(--u)); background: linear-gradient(100deg, #A8741C, #FFE9A8 28%, #D9A03A 52%, #FFF0B8 74%, #9A6414); box-shadow: 0 .7vh 1.2vh rgba(10,0,10,.6), inset 0 0 0 calc(.2 * var(--u)) #7a4b0c }
+.brass h2 { inset: 6% 5% 0; color: #4a1f06; text-shadow: 0 1px 0 rgba(255,250,220,.8) }
+.set-portraits .name-prop { border-radius: calc(.6 * var(--u)); color: #4a1f06; background: linear-gradient(100deg, #B07C22, #FFE9A8 30%, #E0AC48 60%, #FFF0B8 85%, #A8741C); box-shadow: 0 .7vh 1.2vh rgba(10,0,10,.6), inset 0 0 0 calc(.2 * var(--u)) #7a4b0c }
+
+/* Yule Never Believe It */
+.set-tales .prompt-prop { left: 18%; top: 9.5%; width: 48%; height: 20% }
+.scrolls-row { position: absolute; left: 6%; top: 32%; width: 70%; height: 41.5%; display: flex; gap: 1.6% }
+.tale-scroll { position: relative; flex: 1; transition: opacity .6s, filter .6s, transform .6s }
+.tale-scroll .rod { position: absolute; left: -2%; right: -2%; top: 0; height: calc(1.7 * var(--u)); border-radius: 99px; background: linear-gradient(#E0A653, #8A5522 55%, #57300f); box-shadow: 0 .4vh .6vh rgba(0,0,0,.5); z-index: 1 }
+.tale-scroll .rod.low { top: calc(1.6 * var(--u)); transition: top .9s cubic-bezier(.3,.9,.4,1) }
+.tale-scroll.open .rod.low { top: calc(100% - 1.7 * var(--u)) }
+.tale-scroll .letter-seal { position: absolute; left: 50%; top: calc(-1 * var(--u)); translate: -50% 0; z-index: 2 }
+.tale-paper { position: absolute; inset: calc(.8 * var(--u)) 2%; box-sizing: border-box; padding: calc(2.2 * var(--u)) calc(1.1 * var(--u)) calc(3.4 * var(--u)); background: linear-gradient(90deg, #E6CF9C, #FFF5DA 12% 88%, #E6CF9C); clip-path: inset(0 0 97% 0); transition: clip-path .9s cubic-bezier(.3,.9,.4,1); display: grid }
+.open .tale-paper { clip-path: inset(0) }
+.tale-paper .fit { display: grid; place-content: center; text-align: center; font-weight: 800; line-height: 1.12; color: #2A1A33; min-height: 0 }
+.tale-scroll.true { filter: brightness(.72) }
+.tale-scroll.fib { transform: scale(1.05); z-index: 2; filter: drop-shadow(0 0 calc(1.6 * var(--u)) #FF4FB4) }
+.fib .tale-paper { background: linear-gradient(90deg, #F2A8D2, #FFE6F4 12% 88%, #F2A8D2) }
+.tale-scroll .fib-stamp { position: absolute; right: -5%; bottom: calc(-2.4 * var(--u)); z-index: 3; font-size: calc(4 * var(--u)); margin: 0 }
+.tale-true { position: absolute; left: 50%; bottom: calc(-.6 * var(--u)); translate: -50% 0; z-index: 3; padding: .1em .6em 0; border-radius: 99px; background: #2E9E4F; color: #fff; font-weight: 800; font-size: calc(2 * var(--u)); white-space: nowrap }
+
+/* Light Up the Town Tree */
+.set-lightup .stage-paint { transform: scale(1.2); transform-origin: 0 0; animation: step-closer 1.6s ease-in-out }
+.arrive.set-lightup .stage-paint, .arrive.set-portraits .stage-paint { transform: none }
+.banner { left: 6%; top: 13%; width: 37%; height: 40%; border-radius: calc(.6 * var(--u)) calc(.6 * var(--u)) 50% 50% / calc(.6 * var(--u)) calc(.6 * var(--u)) 9% 9%; background: repeating-linear-gradient(90deg, rgba(0,0,0,.13) 0 2%, transparent 5% 9%, rgba(255,120,120,.08) 11%, rgba(0,0,0,.13) 14%), linear-gradient(#C41F35, #8E0F24); box-shadow: 0 1vh 2vh rgba(10,0,20,.6), inset 0 0 0 calc(.5 * var(--u)) #E8B33A, inset 0 0 0 calc(.75 * var(--u)) #7a4b0c, 0 0 calc(4 * var(--u)) rgba(255,190,90,.45) }
+.banner h2 { inset: 8% 7% 11% }
+.true-false { position: absolute; left: 6%; top: 57%; width: 37%; height: 15%; display: flex; gap: 5% }
+.true-false .name-prop { flex: 1; padding: 0 5%; border-radius: calc(1.4 * var(--u)); color: #FFF6E0; text-shadow: 0 .06em .12em rgba(0,0,0,.6); background: linear-gradient(rgba(255,255,255,.3), transparent 30%, rgba(0,0,0,.3)), #1F7A46; box-shadow: 0 .8vh 1.4vh rgba(10,0,20,.6), inset 0 0 0 calc(.35 * var(--u)) #FFE0A0 }
+.true-false .name-prop:nth-child(2) { background-color: #2258B8 }
+.true-false .name-words { font-size: calc(3.6 * var(--u)) !important }
+.tree-lights i { position: absolute; width: calc(1.25 * var(--u)); height: calc(1.6 * var(--u)); margin: calc(-.8 * var(--u)) 0 0 calc(-.6 * var(--u)); border-radius: 50% 50% 50% 50% / 38% 38% 62% 62%; background: #46525a; opacity: .55; transition: background .8s, opacity .8s, box-shadow .8s }
+.tree-lights i.on, .all-lit .tree-lights i { background: radial-gradient(circle at 45% 40%, #fff, var(--c) 55%); opacity: 1; box-shadow: 0 0 calc(1.2 * var(--u)) calc(.35 * var(--u)) var(--c); animation: twinkle 2.2s calc(var(--i) * -.31s) ease-in-out infinite }
+@keyframes twinkle { 50% { opacity: .72 } }
+
+/* Cardinal Carol-oke */
+.song-page { position: absolute; left: 9%; top: 13%; width: 62%; height: 66%; box-sizing: border-box; padding: 2.5% 4% 1.5%; display: flex; flex-direction: column; color: #3b2a4a; background: linear-gradient(90deg, rgba(120,70,20,.28), transparent 5% 95%, rgba(120,70,20,.22)), radial-gradient(circle at 50% 45%, #FFF9E6 45%, #F3DFB2); border-radius: calc(.6 * var(--u)); box-shadow: 0 0 0 calc(.7 * var(--u)) #8E1226, 0 0 0 calc(.95 * var(--u)) #E8B33A, 0 1.6vh 4vh rgba(10,0,10,.6); animation: page-in .9s cubic-bezier(.2,1.2,.4,1) both; transform-origin: 0 50% }
+@keyframes page-in { from { transform: perspective(120vw) rotateY(-70deg); opacity: 0 } }
+.song-team { flex: none; height: calc(4 * var(--u)); display: grid; place-content: center; text-align: center; font-weight: 800; color: #A8152A }
+.song-page .lyrics { flex: 1; min-height: 0; margin: 0 auto; max-width: 100%; width: 100%; display: flex; flex-direction: column; justify-content: center }
+.song-page .lyrics-title { font-size: 4.4vh; margin-bottom: 1vh }
+.song-page .lyric.now { font-size: 5.4vh; opacity: 1; font-weight: 700 }
+.song-page .star-result { font-size: 3.8vh; margin-top: 2vh; gap: 0; line-height: 1.3 }
+.song-page .star-count { font-size: 3.4vh; margin-top: 1.4vh }
+/* The answer needs the whole page: the line, the stars and the points. */
+.song-page.answered .lyrics-title { display: none }
+.song-page.answered .karaoke { min-height: 0 }
+.song-ribbon { position: absolute; left: 65.5%; top: 11.4%; width: 2.6%; height: 17%; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%); box-shadow: inset 0 0 1vh rgba(0,0,0,.4) }
+@media (prefers-reduced-motion: reduce) { .scene-set * { animation: none !important } .arrive-outside { display: none } }

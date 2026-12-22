@@ -31,6 +31,8 @@ import { timeline, startedBy, sayMs } from '../lib/pace.js'
 import Soundtrack from '../components/Soundtrack.jsx'
 import { fetchMusic, musicOn, musicVolume, OVERTURE } from '../lib/soundtrack.js'
 import JoeCue from '../components/JoeCue.jsx'
+import { SCENES } from '../scenes/index.js'
+import { Arrive } from '../scenes/Stage.jsx'
 import SweetShop, { ShopArrival } from '../components/SweetShop.jsx'
 import { TURN_AT, HELLO_AT, WALK_AT } from '../lib/sweetShop.js'
 import '../tv.css'
@@ -78,6 +80,7 @@ export default function Tv() {
       {step.type === 'intro' && <Intro data={data} />}
       {step.type === 'stop' && (step.stop === 'jar'
         ? <ShopArrival key={data.live.at} stop={stop} q={data.deck.find(x => x.stop === 'jar')} t={now - data.live.at}><PuffHello t={now - data.live.at} /></ShopArrival>
+        : SCENES[step.stop] ? <Arrive key={data.live.at} stop={stop} set={SCENES[step.stop].set} />
         : <StopCard stop={stop} data={data} />)}
       {(step.type === 'q' || step.type === 'reveal') && q && <Question q={q} data={data} now={now} reveal={step.type === 'reveal'} />}
       {step.type === 'train' && <Train data={data} sum={sum} stop={stop} />}
@@ -85,7 +88,7 @@ export default function Tv() {
       {step.type === 'key' && <KeyScene data={data} sum={sum} />}
       {step.type === 'northpole' && <NorthPole data={data} sum={sum} />}
       {step.type === 'awards' && <Awards data={data} />}
-      {(step.type === 'train' || (step.type === 'stop' && step.stop !== 'jar')) && <ScoreStrip teams={teams} sum={sum} />}
+      {(step.type === 'train' || (step.type === 'stop' && step.stop !== 'jar' && !SCENES[step.stop])) && <ScoreStrip teams={teams} sum={sum} />}
       <FixLog live={data.live} teams={teams} now={now} />
     </div>
   )
@@ -284,6 +287,28 @@ function Question({ q, data, now, reveal }) {
       {reader}
     </SweetShop>
   )
+  const host = {
+    tales: () => <CrierBox q={q} reveal={reveal} now={now} at={live.at} />,
+    portraits: () => <FlashBox q={q} reveal={reveal} now={now} at={live.at} />,
+    globe: () => <FlurryBox q={q} reveal={reveal} now={now} at={live.at} clue={clue} />,
+    carols: () => <FiggyBox q={q} team={teams.find(t => t.id === q.team)} votes={votes} reveal={reveal} now={now} singAt={live.q === q.id ? live.singAt : null} at={live.at} />,
+  }[q.stop]?.()
+  const flash = q.stop === 'portraits' && reveal && !q.remembering && <div className="soft-flash" key={q.id} />
+  const studio = q.kind === 'sing' && <Studio key={q.id} q={q} team={teams.find(t => t.id === q.team)} votes={votes} reveal={reveal} singing={live.singAt != null && live.q === q.id} game={data.game} playAt={live.playAt} data={data} />
+  if (SCENES[q.stop]) {
+    const { Scene } = SCENES[q.stop]
+    const round = data.deck.filter(x => x.stop === q.stop)
+    return (
+      <Scene q={q} reveal={reveal} clock={!reveal && <Timer left={left} total={q.seconds} />}
+        crew={{ teams, answers: ans, points: pts, reveal, game: data.game }}
+        picture={q.globe && <SnowGlobe q={q} reveal={reveal} clue={clue} />}
+        before={round.filter(x => live.revealed[x.id] && x.id !== q.id).slice(-2).reverse()}
+        told={q.stop === 'tales' ? startedBy(storyTimes(q).starts, now - live.at) : 0}
+        lights={q.stop === 'lightup' ? townLights(data) : []} finished={reveal && round.at(-1) === q}
+        song={studio} team={teams.find(t => t.id === q.team)}
+        after={<>{host}{reader}{flash}</>} />
+    )
+  }
   return (
     <div className={`tv-q${['tales', 'portraits', 'globe', 'carols'].includes(q.stop) ? ' with-crier' : ''}`}>
       <div className="tv-card qcard">
@@ -300,7 +325,7 @@ function Question({ q, data, now, reveal }) {
             {reveal && <div className="portrait-name">{q.options.find(o => o.id === q.answer)?.label}</div>}
           </div>
         )}
-        {q.kind === 'sing' && <Studio key={q.id} q={q} team={teams.find(t => t.id === q.team)} votes={votes} reveal={reveal} singing={live.singAt != null && live.q === q.id} game={data.game} playAt={live.playAt} data={data} />}
+        {studio}
         {q.globe && <SnowGlobe q={q} reveal={reveal} clue={clue} />}
         {q.kind === 'clues' && !q.globe && <ol className="clues">{q.clues.slice(0, clue + 1).map((c, i) => <li key={i}>{c}</li>)}</ol>}
         {q.kind === 'number' && reveal && <p className="answer-big">{q.answer}</p>}
@@ -330,12 +355,9 @@ function Question({ q, data, now, reveal }) {
         })}
       </div>
       {q.stop === 'lightup' && <TownTree data={data} />}
-      {q.stop === 'tales' && <CrierBox q={q} reveal={reveal} now={now} at={live.at} />}
-      {q.stop === 'carols' && <FiggyBox q={q} team={teams.find(t => t.id === q.team)} votes={votes} reveal={reveal} now={now} singAt={live.q === q.id ? live.singAt : null} at={live.at} />}
-      {q.stop === 'globe' && <FlurryBox q={q} reveal={reveal} now={now} at={live.at} clue={clue} />}
-      {q.stop === 'portraits' && <FlashBox q={q} reveal={reveal} now={now} at={live.at} />}
+      {host}
       {reader}
-      {q.stop === 'portraits' && reveal && !q.remembering && <div className="soft-flash" key={q.id} />}
+      {flash}
     </div>
   )
 }
@@ -653,13 +675,19 @@ function Ornaments({ q, reveal }) {
 }
 
 // Light Up the Town Tree: each right answer lights a strand in that team's colour.
-function TownTree({ data }) {
+// A light for every right answer so far, in the team's colour.
+function townLights(data) {
   const qs = data.deck.filter(q => q.stop === 'lightup' && data.live.revealed[q.id])
   const strands = []
   for (const q of qs) {
     const p = scoreQuestion(q, data.live.answers[q.id], data.teams)
     for (const t of data.teams) if (p[t.id] > 0) strands.push(t.colour)
   }
+  return strands
+}
+
+function TownTree({ data }) {
+  const strands = townLights(data)
   const rows = 6
   return (
     <svg className="towntree" viewBox="0 0 200 240" aria-hidden="true">
