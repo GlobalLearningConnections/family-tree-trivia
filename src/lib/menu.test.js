@@ -36,6 +36,18 @@ describe('the wax seal menu', () => {
     expect(got.find(i => i.label === 'Holly (AAAA2)').to).toBe('/host/AAAA2/teams')
     expect(got.find(i => i.label === 'Book club').to).toBe('/host/BBBB2/teams')
   })
+  it('always leads back to the village map', () => {
+    expect(to('/gm/YZAB2', { host: 'YZAB2' })).toContain('/village/YZAB2')
+    const families = [{ code: 'YZAB2', family: 'Holly', player: 'p1', page: '/me/my:YZAB2' }]
+    expect(to('/me/my:YZAB2', { families })).toContain('/village/YZAB2')
+    expect(to('/village/YZAB2', { host: 'YZAB2', families }).filter(t => t === '/village/YZAB2')).toHaveLength(1)
+    expect(to('/me/tok123').filter(t => t.startsWith('/village/'))).toEqual([])
+    expect(whereAmI('/village/yzab2').code).toBe('YZAB2')
+  })
+  it('opens another group on its map, unless you are setting up', () => {
+    const villages = [{ code: 'YZAB2', family: 'Holly' }, { code: 'BBBB2', family: 'Book club' }]
+    expect(links('/village/YZAB2', { host: 'YZAB2', villages }).find(i => i.label === 'Book club').to).toBe('/village/BBBB2')
+  })
   it('stamps the first letter of the name', () => {
     expect(['Brimmer', 'the Brimmers', ' élan', '"Zed"', '7 Swans', '', undefined, 'The'].map(sealLetter)).toEqual(['B', 'B', 'É', 'Z', '7', '', '', 'T'])
   })

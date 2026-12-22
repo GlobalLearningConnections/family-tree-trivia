@@ -38,6 +38,8 @@ export const saveSub = (code, ...a) => by(code).saveSub(code, ...a)
 export const removeSub = (code, ...a) => by(code).removeSub(code, ...a)
 export const setTeams = (code, ...a) => by(code).setTeams(code, ...a)
 export const startNight = (code, ...a) => by(code).startNight(code, ...a)
+// Is game night going right now? Asks the database, not this screen's copy.
+export const isRunning = code => by(code).isRunning(code)
 
 export const meProfile = (...a) => B.meProfile(...a)
 export const meSub = (...a) => B.meSub(...a)

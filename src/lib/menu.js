@@ -6,7 +6,7 @@ export const SETUP = [['people', 'People'], ['connections', 'Connections'], ['tr
 const safe = s => { try { return decodeURIComponent(s) } catch { return s } }
 export function whereAmI(pathname) {
   const [, page = '', one = '', two = ''] = pathname.split('/')
-  const coded = ['host', 'tv', 'play', 'gm', 'preview', 'board'].includes(page)
+  const coded = ['host', 'tv', 'play', 'gm', 'preview', 'board', 'village'].includes(page)
   return {
     page: page || 'home', path: pathname,
     code: coded ? one.toUpperCase() : '',
@@ -29,6 +29,7 @@ export function menuFor({ at, code, host, villages, families, canLogIn, loggedIn
   const out = []
   const add = (title, items, look = '') => { if (items.length) out.push({ title, look, items: items.map(i => ({ ...i, here: safe(i.to) === safe(at.path) || !!i.here })) }) }
   if (host) {
+    add('The village', [{ label: 'Village map', to: `/village/${host}` }], 'gold one')
     add('Game night', [
       { label: 'Game master remote', to: `/gm/${host}` },
       // Never a second TV beside the one that's playing: both would talk.
@@ -40,7 +41,7 @@ export function menuFor({ at, code, host, villages, families, canLogIn, loggedIn
   // What a player can open: their own profile and the answer screen.
   const you = families.filter(f => f.player).flatMap(f => {
     const which = families.length > 1 ? ` (${f.family})` : ''
-    return [{ label: `My profile and fun facts${which}`, to: f.page }, { label: `Play on game night${which}`, to: `/play/${f.code}` }]
+    return [...(f.code === host ? [] : [{ label: `Village map${which}`, to: `/village/${f.code}` }]), { label: `My profile and fun facts${which}`, to: f.page }, { label: `Play on game night${which}`, to: `/play/${f.code}` }]
   })
   if (!host) {
     const me = at.token || been.me
@@ -52,10 +53,11 @@ export function menuFor({ at, code, host, villages, families, canLogIn, loggedIn
 
   const more = villages.filter(v => v.code !== host).sort((a, b) => a.family.localeCompare(b.family) || a.code.localeCompare(b.code))
   const twins = f => villages.filter(v => v.family === f).length > 1
-  const tab = at.page === 'host' ? at.tab : 'people'
+  // Switching group keeps you on the same setup page. From anywhere else it opens the map.
+  const page = c => (at.page === 'host' ? `/host/${c}/${at.tab}` : `/village/${c}`)
   const visiting = !host && ['play', 'board', 'me', 'tv'].includes(at.page)
   add(host || more.length ? 'Families and groups' : 'Your family', [
-    ...more.map(v => ({ label: `${v.family}${twins(v.family) ? ` (${v.code})` : ''}`, to: `/host/${v.code}/${tab}` })),
+    ...more.map(v => ({ label: `${v.family}${twins(v.family) ? ` (${v.code})` : ''}`, to: page(v.code) })),
     ...(canLogIn && (!host || families.length) ? [{ label: families.length ? 'My family' : 'Find my family', to: '/family' }] : []),
     ...(visiting ? [] : [{ label: '+ Make a new group', to: '/new' }]),
     ...(canLogIn && !loggedIn ? [{ label: 'Log in', to: '/login' }] : []),

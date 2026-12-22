@@ -49,7 +49,10 @@ export default function StopPage({ data }) {
   return (
     <div className="stop-page">
       <div className="row" style={{ justifyContent: 'space-between' }}>
-        <Link className="btn ghost small light" to=".." relative="path">← All stops</Link>
+        <span className="row" style={{ gap: 6 }}>
+          <Link className="btn ghost small light" to={`/village/${game.code}`}>← Village map</Link>
+          <Link className="btn ghost small light" to=".." relative="path">All stops</Link>
+        </span>
         <span className="row" style={{ gap: 6 }}>
           {prev && <Link className="btn ghost small light" to={`../${prev.id}`} relative="path">← {prev.name}</Link>}
           {next && <Link className="btn ghost small light" to={`../${next.id}`} relative="path">{next.name} →</Link>}

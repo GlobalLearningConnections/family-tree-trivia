@@ -218,6 +218,13 @@ export async function startNight(code, deck) {
   ping(code)
   await refresh(code)
 }
+export async function isRunning(code) {
+  const r = await fetchGame(code)
+  if (!r?.host) throw new Error('Not a game master for ' + code)
+  state(code).server = r
+  notify()
+  return !!r.live
+}
 
 // Game night: show the change here at once, send it, then reload what the database kept.
 async function liveChange(code, fn, send) {
