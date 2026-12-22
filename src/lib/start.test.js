@@ -11,10 +11,14 @@ const full = [{ captain: 'a', members: ['a'] }, { captain: null, members: ['b'] 
 describe('starting game night', () => {
   beforeEach(() => { vi.resetAllMocks() })
   it('needs teams, people on every team, and questions', () => {
-    expect(readiness(game(full))).toEqual({ questions: 1, noCaptain: 1, empty: 0, ready: true })
+    expect(readiness(game(full))).toEqual({ questions: 1, noCaptain: 1, empty: 0, loose: [], ready: true })
     expect(readiness(game(undefined)).ready).toBe(false)
     expect(readiness(game([...full, { captain: null, members: [] }])).ready).toBe(false)
     expect(readiness(game(full, [])).ready).toBe(false)
+  })
+  it('names anyone coming who isn’t on a team, but not game masters or people who can’t come', () => {
+    const players = [{ id: 'a' }, { id: 'b' }, { id: 'c', name: 'Cam' }, { id: 'd', role: 'gm' }, { id: 'e', away: true }, { id: 'f', memorial: true }]
+    expect(readiness({ ...game(full), players }).loose.map(p => p.name)).toEqual(['Cam'])
   })
   it('starts when nothing is running', async () => {
     store.isRunning.mockResolvedValue(false)

@@ -42,6 +42,11 @@ export const HOW_TOS = {
         draw: f => <div className="hd-row even"><Box label="Name">Max</Box><Box label="Age" cls="slim">6</Box><Box label="No phone?" spot="tick" cls="slim">{f.on ? '☑' : '☐'} 📵</Box></div>,
       },
       {
+        say: 'Add everyone who’s invited. If someone can’t come, change “Coming” to “Can’t come” and they’re not counted or put on a team. They can say so on their own page too.',
+        frames: [{}, { at: 'go' }, { at: 'go', tap: true, on: true }, { on: true }],
+        draw: f => <div className="hd-row even"><Box label="Name">Uncle Bob</Box><Box label="Game night" spot="go" hot={f.on}>{f.on ? 'Can’t come' : 'Coming'}</Box></div>,
+      },
+      {
         say: 'For a loved one who has passed, press “In memory of”. They stay in the family tree and get questions in their honour, but aren’t on a team.',
         frames: [{}, { at: 'mem' }, { at: 'mem', tap: true, on: true }, { on: true }],
         draw: f => <div className={`hd-row hd-line${f.on ? ' mem' : ''}`}><strong>{f.on && '✦ '}Grandpa Bill</strong><Btn spot="mem" kind={f.on ? 'mem' : 'ghost'}>✦ In memory of</Btn></div>,

@@ -6,6 +6,7 @@ import { current } from '../lib/night.js'
 import { timeLeft, clueIndex } from '../lib/steps.js'
 import { totals, trainOrder, trainRole, scoreQuestion } from '../lib/score.js'
 import { teamOf } from '../lib/teams.js'
+import { isAway, playing } from '../lib/family.js'
 import { STOPS } from '../lib/challenges.js'
 import { useNow } from '../lib/useNow.js'
 import Garland from '../components/Garland.jsx'
@@ -22,7 +23,7 @@ export default function Play() {
   if (!data) return <Shell><div className="paper">No game with code {code}.</div></Shell>
   const me = data.players.find(p => p.id === meId)
   if (!me) {
-    const list = data.players.filter(p => !p.memorial && !p.noPhone && p.name.toLowerCase().includes(find.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name))
+    const list = playing(data.players).filter(p => !p.noPhone && p.name.toLowerCase().includes(find.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name))
     return (
       <Shell>
         <h1 style={{ fontSize: 34 }}>The {data.game.family} Christmas Village</h1>
@@ -30,6 +31,7 @@ export default function Play() {
           <h2>Who are you?</h2>
           <input aria-label="Find your name" placeholder="Type your name" value={find} onChange={e => setFind(e.target.value)} />
           <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
+            {data.players.some(isAway) && list.length === 0 && <p className="small">Can't find your name? Ask your game master to mark you as coming.</p>}
             {list.map(p => <button key={p.id} className="btn ghost" onClick={() => { try { localStorage.setItem(KEY(code), p.id) } catch { /* private mode */ } setMeId(p.id) }}>{p.name}</button>)}
           </div>
         </div>
@@ -62,7 +64,7 @@ function Live({ data, me, team, now }) {
   const { step, q } = current(data)
   const stop = STOPS.find(s => s.id === step.stop)
   const { sum } = totals(data.deck, data.live, data.teams)
-  if (!team) return <div className="paper" style={{ marginTop: 12 }}>You're watching! You aren't on a team, so enjoy the show.</div>
+  if (!team) return <div className="paper" style={{ marginTop: 12 }}>{isAway(me) ? 'You’re marked as not coming tonight. If you’re here, ask your game master to put you on a team.' : 'You’re watching! You aren’t on a team, so enjoy the show.'}</div>
   if (step.type === 'stop' && step.stop === 'snowball' && data.game.settings.bet) return <Bet data={data} team={team} sum={sum} />
   if ((step.type === 'q' || step.type === 'reveal') && q) return <Answer key={q.id} data={data} q={q} me={me} team={team} now={now} reveal={step.type === 'reveal'} />
   const order = trainOrder(sum, data.teams)

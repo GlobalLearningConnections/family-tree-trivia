@@ -5,7 +5,10 @@ export const KID_AGE = 13
 // Someone the family has lost. They stay in People and the tree, and the family can
 // share memories of them, but they never play: no team, no invite, no phone.
 export const inMemory = p => !!p?.memorial
-export const playing = players => players.filter(p => !p.memorial)
+// Someone invited who can't come to game night. They stay in People, the tree and the
+// questions, but aren't counted, on a team or welcomed. Everyone is coming until told otherwise.
+export const isAway = p => !!p?.away && !p.memorial
+export const playing = players => players.filter(p => !p.memorial && !p.away)
 
 export function ageOf(p, today = new Date()) {
   if (p.birthday) {

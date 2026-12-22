@@ -51,7 +51,7 @@ export const MAX_TYPED = 200
 export const MAX_LINE = 400
 // A welcome that names everyone, split up if the family is too big for one go.
 export function welcomes(players) {
-  const names = joePeople(players).map(joeName)
+  const names = joePeople(players).filter(p => !p.away).map(joeName)
   const list = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`)
   const line = (a, first, last) => `[warmly] ${first ? 'Welcome, one and all! Welcome to' : 'And welcome to'} ${list(a)}.${last ? ' Merry Christmas to you all!' : ''}`
   const groups = []

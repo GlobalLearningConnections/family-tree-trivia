@@ -17,7 +17,8 @@ import { useNavigate } from 'react-router-dom'
 import { STOPS, RELATIONS } from '../lib/challenges.js'
 import { stopPictures } from '../lib/stopArt.js'
 import { mascotsFor, mascotArt } from '../lib/mascots.js'
-import { ageOf, isKid, kidsManagedBy, describeLink, parentsOf, generations, households } from '../lib/family.js'
+import { ageOf, isKid, kidsManagedBy, describeLink, parentsOf, generations, households, isAway, playing } from '../lib/family.js'
+import AwayNote from '../components/AwayNote.jsx'
 import Garland from '../components/Garland.jsx'
 import Titled from '../components/HowTo.jsx'
 
@@ -88,26 +89,28 @@ function People({ data }) {
   return (
     <>
       <div className="paper">
-        <Titled how="people">Who's playing?</Titled>
-        <label htmlFor="paste">Add people</label>
+        <Titled how="people">Who's invited?</Titled>
+        <label htmlFor="paste">Add everyone who's invited</label>
         <textarea id="paste" value={paste} onChange={e => setPaste(e.target.value)} onBlur={() => setTimeout(addMany, 200)} placeholder={'Grandma Jean\nGrandpa Bill\nAunt Becky'} />
-        <div className="row" style={{ marginTop: 8 }}><button className="btn" onClick={addMany} disabled={!paste.trim()}>Add to the village</button><span className="muted small">{players.length} people so far</span></div>
+        <div className="row" style={{ marginTop: 8 }}><button className="btn" onClick={addMany} disabled={!paste.trim()}>Add to the village</button><HeadCount players={players} /></div>
+        <AwayNote data={data} />
       </div>
       {players.length > 0 && (
-        <div className="paper">
-          <div className="person head"><span>Name</span><span>Age</span><span>Boy / girl</span><span title="Player, just for fun (a bonus player on a team) or game master">Role</span><span>Birthday</span><span>Phone</span><span>Email</span><span title="For a little kid or someone without a smartphone">No phone?</span><span /></div>
+        <div className="paper guest-list">
+          <div className="person head"><span>Name</span><span>Game night</span><span>Age</span><span>Boy / girl</span><span title="Player, just for fun (a bonus player on a team) or game master">Role</span><span>Birthday</span><span>Phone</span><span>Email</span><span title="For a little kid or someone without a smartphone">No phone?</span><span /></div>
           {players.map(p => (
-            <div className={`person${p.memorial ? ' memorial' : ''}`} key={p.id}>
+            <div className={`person${p.memorial ? ' memorial' : p.away ? ' away' : ''}`} key={p.id}>
               <input aria-label="Name" value={p.name} onChange={set(p, 'name')} />
               {p.memorial ? (
                 <>
-                  <span /><span /><span />
+                  <span /><span /><span /><span />
                   <input aria-label="Birthday" type="date" value={p.birthday} onChange={set(p, 'birthday')} />
                   <span className="mem-note small">✦ In loving memory. Not on a team. Family can share memories of {p.name || 'them'}.</span>
                   <span />
                 </>
               ) : (
                 <>
+                  <select aria-label={`Is ${p.name} coming to game night?`} className="coming" value={p.away ? 'no' : 'yes'} onChange={e => savePlayer(game.code, { id: p.id, away: e.target.value === 'no' })}><option value="yes">Coming</option><option value="no">Can't come</option></select>
                   <input aria-label="Age" inputMode="numeric" className={ageOf(p) == null ? 'age-missing' : ''} title={ageOf(p) == null ? 'No age yet, so they count as a Player' : undefined} value={p.birthday ? ageOf(p) ?? '' : p.age} disabled={!!p.birthday} onChange={set(p, 'age')} placeholder="?" />
                   <select aria-label="Boy or girl" value={p.gender ?? ''} onChange={set(p, 'gender')}><option value="">—</option><option value="boy">Boy</option><option value="girl">Girl</option><option value="nonbinary">Non-binary</option></select>
                   <select aria-label="Role" className={`role-${roleOf(p)}`} value={roleOf(p)} onChange={e => setRole(p, e.target.value)}><option value="player">Player</option><option value="training">Player in training</option><option value="fun">Just for fun</option><option value="gm">Game master</option></select>
@@ -127,6 +130,11 @@ function People({ data }) {
       )}
     </>
   )
+}
+
+function HeadCount({ players }) {
+  const away = players.filter(isAway).length, coming = playing(players).length
+  return <span className="small head-count"><strong>{coming + away}</strong> invited · <strong>{coming}</strong> coming{away > 0 && <> · <strong>{away}</strong> can't come</>}</span>
 }
 
 // A big button at the bottom of each setup tab that goes to the next one.
@@ -246,6 +254,7 @@ function PersonCard({ p, links, subs, nameOf, close }) {
         <button type="button" className="btn ghost small" onClick={close}>Close</button>
       </div>
       <dl>
+        {isAway(p) && <><dt>Game night</dt><dd>Can't come</dd></>}
         {!p.memorial && age != null && <><dt>Age</dt><dd>{age}</dd></>}
         {p.birthday && <><dt>Birthday</dt><dd>{showBirthday(p.birthday)}</dd></>}
         {fam.map(([k, v], i) => <Fragment key={'f' + i}><dt>{k}</dt><dd>{v}</dd></Fragment>)}
@@ -376,7 +385,7 @@ function Invites({ data }) {
         return (
           <div key={p.id} className={`row invite-row ${sent > 0 ? 'in' : 'waiting'}`} title={sent > 0 ? 'Has sent fun facts' : 'Hasn’t sent any fun facts yet'}>
             <div>
-              <strong>{p.name}</strong>{p.noPhone && <span title="No phone" aria-label="no phone"> 📵</span>} {kids.length > 0 && <span className="muted small">+ {kids.map(k => k.name).join(', ')}</span>}
+              <strong>{p.name}</strong>{p.away && <span className="away-tag">Can't come</span>}{p.noPhone && <span title="No phone" aria-label="no phone"> 📵</span>} {kids.length > 0 && <span className="muted small">+ {kids.map(k => k.name).join(', ')}</span>}
               <div className="small muted">{done ? 'Profile started' : 'No profile yet'} · {sent} {sent === 1 ? 'fact' : 'facts'} sent</div>
             </div>
             <div className="row">
@@ -603,8 +612,8 @@ const TEAM_STEPS = ['Game masters', 'How many teams', 'Mascots to pick from', 'C
 function Teams({ data }) {
   const { game, players, teams: saved } = data
   const [step, setStep] = useDraft('teamsStep:' + game.code, 0)
-  const regulars = players.filter(p => !p.memorial && !isGM(p) && !bonusKind(p))
-  const bonus = players.filter(p => !p.memorial && !isGM(p) && bonusKind(p))
+  const regulars = playing(players).filter(p => !isGM(p) && !bonusKind(p))
+  const bonus = playing(players).filter(p => !isGM(p) && bonusKind(p))
   const count = saved?.length || game.settings?.teamCount || Math.max(2, Math.min(12, Math.round(regulars.length / 4)))
   const teams = saved?.length ? saved : resizeTeams([], count)
   const save = t => setTeams(game.code, t)
@@ -616,6 +625,7 @@ function Teams({ data }) {
         <ol className="team-steps">
           {TEAM_STEPS.map((l, i) => <li key={l}><button className={step === i ? 'on' : i < step ? 'done' : ''} onClick={() => go(i)}><span>{i + 1}</span>{l}</button></li>)}
         </ol>
+        <AwayNote data={data} />
       </div>
       {step === 0 && <GameMasters data={data} teams={teams} save={save} />}
       {step === 1 && <TeamCount data={data} teams={teams} count={count} regulars={regulars} bonus={bonus} save={save} />}
@@ -635,8 +645,8 @@ function Teams({ data }) {
 
 function GameMasters({ data, teams, save }) {
   const { game, players } = data
-  const gms = players.filter(isGM)
-  const can = players.filter(p => !p.memorial).sort((a, b) => (ageOf(b) ?? 30) - (ageOf(a) ?? 30))
+  const gms = playing(players).filter(isGM)
+  const can = playing(players).sort((a, b) => (ageOf(b) ?? 30) - (ageOf(a) ?? 30))
   const toggle = p => {
     const on = !isGM(p)
     savePlayer(game.code, { id: p.id, role: on ? 'gm' : 'player' })
@@ -665,7 +675,7 @@ function TeamCount({ data, teams, count, regulars, bonus, save }) {
         <strong>{count}</strong>
         <button className="btn ghost" aria-label="One more team" disabled={count >= 12} onClick={() => set(count + 1)}>+</button>
       </div>
-      <p className="muted" style={{ textAlign: 'center' }}>{regulars.length} players, so <strong>{Math.floor(per)}{per % 1 ? `–${Math.ceil(per)}` : ''}</strong> players on each team{bonus.length > 0 && <>, plus about {Math.floor(bonus.length / count)}{bonus.length % count ? `–${Math.ceil(bonus.length / count)}` : ''} ✨ just-for-fun {bonus.length === 1 ? 'extra' : 'extras'}</>}.{data.players.some(isGM) && <> Game masters ({data.players.filter(isGM).map(p => p.name).join(', ')}) aren't counted.</>}</p>
+      <p className="muted" style={{ textAlign: 'center' }}>{regulars.length} players, so <strong>{Math.floor(per)}{per % 1 ? `–${Math.ceil(per)}` : ''}</strong> players on each team{bonus.length > 0 && <>, plus about {Math.floor(bonus.length / count)}{bonus.length % count ? `–${Math.ceil(bonus.length / count)}` : ''} ✨ just-for-fun {bonus.length === 1 ? 'extra' : 'extras'}</>}.{playing(data.players).some(isGM) && <> Game masters ({playing(data.players).filter(isGM).map(p => p.name).join(', ')}) aren't counted.</>}</p>
       {bonus.length > 0 && (
         <p className="small muted" style={{ textAlign: 'center' }}>✨ Just for fun: {bonus.map(p => p.name).join(', ')}.</p>
       )}
@@ -697,7 +707,7 @@ function MascotChoices({ data, count }) {
 function Captains({ data, teams, save }) {
   const { players, links } = data
   const [seed, setSeed] = useState(1)
-  const can = players.filter(p => !p.memorial && !isGM(p) && !p.noPhone && (ageOf(p) ?? 30) >= 10)
+  const can = playing(players).filter(p => !isGM(p) && !p.noPhone && (ageOf(p) ?? 30) >= 10)
   const pick = (i, id) => save(teams.map((t, k) => {
     const members = t.members.filter(m => m !== id)
     if (k === i) return { ...t, captain: id || null, members: id ? [id, ...members.filter(m => m !== t.captain)] : members.filter(m => m !== t.captain) }
@@ -741,7 +751,7 @@ function TeamPeople({ data, teams, save }) {
   const [sortBy, setSortBy] = useDraft('peopleSort:' + data.game.code, 'old')
   const [picked, setPicked] = useState(null)
   const [over, setOver] = useState(null)
-  const live = players.filter(p => !p.memorial && !isGM(p))
+  const live = playing(players).filter(p => !isGM(p))
   const byId = new Map(live.map(p => [p.id, p]))
   const gens = generations(live, links)
   const homes = households(live, links)
@@ -863,7 +873,7 @@ function StartNight({ data }) {
   const { game, live } = data
   const nav = useNavigate()
   const [confirmStart, setConfirmStart] = useState(false)
-  const { questions: deckSize, noCaptain: missing, empty, ready } = readiness(data)
+  const { questions: deckSize, noCaptain: missing, empty, loose, ready } = readiness(data)
   async function start() {
     if (live && !confirmStart) { setConfirmStart(true); return }
     await startOver(data)
@@ -875,6 +885,7 @@ function StartNight({ data }) {
       <p>{deckSize} questions are ready from what the family sent in and their profiles.</p>
       {missing > 0 && <p className="warn-line">{missing} {missing === 1 ? 'team has' : 'teams have'} no captain yet.</p>}
       {empty > 0 && <p className="warn-line">{empty} {empty === 1 ? 'team has' : 'teams have'} nobody on it yet.</p>}
+      {loose.length > 0 && <p className="warn-line">Coming, but not on a team yet: {loose.map(p => p.name).join(', ')}.</p>}
       <div className="row">
         <button className="btn gold" onClick={start} disabled={!ready}>{live ? (confirmStart ? 'Yes, restart from the beginning' : 'Restart game night') : 'Start game night'}</button>
         {live && <a className="btn" href={`#/gm/${game.code}`}>Back to the game master panel</a>}
