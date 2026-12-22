@@ -110,11 +110,11 @@ describe('taking turns', () => {
 })
 
 describe('recordings', () => {
-  it('has a file for every line marked as recorded, and marks every file', () => {
+  it('has a recording for every ready-made line, and no leftovers', () => {
     const files = readdirSync('public/voice/cast').map(f => f.replace(/\.mp3$/, ''))
     expect(files.sort()).toEqual([...RECORDED].sort())
     const ids = Object.entries(LINES).flatMap(([who, ls]) => ls.map(l => clipId(who, l)))
-    for (const id of RECORDED) expect(ids).toContain(id)
+    expect(ids.sort()).toEqual([...RECORDED].sort())
   })
   it('gives every ready-made line its own file, and finds it from the words on screen', () => {
     const ids = Object.entries(LINES).flatMap(([who, ls]) => ls.map(l => clipId(who, l)))
