@@ -351,3 +351,7 @@ button.next-step { width: 100%; text-align: left; border: 0; cursor: pointer; fo
 .role-fun { background: #fff6d8 } .role-gm { background: #efe6ff }
 .gm-chips { margin-top: 10px }
 .pchip.gm-on { border-color: #7b4bd6; background: #f2ebff }
+
+.role-training { background: #e9f8ee }
+input.age-missing { border-color: #e88 ; background: #fff2f2 }
+.pchip-noage { font-size: 11px; color: #c33; background: #ffe9e9; border-radius: 999px; padding: 0 6px }
