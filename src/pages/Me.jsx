@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, Link } from 'react-router-dom'
 import { useInvite, shrinkPhoto } from '../lib/useGame.js'
 import { meProfile, meSub, meRemoveSub, uploadPhoto } from '../lib/store.js'
 import { kidsManagedBy } from '../lib/family.js'
@@ -15,6 +15,8 @@ export default function Me() {
   const data = useInvite(token)
   const [who, setWho] = useState(null)
   if (data === undefined) return <div className="scene" />
+  const mine = token.startsWith('my:')
+  if (!data && mine) return <div className="scene"><div className="wrap"><div className="paper">We couldn't open your profile. <Link to="/family">Log in and pick your name</Link></div></div></div>
   if (!data) return <div className="scene"><div className="wrap"><div className="paper">This invite link isn't working. Ask whoever sent it for a fresh one.</div></div></div>
   const { game, me, players, links, subs } = data
   const kids = kidsManagedBy(me.id, players, links)
@@ -27,7 +29,7 @@ export default function Me() {
       <div className="lights" aria-hidden="true"><Garland count={44} strip /></div>
       <div className="wrap" style={{ maxWidth: 720 }}>
         <h1>The {game.family} Christmas Village</h1>
-        <SaveStatus token={token} />
+        <div className="row"><SaveStatus token={token} />{mine && <Link className="btn ghost small light" to="/family">My family</Link>}</div>
         <p style={{ textShadow: '0 2px 8px #000' }}>
           The village runs on family memories. Fill in your profile and send in a few fun facts. Everything is optional, and nobody sees your answers until game night{game.date ? `, ${showDay(game.date)}` : ''}.
           {game.settings.deadline && <> Please send them by {new Date(game.settings.deadline + 'T12:00').toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}.</>}

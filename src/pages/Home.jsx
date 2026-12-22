@@ -7,7 +7,7 @@ import { useDraft } from '../lib/useDraft.js'
 import Garland from '../components/Garland.jsx'
 import { LoginForm, GroupList, LogOut } from '../components/Groups.jsx'
 
-const Page = ({ title, children }) => (
+export const Page = ({ title, children }) => (
   <div className="scene">
     <div className="lights" aria-hidden="true"><Garland count={44} strip /></div>
     <div className="wrap"><div className="home-col"><h1>{title}</h1>{children}</div></div>
@@ -16,8 +16,9 @@ const Page = ({ title, children }) => (
 
 // The front page. Logged in, it goes straight to the group opened last.
 export default function Home() {
-  const { status, groups } = useAccount()
+  const { status, groups, families } = useAccount()
   if (status === 'loading') return <div className="scene" />
+  if (status === 'in' && !groups.length && families.length) return <Navigate to="/family" replace />
   if (status === 'in' && groups.length) return <Navigate to={`/host/${groups[0].code}/people`} replace />
   return (
     <Page title="Your family's Christmas village">
@@ -25,7 +26,7 @@ export default function Home() {
         The village runs on family memories, and this Christmas Eve they've gone foggy.
         Remember enough about each other to win the Golden Key and open the North Pole.
       </p>
-      {canLogIn && status === 'out' && <p><Link className="btn gold" to="/login">Log in to your family</Link></p>}
+      {canLogIn && <p className="row"><Link className="btn gold" to="/family">Find my family</Link>{status === 'out' && <Link className="btn ghost light" to="/login">Log in</Link>}</p>}
       <Build />
       {hostedGames().length > 0 && <div className="paper"><h3>Your families and groups</h3><GroupList /></div>}
       {status === 'in' && <div className="paper"><LogOut /></div>}

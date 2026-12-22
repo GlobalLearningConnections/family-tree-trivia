@@ -684,3 +684,7 @@ input.age-missing { border-color: #e88 ; background: #fff2f2 }
 .pv-who { display: flex; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; overflow: hidden; width: fit-content; margin-top: 4px }
 .pv-who button { font: 700 14px 'Baloo 2', sans-serif; border: 0; background: transparent; color: #FFF6E3; padding: 5px 14px; min-height: 36px; cursor: pointer }
 .pv-who button.on { background: #FFC94A; color: #2A1A33 }
+.name-pick { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; font: 700 18px 'Baloo 2', sans-serif; min-height: 48px; padding: 6px 16px; margin-top: 8px; border: 2px solid var(--line); border-radius: 12px; background: #fffdf6; color: var(--ink); cursor: pointer }
+.name-pick:hover:not(:disabled), .name-pick.on { background: #fff3c8; border-color: var(--gold) }
+.name-pick:disabled { opacity: .55; cursor: default }
+.paper.only-logout > * { border-top: 0; margin-top: 0; padding-top: 0 }
