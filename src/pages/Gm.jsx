@@ -8,6 +8,7 @@ import { timeLeft } from '../lib/steps.js'
 import { totals, trainOrder, scoreQuestion } from '../lib/score.js'
 import { STOPS } from '../lib/challenges.js'
 import { useNow } from '../lib/useNow.js'
+import SoundBoard from '../components/SoundBoard.jsx'
 
 const STEP_LABEL = { lobby: 'Lobby: everyone joins', rollcall: 'Roll call: Pip the elf reads out the captains', boarding: 'Captains board: team photos and names', intro: 'Christmas Eve Express: how to play', stop: 'Arrive at a new stop', q: 'Question open', reveal: 'Answer revealed', train: 'All aboard: the train leaderboard', mailbox: 'The Enchanted Mailbox reads the scrolls', key: 'The Golden Key', northpole: 'Welcome to the North Pole', awards: 'Opening the presents' }
 
@@ -18,7 +19,7 @@ export default function Gm() {
   const [fix, setFix] = useState({ team: '', points: 1, reason: '' })
   if (data === undefined) return <div className="scene" />
   if (!data || !isHost(code)) return <div className="scene"><div className="wrap"><div className="paper">Only the game masters can open this. <Link to="/">Home</Link></div></div></div>
-  if (!data.live) return <div className="scene"><div className="wrap"><div className="paper">The game hasn't started. Start it from <Link to={`/host/${code}/teams`}>Teams</Link>.</div></div></div>
+  if (!data.live) return <div className="scene"><div className="wrap"><div className="paper">The game hasn't started. Start it from <Link to={`/host/${code}/teams`}>Teams</Link>. Grandfather Joe can already talk on the TV.</div>{canDrive(code, data.game.settings) && <SoundBoard data={data} open />}</div></div>
   const { steps, step, q } = current(data)
   const teams = data.teams
   const { sum } = totals(data.deck, data.live, teams)
@@ -100,6 +101,7 @@ export default function Gm() {
           )}
           {pts && <p className="small">Points: {teams.map(t => `${t.name} ${pts[t.id] > 0 ? '+' : ''}${pts[t.id]}`).join(' · ')}</p>}
         </div>
+        {drive && <SoundBoard data={data} open={step.type === 'lobby'} />}
         <div className="paper">
           <h3>Scores</h3>
           {trainOrder(sum, teams).map((t, k) => <div key={t.id} className="row" style={{ justifyContent: 'space-between' }}><span><span style={{ display: 'inline-block', width: 14, height: 14, borderRadius: 99, background: t.colour, marginRight: 8 }} />{t.name}{k === 0 ? ' (Conductor)' : k === teams.length - 1 ? ' (Caboose)' : ''}</span><strong>{sum[t.id]}</strong></div>)}

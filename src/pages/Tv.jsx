@@ -24,6 +24,7 @@ import { decode, Mix, unlockAudio, audioOn } from '../lib/mixer.js'
 import { showStarted, startShow } from '../lib/tvSession.js'
 import { crierOpen, crierFib, STORY_GAP } from '../lib/crier.js'
 import { narrate, lineFor, narratorOn, hostSay, stopNarrator } from '../lib/narrator.js'
+import JoeCue from '../components/JoeCue.jsx'
 import '../tv.css'
 
 const BASE = import.meta.env.BASE_URL
@@ -46,7 +47,7 @@ export default function Tv() {
     </button>
   )
   if (!data) return <div className="tv"><Garland /></div>
-  if (!data.live) return <div className="tv" style={{ backgroundImage: `url(${art('village')})` }}><Garland /><div className="tv-center"><div className="tv-card"><h1>The {data.game.family} Christmas Village</h1><p>Game night hasn't started yet.</p></div></div></div>
+  if (!data.live) return <div className="tv" style={{ backgroundImage: `url(${art('village')})` }}><JoeCue say={data.say} /><Garland /><div className="tv-center"><div className="tv-card"><h1>The {data.game.family} Christmas Village</h1><p>Game night hasn't started yet.</p></div></div></div>
   const { step, q } = current(data)
   const stop = STOPS.find(s => s.id === step.stop)
   const teams = data.teams
@@ -57,6 +58,7 @@ export default function Tv() {
     <div className={`tv mode-${step.type} at-${step.stop ?? 'village'}`} style={{ backgroundImage: `url(${art(bg)})` }}>
       <div className="snow" aria-hidden="true" />
       <Garland />
+      <JoeCue say={data.say} />
       <NarratorCue on={narratorOn(data.game)} line={lineFor(step, q)} id={`${data.game.code}:${data.live.step}:${data.live.at}`} />
       {step.type === 'lobby' && <Lobby data={data} />}
       {step.type === 'rollcall' && <RollCall data={data} now={now} />}
