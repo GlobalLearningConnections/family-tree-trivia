@@ -672,7 +672,7 @@ function Train({ data, sum, stop }) {
   const order = trainOrder(sum, data.teams)
   return (
     <div className="tv-center">
-      <div className="tv-card wide">
+      <div className="tv-card wide train-card">
         <p className="kicker">Leaving {stop?.place ?? 'the station'}</p>
         <h1>All aboard!</h1>
         <MagicTrain teams={order} sum={sum} game={data.game} />

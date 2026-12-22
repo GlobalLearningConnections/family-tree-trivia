@@ -6,11 +6,12 @@ import { teamArt } from '../lib/challenges.js'
 import { CAR_W, ENG_W, GAP, trainWidth } from '../lib/trainSize.js'
 
 const ART = `${import.meta.env.BASE_URL}art/train/`
-const BASE = 150 // where the wheels meet the rails
-// The painted pieces, at CAR_W wide. win = the window cut out of each painting.
+const BASE = 200 // where the wheels meet the rails
+// The painted pieces, at CAR_W wide. win = the window cut out of each painting. The windows
+// are 4:3, the shape of a landscape phone photo, so crew photos fit without cropping.
 const PIECES = {
-  car: { h: CAR_W * 380 / 720, win: [190.5, 108.6, 338.6, 119.5].map(v => v * CAR_W / 720) },
-  caboose: { h: CAR_W * 425 / 720, win: [225.0, 174.8, 270.0, 92.8].map(v => v * CAR_W / 720) },
+  car: { src: 'car-tall.png', h: CAR_W * 515 / 720, win: [190.5, 108.6, 338.6, 254.5].map(v => v * CAR_W / 720) },
+  caboose: { src: 'caboose-tall.png', h: CAR_W * 535 / 720, win: [225.0, 174.8, 270.0, 202.8].map(v => v * CAR_W / 720) },
 }
 const ENG_H = ENG_W * 436 / 720
 
@@ -49,7 +50,7 @@ function Car({ team, x, idx, role, last, pts, game }) {
         <image href={pic} x={wx - 2} y={top + wy - 2} width={ww + 4} height={wh + 4} preserveAspectRatio={team.photo ? "xMidYMid slice" : "xMidYMax meet"} />
         <rect x={wx - 2} y={top + wy - 2} width={ww + 4} height={wh + 4} fill="url(#mt-pane)" />
       </g>
-      <image href={`${ART}${last ? 'caboose' : 'car'}.png`} x="0" y={top} width={CAR_W} height={p.h} />
+      <image href={`${ART}${p.src}`} x="0" y={top} width={CAR_W} height={p.h} />
       {/* name board above the roof, in the team's colour */}
       <g transform={`translate(${CAR_W / 2} ${top - 16})`}>
         <rect x={-CAR_W / 2 + 14} y="-13" width={CAR_W - 28} height="26" rx="8" fill={team.colour || '#B0123F'} stroke="#F2C14E" strokeWidth="2.5" />
@@ -79,7 +80,7 @@ export default function MagicTrain({ teams, sum, rolling = true, rails = true, g
   const W = trainWidth(n)
   return (
     <div className={`magic-train${rolling ? ' rolling' : ''}`}>
-      <svg viewBox={`-8 -40 ${W + 16} ${BASE + 52}`} role="img" aria-label={`The Christmas train with ${n} cars: ${teams.map(t => t.name).join(', ')}`}>
+      <svg viewBox={`-8 -10 ${W + 16} ${BASE + 22}`} role="img" aria-label={`The Christmas train with ${n} cars: ${teams.map(t => t.name).join(', ')}`}>
         <defs>
           <linearGradient id="mt-pane" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".22" /><stop offset=".35" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#FFD36B" stopOpacity=".1" /></linearGradient>
           <radialGradient id="mt-warm" cx=".5" cy=".55" r=".7"><stop offset="0" stopColor="#FFF1B8" /><stop offset=".6" stopColor="#FFC94A" /><stop offset="1" stopColor="#E0902A" /></radialGradient>

@@ -11,6 +11,7 @@
 .tv-card h1 { color: var(--red); font-size: clamp(34px, 4.4vw, 76px); margin: 0 0 .3em }
 .tv-card h2 { color: var(--red); font-size: clamp(26px, 2.8vw, 48px) }
 .tv-card.wide { width: 100% }
+.tv-card.train-card { max-width: none; width: 96vw; box-sizing: border-box; padding: 1.6vw 1.4vw; justify-self: center; margin: 0 -2vw }
 .big { font-size: 1.35em }
 .kicker { text-transform: none; color: var(--soft); font-weight: 700; margin: 0 }
 .mono { font-family: ui-monospace, monospace; font-size: .9em; color: var(--soft) }

@@ -2,7 +2,7 @@
 // on the TV. The lines are recorded ahead of time (public/voice/narrator), so they
 // sound the same on every laptop. One line plays at a time.
 const BASE = import.meta.env.BASE_URL
-const V = 1
+const V = 2
 let audio = null
 let last = ''
 
