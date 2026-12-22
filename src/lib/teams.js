@@ -70,7 +70,7 @@ export function pickCaptain(team, players) {
 export function withBoarding(teams, live) {
   const b = live?.boarded
   if (!b || !teams) return teams
-  return teams.map(t => (b[t.id] ? { ...t, name: b[t.id].name?.trim() || t.name, boardedAt: b[t.id].at, photo: b[t.id].photo ?? null } : t))
+  return teams.map(t => (b[t.id] ? { ...t, name: b[t.id].name?.trim() || t.name, boardedAt: b[t.id].at ?? undefined, photo: b[t.id].photo ?? null } : t))
 }
 
 export function teamOf(teams, playerId) {

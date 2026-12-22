@@ -55,13 +55,13 @@ export default function Gm() {
           )}
           {step.type === 'boarding' && (
             <div style={{ marginTop: 10 }}>
-              <p className="small muted">Teams join the train in the order their photos arrive. If a captain is stuck, board them yourself and they can still add a photo and name after.</p>
+              <p className="small muted">Captains pick a name, then send a photo. Teams join the train in the order their photos arrive. If a captain is stuck, board them yourself and they can still add a photo and name after.</p>
               {teams.map(t => {
                 const b = data.live.boarded?.[t.id]
                 return (
                   <div key={t.id} className="row" style={{ justifyContent: 'space-between', borderLeft: `6px solid ${t.colour}`, paddingLeft: 8, marginTop: 4 }}>
-                    <span>{data.players.find(p => p.id === t.captain)?.name ?? t.name} · {t.name}{b ? (b.photo ? ' · 📸 aboard' : ' · aboard') : ' · waiting'}</span>
-                    {!b && <button className="btn ghost small" onClick={() => board(code, t.id, {})}>Board them now</button>}
+                    <span>{data.players.find(p => p.id === t.captain)?.name ?? t.name} · {t.name}{b?.at != null ? (b.photo ? ' · 📸 aboard' : ' · aboard') : b?.name ? ' · named, taking photo' : ' · waiting'}</span>
+                    {b?.at == null && <button className="btn ghost small" onClick={() => board(code, t.id, { aboard: true })}>Board them now</button>}
                   </div>
                 )
               })}

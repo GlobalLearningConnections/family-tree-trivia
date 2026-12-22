@@ -97,7 +97,21 @@ export const RELATIONS = [
   { id: 'parent', label: 'parent of', mutual: false },
 ]
 
-export const TEAM_NAMES = ['Gingerbread', 'Mistletoe', 'Snowballs', 'Reindeer', 'Tinsel', 'Nutcrackers', 'Elves', 'Jingle Bells', 'Candy Canes', 'Sugarplums', 'Snowflakes', 'Hollyberries']
+// Ready-made team names, each with its own painted picture in public/art/teams/.
+export const TEAM_NAMES = ['The Snow Angels', 'The Jingle Bells', 'The Gingerbread Crew', 'The Reindeer', 'The Snowballs', 'The Mistletoe', 'The Nutcrackers', 'The Candy Canes', 'The Sugarplums', 'The Hot Cocoas', 'The North Stars', 'The Sleigh Riders']
+
+const TEAM_ART = [
+  [/snow ?angel|angel/, 'snow-angels'], [/bell/, 'jingle-bells'], [/gingerbread|cookie/, 'gingerbread'],
+  [/reindeer|rudolph|antler/, 'reindeer'], [/snowball|snowman|snowflake/, 'snowballs'], [/mistletoe|holly/, 'mistletoe'],
+  [/nutcracker|soldier/, 'nutcrackers'], [/candy ?cane/, 'candy-canes'], [/sugar ?plum|sweet|candy/, 'sugarplums'],
+  [/cocoa|chocolate|marshmallow/, 'hot-cocoa'], [/star/, 'north-stars'], [/sleigh|sled/, 'sleigh-riders'],
+]
+// The painted picture for a team name; a name someone typed themselves gets the wreath.
+export function teamArt(name) {
+  const n = (name ?? '').toLowerCase()
+  const hit = TEAM_ART.find(([re]) => re.test(n))
+  return `${import.meta.env.BASE_URL}art/teams/${hit ? hit[1] : 'christmas'}.jpg`
+}
 
 export const LIKELY_PROMPTS = [
   'burn the Christmas dinner',

@@ -51,11 +51,15 @@ export const ops = {
 export const freshLive = at => ({ step: 0, at, endsAt: null, q: null, answers: {}, votes: {}, revealed: {}, bets: {}, adjust: [], history: [] })
 
 export const liveOps = {
-  // A captain boards the train: the first call sets their place in line.
+  // A captain names their team and sends the crew photo. The photo puts them on the
+  // train: its time sets their place in line. A game master can board a stuck team.
   board: (teamId, patch, at) => l => {
     const b = (l.boarded ??= {})
-    const clean = Object.fromEntries(Object.entries(patch).filter(([, v]) => v != null))
-    b[teamId] = { at: b[teamId]?.at ?? at, ...b[teamId], ...clean }
+    const { aboard, ...rest } = patch
+    const clean = Object.fromEntries(Object.entries(rest).filter(([, v]) => v != null))
+    const cur = { ...b[teamId], ...clean }
+    if (cur.at == null && (aboard || clean.photo)) cur.at = at
+    b[teamId] = cur
   },
   answer: (qid, teamId, value, extra, at) => l => {
     const a = (l.answers[qid] ??= {})
