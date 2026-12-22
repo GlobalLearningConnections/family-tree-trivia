@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { sceneFor, gainFor, musicOn, musicVolume, CUES } from './soundtrack.js'
+import { sceneFor, gainFor, musicOn, musicVolume, CUES, OVERTURE } from './soundtrack.js'
 import { makeSteps } from './steps.js'
 import { STOPS } from './challenges.js'
 
@@ -15,12 +15,18 @@ describe('background music', () => {
   })
   it('is loudest, with the train heard, only while the train travels', () => {
     const train = sceneFor({ type: 'train', stop: 'trim' })
-    expect(train).toMatchObject({ level: 1, train: 1, cue: CUES.departure })
-    for (const type of ['lobby', 'stop', 'q', 'reveal', 'intro']) {
+    expect(train).toMatchObject({ level: 1, train: 1, piece: 'journey', cue: CUES.journey.departure })
+    for (const type of ['stop', 'q', 'reveal', 'intro']) {
       const s = sceneFor({ type }, { kind: 'choice' })
       expect(s.train).toBe(0)
       expect(s.level).toBeLessThan(0.6)
     }
+  })
+  it('opens the show, and ends it, on the big drums', () => {
+    expect(sceneFor({ type: 'lobby' })).toMatchObject({ piece: 'opening', cue: 0, bold: OVERTURE })
+    expect(OVERTURE).toBeGreaterThan(CUES.opening.slam) // Joe waits for the orchestra to land
+    for (const type of ['key', 'northpole', 'awards']) expect(sceneFor({ type }).piece).toBe('opening')
+    for (const type of ['rollcall', 'intro', 'train', 'mailbox']) expect(sceneFor({ type }).piece).toBe('journey')
   })
   it('dips under a voice and obeys the volume', () => {
     const train = sceneFor({ type: 'train' }), quiet = sceneFor({ type: 'q' }, { kind: 'choice' })
