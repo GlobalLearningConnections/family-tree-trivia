@@ -64,14 +64,12 @@ export function buildDeck({ game, players, subs }, seed = 1) {
     portraits: n => shuffle(players.filter(p => p.profile?.babyPhoto), r).slice(0, n).map(p => Q('portraits', { kind: 'choice', prompt: 'Who is this baby?', img: p.profile.babyPhoto, options: nameOptions(p.id, players, r), answer: p.id, about: [p.id] })),
     // No longer a stop of its own: clues people already sent are used in Thin Ice.
     recipe: n => take('recipe', n).map(s => Q('recipe', { kind: 'clues', prompt: 'Who do these clues describe?', clues: s.data.clues.slice(0, 4), options: nameOptions(s.about, players, r), answer: s.about, about: [s.about], points: 3, seconds: sec + 15 })),
-    globe: n => {
-      const mem = usable.filter(s => s.kind === 'memory')
-      return take('memory', n).map(s => {
-        const wrong = shuffle(mem.filter(m => m.id !== s.id).map(m => m.data.caption), r).slice(0, 3)
-        const opts = shuffle([{ id: 'right', label: s.data.caption }, ...wrong.map((c, i) => ({ id: 'w' + i, label: c }))], r)
-        return Q('globe', { kind: opts.length > 1 ? 'choice' : 'number', prompt: 'What is this moment?', img: s.data.photo, zoom: true, options: opts, answer: 'right', about: [s.about] })
-      }).filter(q => q.options.length > 1)
-    },
+    // Snow Globe Memories: one clear photo of one person, hidden by snow that clears
+    // in four stages. Sooner right answers score more (3, 2, then 1).
+    globe: n => shuffle(players.filter(p => p.profile?.globePhoto || p.profile?.photo), r).slice(0, n).map(p => Q('globe', {
+      kind: 'clues', prompt: 'Who’s in the snow globe? Tap the name!', img: p.profile.globePhoto || p.profile.photo, globe: true,
+      clues: ['Heavy snow', 'Light snow', 'Nearly clear', 'All clear'], options: nameOptions(p.id, players, r), answer: p.id, about: [p.id], points: 3, seconds: sec + 10,
+    })),
     carols: n => {
       const facts = []
       for (const p of players) {

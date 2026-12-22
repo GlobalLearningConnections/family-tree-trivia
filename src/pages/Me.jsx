@@ -73,6 +73,7 @@ function MemoryPage({ token, game, p, subs }) {
           <div className="grid2" style={{ marginTop: 8 }}>
             <PhotoPick code={game.code} id="ph" label={`A photo of ${p.name}`} value={pr.photo} onPick={v => save({ profile: { photo: v } })} />
             <PhotoPick code={game.code} id="pbaby" label="A baby photo (for Baby, It’s Cold Outside)" value={pr.babyPhoto} onPick={v => save({ profile: { babyPhoto: v } })} />
+            <PhotoPick code={game.code} id="pglobe" label={`One clear photo of just ${p.name}, funny or from long ago (for Snow Globe Memories)`} value={pr.globePhoto} onPick={v => save({ profile: { globePhoto: v } })} />
           </div>
         </div>
         <div className="paper memory-box">
@@ -117,7 +118,9 @@ function Profile({ token, game, p, forKid }) {
       <div className="grid2" style={{ marginTop: 8 }}>
         <PhotoPick code={game.code} id="ph" label="A photo of you now" value={pr.photo} onPick={v => save({ profile: { photo: v } })} />
         <PhotoPick code={game.code} id="pbaby" label="A baby photo (for Baby, It’s Cold Outside)" value={pr.babyPhoto} onPick={v => save({ profile: { babyPhoto: v } })} />
+        <PhotoPick code={game.code} id="pglobe" label="One clear photo of just you, funny or from long ago (for Snow Globe Memories)" value={pr.globePhoto} onPick={v => save({ profile: { globePhoto: v } })} />
       </div>
+      <p className="muted small">Snow Globe Memories: your photo hides inside a snowy globe and the family guesses who it is, so make sure you're the only one in it.</p>
       <h3 style={{ marginTop: 16 }}>Favourites</h3>
       <p className="muted small">For Whose Favourite? at Carolers' Corner. The family guesses who picked each one.</p>
       <div className="grid2">
@@ -135,7 +138,6 @@ const KINDS = [
   { id: 'letter', title: 'Unsigned Letter', where: 'The Post Office', help: 'A funny story or a quote only you would say. The family guesses who wrote it.', example: 'I once drove two hours to the wrong airport for Thanksgiving.' },
   { id: 'tale', title: 'Yule Never Believe It', where: 'The Market', help: 'Two true things and one made-up thing about yourself. Tap which one is the fib.' },
   { id: 'number', title: 'Peppermint Prediction', where: 'The Sweet Shop', help: 'A question with a number answer about you. Closest guess wins.', example: 'How many countries have I visited?' },
-  { id: 'memory', title: 'Snow Globe memory', where: 'The Toy Shop', help: 'A photo of a family moment, and what it is. It starts zoomed way in.' },
 ]
 
 // The same kinds of facts, worded for someone we're remembering.
@@ -144,7 +146,6 @@ function memoryKinds(name) {
     letter: [`Something ${name} always said`, `A saying, a joke or a quote only ${name} would say. The family guesses who said it.`, `Well, I'll be a monkey's uncle!`],
     tale: ['Yule Never Believe It', `Two true things and one made-up thing about ${name}. Tap which one is the fib.`],
     number: ['Peppermint Prediction', `A question about ${name} with a number answer. Closest guess wins.`, `How many grandkids did ${name} have?`],
-    memory: ['Snow Globe memory', `A photo of a moment with ${name}, and what it is. It starts zoomed way in.`],
   }
   return KINDS.map(k => ({ ...k, title: help[k.id][0], help: help[k.id][1], example: help[k.id][2] ?? k.example }))
 }

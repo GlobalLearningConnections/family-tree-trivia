@@ -4,6 +4,7 @@ export const HOSTS = {
   tales: { name: 'Barnaby Bellweather', short: 'Barnaby' },
   jar: { name: 'Miss Peppermint Puff', short: 'Miss Puff' },
   portraits: { name: 'Monsieur Flashbulb', short: 'Flashbulb' },
+  globe: { name: 'Professor Flurry', short: 'Flurry' },
 }
 
 // Miss Puff's lines for Peppermint Predictions. She teases the guesses and the jar,
@@ -35,4 +36,19 @@ export const flashDuring = (q, i) => pick(POSE, i)
 export function flashReveal(q, name) {
   if (q.remembering) return `Ah… ${name}. A treasured portrait, kept with love.`
   return `It is ${name}! Magnifique!`
+}
+
+// Professor Flurry's lines for Snow Globe Memories. He's forgetful and gets far too
+// close to everything; someone we're remembering gets a gentle line.
+const PEER = [
+  'Hmm… is that a nose? Or a snowflake? Let me get closer…',
+  'Oh! The snow is settling! I can almost see who it is!',
+  'Now where did I put my… oh, they’re on my face.',
+  'Nearly clear now! Tap that name, quick as a snowflake!',
+]
+export const flurryOpen = () => 'Hoo-hoo! Welcome to my toy shop! Who’s hiding in the snow globe?'
+export const flurryDuring = (q, stage) => PEER[Math.min(PEER.length - 1, stage)]
+export function flurryReveal(q, name) {
+  if (q.remembering) return `Ah… it’s ${name}. A memory we keep safe, right here in the globe.`
+  return `Hoo! It’s ${name}! I knew it all along… probably!`
 }
