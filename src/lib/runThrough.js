@@ -11,7 +11,8 @@ const ME = 'p7' // Max, whose phone is on show, plays for t1
 
 // Shortest time each screen stays up. It also waits for whoever is talking to finish.
 const SHOW = { lobby: 9000, boarding: 24000, intro: 12000, stop: 7000, reveal: 7000, train: 9000, mailbox: 9000, key: 7000, northpole: 9000, awards: 14000 }
-const LONGEST_WAIT = 45000
+// Some browsers never notice a voice has finished, so an answer doesn't wait long for one.
+const longestWait = step => (step.type === 'reveal' ? 8000 : 40000)
 export const showFor = (step, q, teams) => step.type === 'rollcall' ? 2500 + teams * 8000 + 1500
   : step.type === 'reveal' && q?.kind === 'sing' ? 14500 : step.type === 'reveal' && q?.seconds <= 10 ? 5000 : SHOW[step.type] ?? 8000
 
@@ -84,7 +85,7 @@ export function runTick({ data, steps, step, q, i, end, quiet, once, gm, phone }
     }
     const singNext = q?.kind === 'sing' && steps[i + 1]?.type === 'q'
     const need = showFor(step, q, data.teams.length) + (step.stop === 'snowball' && step.type === 'stop' ? 5000 : 0)
-    if (t < need || (!singNext && !quiet && t < need + LONGEST_WAIT)) return
+    if (t < need || (!singNext && !quiet && t < need + longestWait(step))) return
     if (i >= end) return 'done'
     return void next('Next')
   }
