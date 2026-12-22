@@ -11,7 +11,21 @@ function rng(seed) {
 // Bonus players: the littlest ones and the grandparents, spread evenly on top of
 // the regular players. Babies (under 5) go with a parent; kids 5 to 9 can help a
 // little, so two of them don't share a team if it can be avoided.
+// A person's role: 'player', 'fun' (joins in just for fun, as a bonus player) or
+// 'gm' (a game master: runs the night, not on a team). Without a choice, age
+// suggests it: under 10 or 65 and up are just for fun.
+export const isGM = p => p?.role === 'gm'
+export function roleOf(p) {
+  if (p?.role) return p.role
+  return ageKind(p) ? 'fun' : 'player'
+}
 export function bonusKind(p) {
+  if (!p || p.role === 'player' || p.role === 'gm') return null
+  const k = ageKind(p)
+  if (p.role === 'fun') return k ?? 'fun'
+  return k
+}
+function ageKind(p) {
   const a = ageOf(p)
   if (a == null) return null
   if (a >= 65) return 'elder'
@@ -19,15 +33,15 @@ export function bonusKind(p) {
   if (a < 10) return 'mini'
   return null
 }
-export const BONUS_LABEL = { baby: 'little one', mini: 'under 10', elder: '65+' }
-const BONUS_WEIGHT = { baby: 0.25, mini: 0.6, elder: 0.5 }
+export const BONUS_LABEL = { baby: 'little one', mini: 'under 10', elder: '65+', fun: 'just for fun' }
+const BONUS_WEIGHT = { baby: 0.25, mini: 0.6, elder: 0.5, fun: 0.5 }
 
 export const teamLabel = (t, i) => t?.name || `Team ${i + 1}`
 
 // Fair teams: spread ages evenly and keep each household on different teams where possible.
 // pinned: { playerId: teamIndex } keeps someone where the host put them.
 export function makeTeams(everyone, links, count, seed = 1, pinned = {}) {
-  const all = everyone.filter(p => !p.memorial)
+  const all = everyone.filter(p => !p.memorial && !isGM(p))
   const bonus = all.filter(p => bonusKind(p) && !(p.id in pinned))
   const players = all.filter(p => !bonus.includes(p))
   const r = rng(seed)
@@ -81,7 +95,8 @@ function placeBonus(teams, bonus, links, r) {
   const kindOf = new Map(bonus.map(p => [p.id, bonusKind(p)]))
   const weight = t => t.members.reduce((s, m) => s + (BONUS_WEIGHT[kindOf.get(m)] ?? 0), 0)
   const minis = t => t.members.filter(m => kindOf.get(m) === 'mini').length
-  const order = [...bonus].sort((a, b) => ({ mini: 0, elder: 1, baby: 2 }[kindOf.get(a.id)] - { mini: 0, elder: 1, baby: 2 }[kindOf.get(b.id)]) || r() - 0.5)
+  const rank = { mini: 0, elder: 1, fun: 1, baby: 2 }
+  const order = [...bonus].sort((a, b) => (rank[kindOf.get(a.id)] - rank[kindOf.get(b.id)]) || r() - 0.5)
   for (const p of order) {
     const kind = kindOf.get(p.id)
     const parentTeams = teams.filter(t => parentsOf(p.id, links).some(id => t.members.includes(id)))
@@ -98,7 +113,7 @@ function placeBonus(teams, bonus, links, r) {
 // The captain gets the boarding text, so it's someone with a phone: a grown-up with a
 // number if possible, otherwise anyone on the team who has a phone.
 export function pickCaptain(team, players) {
-  const ps = team.members.map(id => players.find(p => p.id === id)).filter(p => p && !p.noPhone && !p.memorial)
+  const ps = team.members.map(id => players.find(p => p.id === id)).filter(p => p && !p.noPhone && !p.memorial && !isGM(p))
   const grown = p => (ageOf(p) ?? 30) >= 13
   const rank = p => (grown(p) ? 0 : 2) + (p.phone ? 0 : 1) + (bonusKind(p) ? 1 : 0)
   return [...ps].sort((a, b) => rank(a) - rank(b) || (ageOf(b) ?? 30) - (ageOf(a) ?? 30))[0]?.id ?? null
@@ -120,7 +135,7 @@ export function teamOf(teams, playerId) {
 // a different household where possible.
 export function suggestCaptains(everyone, links, count, seed = 1) {
   const r = rng(seed)
-  const ps = everyone.filter(p => !p.memorial && !p.noPhone && !bonusKind(p) && (ageOf(p) ?? 30) >= 13)
+  const ps = everyone.filter(p => !p.memorial && !isGM(p) && !p.noPhone && !bonusKind(p) && (ageOf(p) ?? 30) >= 13)
   const hh = households(ps, links), homeOf = new Map()
   hh.forEach((g, i) => g.forEach(id => homeOf.set(id, i)))
   const ranked = ps.map(p => ({ p, k: (p.phone ? 0 : 10) + r() * 5 })).sort((a, b) => a.k - b.k).map(x => x.p)
