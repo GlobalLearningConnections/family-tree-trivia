@@ -55,12 +55,15 @@ const FX = {
 }
 
 export default function Keeper({ stop, i }) {
-  const { name, feet: [x, y], tall, art, sings } = KEEPERS[stop.id]
+  const { name, feet: [x, y], tall, art, sings, stand } = KEEPERS[stop.id]
   const src = `${import.meta.env.BASE_URL}art/map/${stop.id}`
   return (
     <button type="button" className={`vmap-keeper ${stop.id}`} aria-label={`${name}, at ${stop.name}`}
       style={{ left: pct(x, MAP_W), top: pct(y - tall, MAP_H), height: pct(tall, MAP_H), aspectRatio: art.join('/'), '--t': `${3.4 + (i % 3) * 0.5}s`, '--d': `${i * -0.9}s` }}>
-      <img className="vmap-shade" src={`${src}.webp?v=${V}`} alt="" draggable={false} />
+      {stand
+        ? <img className="vmap-stand" src={`${src}-stand.webp`} alt="" draggable={false}
+          style={{ height: pct(stand[1], tall), aspectRatio: `${stand[0]}/${stand[1]}`, top: pct(tall - stand[2], tall) }} />
+        : <img className="vmap-shade" src={`${src}.webp?v=${V}`} alt="" draggable={false} />}
       <span className="vmap-body">
         <img src={`${src}.webp?v=${V}`} alt="" draggable={false} />
         {sings && <img className="vmap-sing" src={`${src}-sing.webp?v=${V}`} alt="" draggable={false} />}
