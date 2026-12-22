@@ -264,3 +264,29 @@ input[type=date]::-webkit-calendar-picker-indicator { opacity: .8; cursor: point
 .team-chip { display: flex; align-items: center; gap: 10px; margin-bottom: 10px }
 .team-chip img { width: 52px; height: 52px; border-radius: 10px; object-fit: cover }
 .team-chip strong { flex: 1; font-size: 18px }
+
+/* Mascots tab */
+.mascot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; margin-top: 16px }
+.mascot-card { margin-top: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center }
+.mascot-stage { width: 100%; height: 250px; display: flex; flex-wrap: wrap-reverse; justify-content: center; align-content: flex-start; align-items: flex-end;
+  background: radial-gradient(ellipse at 50% 100%, #fff8e6 0 35%, transparent 70%), linear-gradient(#3b2a6e, #6c4a8e 70%, #e9dcf2 70.5%, #fbf6ff);
+  border-radius: 18px; overflow: hidden; padding: 8px 6px 10px }
+.mascot-fig { height: 210px; margin: 0 -10px; transform-origin: 50% 100%; transform: scale(var(--s));
+  animation: mascot-bob var(--t) ease-in-out var(--d) infinite; filter: drop-shadow(0 4px 3px rgba(20,10,40,.35)) }
+.mascot-stage.n2 .mascot-fig { height: 190px }
+.mascot-stage.n3 .mascot-fig { height: 165px; margin: 0 -14px }
+.mascot-stage.n4 .mascot-fig, .mascot-stage.n5 .mascot-fig { height: 135px; margin: 0 -16px }
+.mascot-stage.n6 .mascot-fig, .mascot-stage.n7 .mascot-fig, .mascot-stage.n8 .mascot-fig { height: 112px; margin: -6px -14px }
+.mascot-stage.n9 .mascot-fig, .mascot-stage.n10 .mascot-fig { height: 104px; margin: -8px -16px }
+@keyframes mascot-bob {
+  0%, 100% { transform: scale(var(--s)) translateY(0) rotate(0) }
+  30% { transform: scale(var(--s)) translateY(-7px) rotate(var(--r)) }
+  60% { transform: scale(var(--s)) translateY(-2px) rotate(calc(var(--r) * -0.6)) }
+}
+@media (prefers-reduced-motion: reduce) { .mascot-fig { animation: none } }
+.mascot-name { font: 700 22px 'Baloo 2', system-ui, sans-serif; text-align: center; width: 100%; max-width: 300px; border: 2px dashed transparent; background: transparent }
+.mascot-name:hover, .mascot-name:focus { border-color: var(--gold, #E8B33A); background: #fff }
+.mascot-count { display: flex; align-items: center; gap: 14px }
+.mascot-count .btn { width: 46px; height: 46px; font-size: 26px; padding: 0; line-height: 1 }
+.mascot-grid > .paper.mascot-card { margin: 0 }
+.mascot-count .btn { display: inline-flex; align-items: center; justify-content: center }

@@ -30,12 +30,12 @@ describe('boarding the train', () => {
     expect(t.boardedAt).toBeUndefined()
   })
   it('finds a painted picture for each ready-made name, and a Christmas one for anything else', () => {
-    for (const n of TEAM_NAMES) expect(teamArt(n)).not.toMatch(/christmas\.jpg$/)
-    expect(teamArt('Snow Angels')).toMatch(/snow-angels\.jpg$/)
-    expect(teamArt('Jingle Bellas')).toMatch(/jingle-bells\.jpg$/)
-    expect(teamArt('Mistletoe')).toMatch(/mistletoe\.jpg$/)
+    for (const n of TEAM_NAMES) expect(teamArt(n)).toMatch(/mascots\//)
+    expect(teamArt('Snowmen')).toMatch(/snowman\.png$/)
+    expect(teamArt('The Chipmunks')).toMatch(/chipmunk-red\.png$/)
     expect(teamArt('The Brimmer Bunch')).toMatch(/christmas\.jpg$/)
-    expect(new Set(TEAM_NAMES.map(teamArt)).size).toBe(TEAM_NAMES.length)
+    expect(teamArt('The Frosty Five', { settings: { mascotNames: { owl: 'The Frosty Five' } } })).toMatch(/owl\.png$/)
+    expect(new Set(TEAM_NAMES.map(n => teamArt(n))).size).toBe(TEAM_NAMES.length)
   })
   it('puts the fastest crew up front and the last one in the caboose when scores tie', () => {
     const teams = [{ id: 'a', name: 'A', members: [] }, { id: 'b', name: 'B', members: [] }, { id: 'c', name: 'C', members: [] }]

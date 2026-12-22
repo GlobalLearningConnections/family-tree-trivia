@@ -1,3 +1,4 @@
+import { MASCOTS, mascotOf, mascotArt } from './mascots.js'
 // Every village stop. `asks` says what players send in for it (null = the game builds it).
 export const STOPS = [
   {
@@ -98,19 +99,12 @@ export const RELATIONS = [
 ]
 
 // Ready-made team names, each with its own painted picture in public/art/teams/.
-export const TEAM_NAMES = ['The Snow Angels', 'The Jingle Bells', 'The Gingerbread Crew', 'The Reindeer', 'The Snowballs', 'The Mistletoe', 'The Nutcrackers', 'The Candy Canes', 'The Sugarplums', 'The Hot Cocoas', 'The North Stars', 'The Sleigh Riders']
+export const TEAM_NAMES = MASCOTS.map(m => m.name)
 
-const TEAM_ART = [
-  [/snow ?angel|angel/, 'snow-angels'], [/bell/, 'jingle-bells'], [/gingerbread|cookie/, 'gingerbread'],
-  [/reindeer|rudolph|antler/, 'reindeer'], [/snowball|snowman|snowflake/, 'snowballs'], [/mistletoe|holly/, 'mistletoe'],
-  [/nutcracker|soldier/, 'nutcrackers'], [/candy ?cane/, 'candy-canes'], [/sugar ?plum|sweet|candy/, 'sugarplums'],
-  [/cocoa|chocolate|marshmallow/, 'hot-cocoa'], [/star/, 'north-stars'], [/sleigh|sled/, 'sleigh-riders'],
-]
-// The painted picture for a team name; a name someone typed themselves gets the wreath.
-export function teamArt(name) {
-  const n = (name ?? '').toLowerCase()
-  const hit = TEAM_ART.find(([re]) => re.test(n))
-  return `${import.meta.env.BASE_URL}art/teams/${hit ? hit[1] : 'christmas'}.jpg`
+// The mascot picture for a team name; a name someone typed themselves gets the wreath.
+export function teamArt(name, game) {
+  const m = mascotOf(name, game)
+  return m ? mascotArt(m) : `${import.meta.env.BASE_URL}art/teams/christmas.jpg`
 }
 
 export const LIKELY_PROMPTS = [
