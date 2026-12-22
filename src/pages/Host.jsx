@@ -16,6 +16,7 @@ import { stopPictures } from '../lib/stopArt.js'
 import { mascotsFor, mascotArt } from '../lib/mascots.js'
 import { ageOf, isKid, kidsManagedBy, describeLink, parentsOf, generations, households } from '../lib/family.js'
 import Garland from '../components/Garland.jsx'
+import Titled from '../components/HowTo.jsx'
 
 export default function Host() {
   const { code } = useParams()
@@ -76,8 +77,7 @@ function People({ data }) {
   return (
     <>
       <div className="paper">
-        <h2>Who's playing?</h2>
-        <p className="muted">Type or paste names, one per line or separated by commas. Ages, birthdays, phone numbers and emails are all optional. People can fill in their own later from their invite. Tick <strong>No phone?</strong> for little kids or anyone without a smartphone: they still play, and teams make sure everyone has a phone to answer on. <strong>Role</strong>: a <em>Player</em> counts fully. A <em>Player in training</em> (ages 4 to 9 to start) counts too, and they're spread so no team gets several. <em>Just for fun</em> (under 4 to start, or anyone joining in at their own pace) rides along as a ✨ extra that isn't counted in team sizes, and babies go with a parent. A <em>Game master</em> runs the night instead of being on a team. Ages suggest a role; change anyone any time. A red age box means no age yet. For a loved one who has passed, press <strong>✦ In memory of</strong>: they stay in the family tree and get questions in their honour, but aren't on a team.</p>
+        <Titled how="people">Who's playing?</Titled>
         <label htmlFor="paste">Add people</label>
         <textarea id="paste" value={paste} onChange={e => setPaste(e.target.value)} onBlur={() => setTimeout(addMany, 200)} placeholder={'Grandma Jean\nGrandpa Bill\nAunt Becky'} />
         <div className="row" style={{ marginTop: 8 }}><button className="btn" onClick={addMany} disabled={!paste.trim()}>Add to the village</button><span className="muted small">{players.length} people so far</span></div>
@@ -151,8 +151,7 @@ function Mascots({ data }) {
   return (
     <>
       <div className="paper">
-        <h2>Team mascots</h2>
-        <p className="muted">Each team rides as one of these characters. Tap a name to change it, and use − and + to see what a team of up to 10 looks like. Captains pick their mascot on game night.</p>
+        <Titled how="mascots">Team mascots</Titled>
       </div>
       <div className="mascot-grid">
         {mascotsFor(game).map(m => {
@@ -309,8 +308,7 @@ function Connections({ data }) {
   )
   return (
     <div className="paper">
-      <h2>How is everyone connected?</h2>
-      <p className="muted">Optional, but it helps: teams split up couples and households, and parents get to fill in for their kids under 13. Use + to add several people at once, like two parents on the left and all their kids on the right.</p>
+      <Titled how="connections">How is everyone connected?</Titled>
       <form className="connect-form" onSubmit={add}>
         {side(left, setLeft, right, 'Person', 'ca')}
         <div>
@@ -351,8 +349,7 @@ function Invites({ data }) {
   const people = living.filter(p => !managed(p))
   return (
     <div className="paper">
-      <h2>Send invites</h2>
-      <p className="muted">Each person gets their own link to make a profile and send in facts. Text and Email open your phone or computer's Messages or Mail with the invite already written. You just press Send. Kids under 13 with a parent connected are filled in by their parent, so they don't need their own invite.</p>
+      <Titled how="invites">Send invites</Titled>
       {people.length > 0 && (
         <p className="small" style={{ margin: '6px 0 10px' }}>
           <span className="invite-key in">Sent facts</span> <span className="invite-key waiting">Nothing sent yet</span>
@@ -472,12 +469,11 @@ function Questions({ data }) {
   const favs = players.filter(p => p.profile?.favSong || p.profile?.favMovie || p.profile?.favFood).length
   return (
     <div className="paper">
-      <h2>What the family sent in</h2>
+      <Titled how="questions">What the family sent in</Titled>
       <div className="row small">
         {Object.keys(SUB_LABEL).map(k => <span key={k} className="badge">{SUB_PLURAL[k]}: {subs.filter(s => s.kind === k).length}</span>)}
         <span className="badge">Baby photos: {babies}</span><span className="badge">Favourites: {favs}</span>
       </div>
-      <p className="muted small">Skip anything you don't want in the game. Quick-fire and Put in Order questions are built from profiles when the game starts.</p>
       {subs.length === 0 && <p>Nothing yet. Send the invites!</p>}
       {[...subs].sort((x, y) => y.at - x.at).map(s => (
         <div key={s.id} style={{ borderBottom: '1px dashed var(--line)', padding: '10px 0', opacity: s.status === 'skip' ? 0.5 : 1 }}>
@@ -534,11 +530,10 @@ function CoHost({ code, game }) {
   const text = `You're a game master for our Christmas Village trivia! Open this on your phone to run the night with me: ${link}`
   return (
     <div style={{ marginTop: 18 }}>
-      <h3>Your phone is the remote</h3>
-      <p className="small">Open this link once on <strong>your own phone</strong>. After the TV starts, your phone runs everything: Next, Pause, Skip and the Carol-oke Play button.</p>
+      <Titled as="h3" how="remote">Your phone is the remote</Titled>
       <PhoneLink code={code} />
-      <h3 style={{ marginTop: 18 }}>Add a second game master</h3>
-      <p className="small">Send this link only to someone who's running the night with you. It lets them see the answers and move the game along. Keep it out of the family chat.</p>
+      <Titled as="h3" how="secondGm" style={{ marginTop: 18 }}>Add a second game master</Titled>
+      <p className="small">They can see the answers, so keep this link out of the family chat.</p>
       <div className="row">
         <a className="btn ghost small" href={`sms:?&body=${encodeURIComponent(text)}`}>Text it</a>
         <a className="btn ghost small" href={`mailto:?subject=${encodeURIComponent('Game master link')}&body=${encodeURIComponent(text)}`}>Email it</a>
@@ -633,8 +628,7 @@ function GameMasters({ data, teams, save }) {
   }
   return (
     <div className="paper">
-      <h3>Who's running the night?</h3>
-      <p className="muted">Pick your game masters, usually one or two. They run the TV and the game master panel, so they aren't on a team or counted in team sizes. Their fun facts still come up as questions. You can also set this as the Role in People.</p>
+      <Titled as="h3" how="gameMasters">Who's running the night?</Titled>
       <p className={gms.length ? 'small muted' : 'warn-line'}>{gms.length ? `Game masters: ${gms.map(p => p.name).join(' and ')}` : 'No game master picked yet.'}</p>
       <div className="chips gm-chips">
         {can.map(p => <button key={p.id} type="button" className={`pchip${isGM(p) ? ' gm-on' : ''}`} aria-pressed={isGM(p)} onClick={() => toggle(p)}>{isGM(p) ? '🎩 ' : ''}{p.name}{ageOf(p) != null && <small>{ageOf(p)}</small>}</button>)}
@@ -649,7 +643,7 @@ function TeamCount({ data, teams, count, regulars, bonus, save }) {
   const per = regulars.length / count
   return (
     <div className="paper">
-      <h3>How many teams?</h3>
+      <Titled as="h3" how="teamCount">How many teams?</Titled>
       <div className="big-count">
         <button className="btn ghost" aria-label="One fewer team" disabled={count <= 2} onClick={() => set(count - 1)}>−</button>
         <strong>{count}</strong>
@@ -657,7 +651,7 @@ function TeamCount({ data, teams, count, regulars, bonus, save }) {
       </div>
       <p className="muted" style={{ textAlign: 'center' }}>{regulars.length} players, so <strong>{Math.floor(per)}{per % 1 ? `–${Math.ceil(per)}` : ''}</strong> players on each team{bonus.length > 0 && <>, plus about {Math.floor(bonus.length / count)}{bonus.length % count ? `–${Math.ceil(bonus.length / count)}` : ''} ✨ just-for-fun {bonus.length === 1 ? 'extra' : 'extras'}</>}.{data.players.some(isGM) && <> Game masters ({data.players.filter(isGM).map(p => p.name).join(', ')}) aren't counted.</>}</p>
       {bonus.length > 0 && (
-        <p className="small muted" style={{ textAlign: 'center' }}>✨ Just for fun: {bonus.map(p => p.name).join(', ')}. They ride along as extras, shared out evenly, with babies on a parent's team. 🌱 Players in training and the 65+ crowd count as players and are spread evenly. Change anyone's role in People.</p>
+        <p className="small muted" style={{ textAlign: 'center' }}>✨ Just for fun: {bonus.map(p => p.name).join(', ')}.</p>
       )}
     </div>
   )
@@ -671,8 +665,7 @@ function MascotChoices({ data, count }) {
   const toggle = id => updateGame(game.code, { settings: { mascotsOff: off.includes(id) ? off.filter(x => x !== id) : [...off, id] } })
   return (
     <div className="paper">
-      <h3>Which mascots can captains pick?</h3>
-      <p className="muted">On game night each captain picks one of these for their team. Once a team has a mascot, the others can't pick it. Tap to include or leave one out.</p>
+      <Titled as="h3" how="mascotPicks">Which mascots can captains pick?</Titled>
       <p className={on < count ? 'warn-line' : 'small muted'}>{on} of {list.length} included{on < count ? `, but you have ${count} teams. Include at least ${count}.` : ` for ${count} teams.`}</p>
       <div className="mascot-picks">
         {list.map(m => (
@@ -700,8 +693,7 @@ function Captains({ data, teams, save }) {
   }
   return (
     <div className="paper">
-      <h3>Team captains</h3>
-      <p className="muted">Pip reads out the captains at the train station, and each captain gets a text to board their team. Captains need a phone, so people marked 📵 aren't listed.</p>
+      <Titled as="h3" how="captains">Team captains</Titled>
       <button className="btn" onClick={suggest}>{teams.some(t => t.captain) ? '✨ Suggest different captains' : '✨ Suggest captains'}</button>
       <div className="captain-list">
         {teams.map((t, i) => (
@@ -808,8 +800,7 @@ function TeamPeople({ data, teams, save }) {
   return (
     <>
       <div className="paper">
-        <h3>Who's on each team</h3>
-        <p className="muted">Drag anyone onto a team, or tap their name and then tap a team. People you place by hand get a 📌 and stay put when you press Suggest. Suggest fills in everyone else: ages spread evenly, couples and households split up, 🌱 players in training and 👵 65+ spread evenly, and ✨ just-for-fun extras shared out with babies on a parent's team.</p>
+        <Titled as="h3" how="teamPeople">Who's on each team</Titled>
         <div className="row">
           <button className="btn" onClick={suggest} disabled={live.length < 2}>{teams.some(t => t.members.some(m => m !== t.captain)) ? '✨ Suggest again' : '✨ Suggest teams'}</button>
           {fixed.size > 0 && <button className="btn ghost small" onClick={unlockAll}>Let Suggest move the {fixed.size} 📌 too</button>}
