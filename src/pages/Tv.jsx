@@ -7,7 +7,7 @@ import { useGame } from '../lib/useGame.js'
 import { current, goTo, skipIndex } from '../lib/night.js'
 import { timeLeft, clueIndex } from '../lib/steps.js'
 import { clockHeld } from '../lib/clock.js'
-import { totals, trainOrder, scoreQuestion, winnersOf, pollTop, awards } from '../lib/score.js'
+import { totals, trainOrder, leadersOf, scoreQuestion, winnersOf, pollTop, awards } from '../lib/score.js'
 import { STOPS, teamArt } from '../lib/challenges.js'
 import { useNow } from '../lib/useNow.js'
 import Garland from '../components/Garland.jsx'
@@ -68,7 +68,7 @@ export default function Tv() {
       <div className="snow" aria-hidden="true" />
       <Garland />
       <JoeCue say={data.say} />
-      <NarratorCue on={narratorOn(data.game)} line={lineFor(step, q)} id={`${data.game.code}:${data.live.step}:${data.live.at}`} wait={step.type === 'lobby' && musicOn(data.game) && musicVolume(data.game) > 0 ? OVERTURE : 0} />
+      <NarratorCue on={narratorOn(data.game)} line={lineFor(step, q, leadersOf(sum, teams))} id={`${data.game.code}:${data.live.step}:${data.live.at}`} wait={step.type === 'lobby' && musicOn(data.game) && musicVolume(data.game) > 0 ? OVERTURE : 0} />
       <Soundtrack game={data.game} step={step} q={q} id={`${data.live.step}:${data.live.at}`} />
       {step.type === 'lobby' && <Lobby data={data} />}
       {step.type === 'rollcall' && <RollCall data={data} now={now} />}
@@ -204,6 +204,7 @@ function Intro({ data }) {
     ['Your scroll', 'Every right answer writes a glowing line on your team\'s Memory Scroll.'],
     ['Your phones', 'Anyone on your team can answer. Tap Lock in when you agree. Locked is locked.'],
     ['No hints', 'If a question is about you, your phone goes quiet. Zip it!'],
+    ['The train', 'The leaders ride up front as the Conductor. Last place rides in the Caboose.'],
     ['The key', 'At midnight the Enchanted Mailbox gives the Golden Key to the best memory keepers.'],
   ]
   return (
@@ -681,11 +682,15 @@ function TownTree({ data }) {
 
 function Train({ data, sum, stop }) {
   const order = trainOrder(sum, data.teams)
+  const top = leadersOf(sum, data.teams).map(t => t.name)
   return (
     <div className="tv-center">
       <div className="tv-card wide train-card">
-        <p className="kicker">Leaving {stop?.place ?? 'the station'}</p>
-        <h1>All aboard!</h1>
+        <p className="kicker">Leaving {stop?.place ?? 'the station'}. All aboard!</p>
+        <h1>{top.length > 2 ? `It's a ${top.length}-way tie for Conductor!` : top.length > 1 ? `${top.join(' and ')} are tied as Conductors!` : `${top[0]} are our Conductors!`}</h1>
+        {data.live.trainTip
+          ? <p className="train-tip">🚂 The cars are in order of total points so far. Most points rides up front, fewest at the back.</p>
+          : <p className="train-go">Great job! Now, lead us to our next stop!</p>}
         <MagicTrain teams={order} sum={sum} game={data.game} />
       </div>
     </div>
