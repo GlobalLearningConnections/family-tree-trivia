@@ -42,7 +42,7 @@ describe('characters on the TV', () => {
   })
   it('has every mouth picture', () => {
     const used = [...tv.matchAll(/<Character .*?art="([^"]+)".*?\/>/g)]
-    expect(used.length).toBe(6)
+    expect(used.length).toBe(7) // six characters, and Miss Puff twice: arriving and hosting
     for (const [, art] of used) for (const m of ['closed', 'half', 'open']) expect(existsSync(`public/art/${art}-${m}.png`), `${art}-${m}`).toBe(true)
   })
 })

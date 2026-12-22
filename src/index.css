@@ -401,7 +401,6 @@ input.age-missing { border-color: #e88 ; background: #fff2f2 }
 .host-char img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .host-char.tipping { animation: elf-sway 3.4s ease-in-out infinite, puff-tip 1.1s ease-in-out 2 alternate; }
 @keyframes puff-tip { from { transform: rotate(0) } to { transform: rotate(-12deg) translateY(-10px) } }
-.jar-answer { font-family: 'Berkshire Swash', serif; color: #D23A2E; text-shadow: 3px 3px 0 #fff, 6px 6px 0 rgba(255,31,168,.35); animation: stamp-in .6s cubic-bezier(.2,1.6,.4,1) both; }
 .candy-shower { position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
 .candy-shower span { position: absolute; top: -60px; animation-name: candy-fall; animation-timing-function: cubic-bezier(.3,.1,.6,1); animation-iteration-count: 2; }
 @keyframes candy-fall { from { transform: translateY(0) rotate(0) } to { transform: translateY(115vh) rotate(540deg) } }

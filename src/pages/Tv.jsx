@@ -27,11 +27,14 @@ import { narrate, lineFor, narratorOn, stopNarrator } from '../lib/narrator.js'
 import { hostSay, hushHost } from '../lib/hostVoice.js'
 import { rollLines, useCastLive } from '../lib/castLive.js'
 import { readingOf } from '../lib/reading.js'
-import { timeline, startedBy } from '../lib/pace.js'
+import { timeline, startedBy, sayMs } from '../lib/pace.js'
 import Soundtrack from '../components/Soundtrack.jsx'
 import { fetchMusic, musicOn, musicVolume, OVERTURE } from '../lib/soundtrack.js'
 import JoeCue from '../components/JoeCue.jsx'
+import SweetShop, { ShopArrival } from '../components/SweetShop.jsx'
+import { TURN_AT, HELLO_AT, WALK_AT } from '../lib/sweetShop.js'
 import '../tv.css'
+import '../shop.css'
 
 const BASE = import.meta.env.BASE_URL
 const art = name => `${BASE}art/${name}.jpg`
@@ -73,14 +76,16 @@ export default function Tv() {
       {step.type === 'rollcall' && <RollCall data={data} now={now} />}
       {step.type === 'boarding' && <Boarding data={data} now={now} />}
       {step.type === 'intro' && <Intro data={data} />}
-      {step.type === 'stop' && <StopCard stop={stop} data={data} />}
+      {step.type === 'stop' && (step.stop === 'jar'
+        ? <ShopArrival key={data.live.at} stop={stop} q={data.deck.find(x => x.stop === 'jar')} t={now - data.live.at}><PuffHello t={now - data.live.at} /></ShopArrival>
+        : <StopCard stop={stop} data={data} />)}
       {(step.type === 'q' || step.type === 'reveal') && q && <Question q={q} data={data} now={now} reveal={step.type === 'reveal'} />}
       {step.type === 'train' && <Train data={data} sum={sum} stop={stop} />}
       {step.type === 'mailbox' && <Mailbox data={data} sum={sum} />}
       {step.type === 'key' && <KeyScene data={data} sum={sum} />}
       {step.type === 'northpole' && <NorthPole data={data} sum={sum} />}
       {step.type === 'awards' && <Awards data={data} />}
-      {['stop', 'train'].includes(step.type) && <ScoreStrip teams={teams} sum={sum} />}
+      {(step.type === 'train' || (step.type === 'stop' && step.stop !== 'jar')) && <ScoreStrip teams={teams} sum={sum} />}
       <FixLog live={data.live} teams={teams} now={now} />
     </div>
   )
@@ -271,8 +276,16 @@ function Question({ q, data, now, reveal }) {
   const votes = live.votes[q.id] ?? {}
   const top = q.kind === 'poll' && reveal ? pollTop(q, votes) : []
   const zoom = q.zoom && !reveal ? Math.max(1, 5 - 4 * ((now - live.at) / (q.seconds * 1000))) : 1
+  const reader = !reveal && readingOf(q) && <Reader key={q.id} q={q} readAt={live.readAt} told={q.stop === 'tales' ? startedBy(storyTimes(q).starts, now - live.at) : 0} on={q.stop !== 'tales' && (readingOf(q).who !== 'father' || narratorOn(data.game))} />
+  // Played as a scene: the question is on a sign in the shop, not on a card over it.
+  if (q.stop === 'jar') return (
+    <SweetShop q={q} teams={teams} answers={ans} points={pts} left={left} turned={reveal || now - live.at >= TURN_AT} reveal={reveal} game={data.game}>
+      <PuffBox q={q} reveal={reveal} now={now} at={live.at} winners={reveal ? winnersOf(q, ans, teams, votes, live.bets) : []} lastLock={Math.max(0, ...Object.values(ans).filter(a => a.locked).map(a => a.at ?? 0))} />
+      {reader}
+    </SweetShop>
+  )
   return (
-    <div className={`tv-q${['tales', 'jar', 'portraits', 'globe', 'carols'].includes(q.stop) ? ' with-crier' : ''}`}>
+    <div className={`tv-q${['tales', 'portraits', 'globe', 'carols'].includes(q.stop) ? ' with-crier' : ''}`}>
       <div className="tv-card qcard">
         {q.remembering && <div className="remembering">✦ In loving memory of {q.remembering.join(' and ')} ✦</div>}
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -290,7 +303,7 @@ function Question({ q, data, now, reveal }) {
         {q.kind === 'sing' && <Studio key={q.id} q={q} team={teams.find(t => t.id === q.team)} votes={votes} reveal={reveal} singing={live.singAt != null && live.q === q.id} game={data.game} playAt={live.playAt} data={data} />}
         {q.globe && <SnowGlobe q={q} reveal={reveal} clue={clue} />}
         {q.kind === 'clues' && !q.globe && <ol className="clues">{q.clues.slice(0, clue + 1).map((c, i) => <li key={i}>{c}</li>)}</ol>}
-        {q.kind === 'number' && reveal && <p className={`answer-big${q.stop === 'jar' ? ' jar-answer' : ''}`}>{q.answer}</p>}
+        {q.kind === 'number' && reveal && <p className="answer-big">{q.answer}</p>}
         {q.kind === 'order' && <Ornaments q={q} reveal={reveal} />}
         {q.stop === 'tales' && <Stories q={q} reveal={reveal} now={now} at={live.at} />}
         {['choice', 'clues', 'poll'].includes(q.kind) && q.stop !== 'tales' && (
@@ -318,12 +331,10 @@ function Question({ q, data, now, reveal }) {
       </div>
       {q.stop === 'lightup' && <TownTree data={data} />}
       {q.stop === 'tales' && <CrierBox q={q} reveal={reveal} now={now} at={live.at} />}
-      {q.stop === 'jar' && <PuffBox q={q} reveal={reveal} now={now} at={live.at} winners={reveal ? winnersOf(q, ans, teams, live.votes[q.id], live.bets) : []} lastLock={Math.max(0, ...Object.values(ans).filter(a => a.locked).map(a => a.at ?? 0))} />}
-      {q.stop === 'jar' && reveal && !q.remembering && <CandyShower />}
       {q.stop === 'carols' && <FiggyBox q={q} team={teams.find(t => t.id === q.team)} votes={votes} reveal={reveal} now={now} singAt={live.q === q.id ? live.singAt : null} at={live.at} />}
       {q.stop === 'globe' && <FlurryBox q={q} reveal={reveal} now={now} at={live.at} clue={clue} />}
       {q.stop === 'portraits' && <FlashBox q={q} reveal={reveal} now={now} at={live.at} />}
-      {!reveal && readingOf(q) && <Reader key={q.id} q={q} readAt={live.readAt} told={q.stop === 'tales' ? startedBy(storyTimes(q).starts, now - live.at) : 0} on={q.stop !== 'tales' && (readingOf(q).who !== 'father' || narratorOn(data.game))} />}
+      {reader}
       {q.stop === 'portraits' && reveal && !q.remembering && <div className="soft-flash" key={q.id} />}
     </div>
   )
@@ -365,17 +376,34 @@ function CrierBox({ q, reveal, now, at }) {
   )
 }
 
+// Miss Puff welcomes everyone into her shop, then walks over to her sign (shop.css).
+function PuffHello({ t }) {
+  const H = HOSTS.jar
+  const line = t >= HELLO_AT ? PUFF_OPEN : ''
+  const [voice, setVoice] = useHostVoice('jar', line, 'queue')
+  return (
+    <div className={`crier-box${t >= HELLO_AT && t < WALK_AT ? '' : ' hush'}`}>
+      <div className="crier-bubble">{PUFF_OPEN}</div>
+      <div className="puff-steps"><Character who="jar" art="puff/puff" className="host-char" label={H.name} /></div>
+      {!voice && 'speechSynthesis' in window && <button className="voice-btn" onClick={() => setVoice(true)}>🔊 {H.short}'s voice</button>}
+    </div>
+  )
+}
+
 // Peppermint Predictions: Miss Puff sneaks sweets while teams guess, gasps when a
 // team locks in, then tips out the jar over the closest team.
 function PuffBox({ q, reveal, now, at, winners, lastLock }) {
   const t = now - at
   const H = HOSTS.jar
   const gasping = !reveal && lastLock > 0 && now - lastLock < 4500
-  const line = reveal ? puffReveal(q, winners, lastLock > 0) : gasping ? PUFF_GASP : t < 7000 ? PUFF_OPEN : puffDuring(q, Math.floor(t / 7000))
+  const line = reveal ? puffReveal(q, winners, lastLock > 0) : gasping ? PUFF_GASP : t < 7000 ? '' : puffDuring(q, Math.floor(t / 7000))
   const [voice, setVoice] = useHostVoice('jar', line, reveal ? 'now' : 'chat')
+  // Her speech bubble steps aside while she reads the sign out, and between her bits of chat.
+  const reading = !reveal && t < sayMs(readingOf(q).parts.join(' '))
+  const hush = reading || !line || (!reveal && !gasping && t % 7000 > 4800)
   return (
-    <div className="crier-box">
-      <div className="crier-bubble" key={line}>{line}</div>
+    <div className={`crier-box${reading ? ' reading' : ''}${hush ? ' hush' : ''}`}>
+      {line && <div className="crier-bubble" key={line}>{line}</div>}
       <Character who="jar" art="puff/puff" className={`host-char puff${reveal ? ' tipping' : ''}`} label={H.name} />
       {!voice && 'speechSynthesis' in window && <button className="voice-btn" onClick={() => setVoice(true)}>🔊 {H.short}'s voice</button>}
     </div>
@@ -600,17 +628,6 @@ function FiggyBox({ q, team, votes, reveal, now, at, singAt }) {
       <Character who="carols" art="figgy/figgy" className={`host-char figgy${reveal ? ' bravo' : ''}`} label={H.name} />
       {talking && <div className="notes" aria-hidden="true"><span>♪</span><span>♫</span><span>♪</span></div>}
       {!voice && 'speechSynthesis' in window && <button className="voice-btn" onClick={() => setVoice(true)}>🔊 {H.short}'s voice</button>}
-    </div>
-  )
-}
-
-const SWEETS = ['🍬', '🍭', '🍬', '🍫', '🍬', '🍭', '🧁', '🍬']
-function CandyShower() {
-  return (
-    <div className="candy-shower" aria-hidden="true">
-      {Array.from({ length: 46 }, (_, i) => (
-        <span key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 12) * 0.18}s`, animationDuration: `${2.4 + (i % 5) * 0.35}s`, fontSize: `${28 + (i % 4) * 10}px` }}>{SWEETS[i % SWEETS.length]}</span>
-      ))}
     </div>
   )
 }
