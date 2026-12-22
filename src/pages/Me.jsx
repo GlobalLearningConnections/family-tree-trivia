@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { useInvite, shrinkPhoto } from '../lib/useGame.js'
 import { meProfile, meSub, meRemoveSub, uploadPhoto } from '../lib/store.js'
 import { kidsManagedBy, ageOf } from '../lib/family.js'
+import { inGame } from '../lib/challenges.js'
 import { showDay } from '../lib/dates.js'
 import { useDraft } from '../lib/useDraft.js'
 import SaveStatus from '../components/SaveStatus.jsx'
@@ -62,14 +63,17 @@ function MemoryPage({ token, game, p, subs }) {
         <SaveStatus token={token} />
         <p style={{ textShadow: '0 2px 8px #000' }}>{p.name} is part of the {game.family} Christmas Village. Anything you add here becomes a gentle question in {p.name}'s honour, and the TV shows "In loving memory of {p.name}" with it. {p.name} isn't on a team. Everything is optional and saves as you type.</p>
         <div className="paper memory-box">
-          <h2>{p.name}'s favourites</h2>
-          <p className="muted small">For Whose Favourite? at Carolers' Corner.</p>
-          <div className="grid2">
-            <div><label htmlFor="fs">Favourite Christmas song</label><input id="fs" value={pr.favSong ?? ''} onChange={setP('favSong')} /></div>
-            <div><label htmlFor="fm">Favourite Christmas movie</label><input id="fm" value={pr.favMovie ?? ''} onChange={setP('favMovie')} /></div>
-            <div><label htmlFor="ff">Favourite holiday food</label><input id="ff" value={pr.favFood ?? ''} onChange={setP('favFood')} /></div>
-            <div><label htmlFor="ft">Favourite tradition</label><input id="ft" value={pr.favTradition ?? ''} onChange={setP('favTradition')} /></div>
-          </div>
+          <h2>{inGame('ice') ? `${p.name}'s favourites` : `Photos of ${p.name}`}</h2>
+          {/* Someone we're remembering has their favourites asked about only in Thin Ice. */}
+          {inGame('ice') && <>
+            <p className="muted small">For Thin Ice.</p>
+            <div className="grid2">
+              <div><label htmlFor="fs">Favourite Christmas song</label><input id="fs" value={pr.favSong ?? ''} onChange={setP('favSong')} /></div>
+              <div><label htmlFor="fm">Favourite Christmas movie</label><input id="fm" value={pr.favMovie ?? ''} onChange={setP('favMovie')} /></div>
+              <div><label htmlFor="ff">Favourite holiday food</label><input id="ff" value={pr.favFood ?? ''} onChange={setP('favFood')} /></div>
+              <div><label htmlFor="ft">Favourite tradition</label><input id="ft" value={pr.favTradition ?? ''} onChange={setP('favTradition')} /></div>
+            </div>
+          </>}
           <div className="grid2" style={{ marginTop: 8 }}>
             <PhotoPick code={game.code} id="ph" label={`A photo of ${p.name}`} value={pr.photo} onPick={v => save({ profile: { photo: v } })} />
             <PhotoPick code={game.code} id="pbaby" label="A baby photo (for Baby, It’s Cold Outside)" value={pr.babyPhoto} onPick={v => save({ profile: { babyPhoto: v } })} />
@@ -122,12 +126,12 @@ function Profile({ token, game, p, forKid }) {
       </div>
       <p className="muted small">Snow Globe Memories: your photo hides inside a snowy globe and the family guesses who it is, so make sure you're the only one in it.</p>
       <h3 style={{ marginTop: 16 }}>Favourites</h3>
-      <p className="muted small">For Whose Favourite? at Carolers' Corner. The family guesses who picked each one.</p>
+      <p className="muted small">For Light Up the Town Tree: a quick true or false about what each person loves.</p>
       <div className="grid2">
         <div><label htmlFor="fs">Favourite Christmas song</label><input id="fs" value={pr.favSong ?? ''} onChange={setP('favSong')} /></div>
         <div><label htmlFor="fm">Favourite Christmas movie</label><input id="fm" value={pr.favMovie ?? ''} onChange={setP('favMovie')} /></div>
-        <div><label htmlFor="ff">Favourite holiday food</label><input id="ff" value={pr.favFood ?? ''} onChange={setP('favFood')} /></div>
-        <div><label htmlFor="ft">Favourite tradition</label><input id="ft" value={pr.favTradition ?? ''} onChange={setP('favTradition')} /></div>
+        {inGame('ice') && <div><label htmlFor="ff">Favourite holiday food</label><input id="ff" value={pr.favFood ?? ''} onChange={setP('favFood')} /></div>}
+        {inGame('ice') && <div><label htmlFor="ft">Favourite tradition</label><input id="ft" value={pr.favTradition ?? ''} onChange={setP('favTradition')} /></div>}
       </div>
       <p className="muted small">Saved as you type. {ageOf(p) != null && `Age ${ageOf(p)}.`} Questions about {name} will never be shown to {name}'s own phone during the game.</p>
     </div>
