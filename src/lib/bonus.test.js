@@ -46,3 +46,16 @@ describe('bonus players', () => {
     expect(resizeTeams(t, 2).length).toBe(2)
   })
 })
+
+import { generations } from './family.js'
+describe('generations', () => {
+  it('counts down the tree, with partners sharing a level', () => {
+    const ps = ['gma', 'gpa', 'mom', 'dad', 'kid', 'inlaw', 'loner'].map(id => ({ id }))
+    const ls = [
+      { type: 'married', a: 'gma', b: 'gpa' }, { type: 'parent', a: 'gma', b: 'mom' }, { type: 'married', a: 'mom', b: 'dad' },
+      { type: 'parent', a: 'mom', b: 'kid' }, { type: 'married', a: 'kid', b: 'inlaw' },
+    ]
+    const g = generations(ps, ls)
+    expect([g.get('gma'), g.get('gpa'), g.get('mom'), g.get('dad'), g.get('kid'), g.get('inlaw'), g.get('loner')]).toEqual([1, 1, 2, 2, 3, 3, null])
+  })
+})

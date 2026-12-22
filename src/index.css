@@ -58,7 +58,7 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
 .tabs a { padding: 8px 14px; border-radius: 99px; background: rgba(22,12,41,.75); text-decoration: none; font-weight: 700 }
 .tabs a.on { background: var(--gold); color: var(--ink) }
 
-.person { display: grid; grid-template-columns: 1.2fr .5fr 1.25fr 1fr 1.2fr 74px 236px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--line) }
+.person { display: grid; grid-template-columns: 1.15fr .45fr .8fr 1.2fr 1fr 1.15fr 74px 236px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--line) }
 .person.head { font-weight: 800; color: var(--soft); font-size: 14px; border: 0 }
 @media (max-width: 760px) {
   .person { grid-template-columns: 1fr 1fr; }
@@ -317,3 +317,33 @@ button.next-step { width: 100%; text-align: left; border: 0; cursor: pointer; fo
 .people-row select { width: auto; max-width: 52%; padding: 2px 6px; flex: none }
 .bonus-tag { margin-left: 6px; font-size: 12px; background: #fff1c2; color: #8a5a00; border-radius: 999px; padding: 1px 8px; white-space: nowrap }
 .loose { margin-top: 12px; padding: 10px 12px; background: #fff4f2; border-radius: 12px }
+
+/* People step: sort, group, drag and drop */
+.people-board { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 16px; margin-top: 16px; align-items: start }
+@media (max-width: 900px) { .people-board { grid-template-columns: 1fr } }
+.people-pool { margin-top: 0; position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow: auto }
+.pool-tools { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px }
+.pool-tools label { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 6px }
+.pool-tools select { width: auto; padding: 4px 8px }
+.pool-group { margin-bottom: 10px }
+.pool-head { font: 800 14px 'Baloo 2', system-ui, sans-serif; color: #8a3a4a; text-transform: uppercase; letter-spacing: .03em; margin: 6px 0 4px }
+.pool-head span { background: #efe3cf; color: #5a4030; border-radius: 999px; padding: 0 7px; margin-left: 4px }
+.chips { display: flex; flex-wrap: wrap; gap: 6px }
+.pchip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; border: 2px solid #e3d3b8; background: #fff; font: 700 14px 'Baloo 2', system-ui, sans-serif; color: #3a2430; cursor: grab; user-select: none }
+.pchip:active { cursor: grabbing }
+.pchip small { font-weight: 600; color: #9a8a7a }
+.pchip.picked { border-color: var(--red, #C8102E); background: #fff0ee; box-shadow: 0 0 0 3px rgba(200,16,46,.15) }
+.pchip.fixed { border-style: solid; border-color: #b08a3a }
+.pchip-dot { width: 11px; height: 11px; border-radius: 50%; border: 2px solid; flex: none }
+.pchip-pin { font-size: 11px }
+.team-zones { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px }
+.team-zone { margin-top: 0; border-top: 8px solid; min-height: 120px; transition: box-shadow .15s, transform .15s }
+.team-zone-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin-bottom: 8px }
+.team-zone-head strong { font: 400 22px 'Berkshire Swash', serif; color: var(--red, #C8102E) }
+.team-zone.can, .loose-zone.can { cursor: pointer; box-shadow: 0 0 0 3px rgba(46,158,79,.35) }
+.team-zone.over, .loose-zone.over { box-shadow: 0 0 0 4px #2E9E4F; transform: scale(1.01) }
+.loose-zone { margin-top: 12px; padding: 10px; border: 2px dashed #e0b8b0; border-radius: 14px; background: #fff7f5 }
+.loose-zone .chips { margin-top: 6px }
+.pick-hint { background: #fff0ee; border-radius: 999px; padding: 4px 6px 4px 12px; font-size: 14px }
+.team-zones > .paper.team-zone, .people-board > .paper.people-pool { margin: 0 }
+.pool-tools label { white-space: nowrap }

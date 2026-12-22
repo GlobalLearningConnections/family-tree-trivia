@@ -13,7 +13,7 @@ import { useNavigate } from 'react-router-dom'
 import { STOPS, RELATIONS } from '../lib/challenges.js'
 import { stopPictures } from '../lib/stopArt.js'
 import { mascotsFor, mascotArt } from '../lib/mascots.js'
-import { ageOf, isKid, kidsManagedBy, describeLink, parentsOf } from '../lib/family.js'
+import { ageOf, isKid, kidsManagedBy, describeLink, parentsOf, generations, households } from '../lib/family.js'
 
 export default function Host() {
   const { code } = useParams()
@@ -77,13 +77,13 @@ function People({ data }) {
       </div>
       {players.length > 0 && (
         <div className="paper">
-          <div className="person head"><span>Name</span><span>Age</span><span>Birthday</span><span>Phone</span><span>Email</span><span title="For a little kid or someone without a smartphone">No phone?</span><span /></div>
+          <div className="person head"><span>Name</span><span>Age</span><span>Boy / girl</span><span>Birthday</span><span>Phone</span><span>Email</span><span title="For a little kid or someone without a smartphone">No phone?</span><span /></div>
           {players.map(p => (
             <div className={`person${p.memorial ? ' memorial' : ''}`} key={p.id}>
               <input aria-label="Name" value={p.name} onChange={set(p, 'name')} />
               {p.memorial ? (
                 <>
-                  <span />
+                  <span /><span />
                   <input aria-label="Birthday" type="date" value={p.birthday} onChange={set(p, 'birthday')} />
                   <span className="mem-note small">✦ In loving memory. Not on a team. Family can share memories of {p.name || 'them'}.</span>
                   <span />
@@ -91,6 +91,7 @@ function People({ data }) {
               ) : (
                 <>
                   <input aria-label="Age" inputMode="numeric" value={p.birthday ? ageOf(p) ?? '' : p.age} disabled={!!p.birthday} onChange={set(p, 'age')} placeholder="Age" />
+                  <select aria-label="Boy or girl" value={p.gender ?? ''} onChange={set(p, 'gender')}><option value="">—</option><option value="boy">Boy</option><option value="girl">Girl</option><option value="nonbinary">Non-binary</option></select>
                   <input aria-label="Birthday" type="date" value={p.birthday} onChange={set(p, 'birthday')} />
                   <input aria-label="Phone" type="tel" value={p.phone} onChange={set(p, 'phone')} placeholder="Phone" />
                   <input aria-label="Email" type="email" value={p.email} onChange={set(p, 'email')} placeholder="Email" />
@@ -664,50 +665,132 @@ function Captains({ data, teams, save }) {
   )
 }
 
+const GENDER = { boy: 'Boys', girl: 'Girls', nonbinary: 'Non-binary' }
+const AGE_BANDS = [[0, 5, 'Under 5'], [5, 10, '5 to 9'], [10, 18, '10 to 17'], [18, 30, '18 to 29'], [30, 50, '30 to 49'], [50, 65, '50 to 64'], [65, 200, '65 and up']]
+const GROUPS = [['age', 'Age group'], ['gen', 'Generation'], ['gender', 'Boy / girl'], ['home', 'Household'], ['phone', 'Phone'], ['bonus', 'Bonus players'], ['team', 'Team'], ['none', 'No groups']]
+
+// People step: everyone as chips you can sort and group, then drag (or tap) onto a team.
+// Anyone placed by hand stays put when you press Suggest again.
 function TeamPeople({ data, teams, save }) {
   const { players, links } = data
   const [seed, setSeed] = useState(1)
-  const nameOf = id => players.find(p => p.id === id)?.name ?? '?'
-  const kindOf = id => bonusKind(players.find(p => p.id === id))
+  const [groupBy, setGroupBy] = useDraft('peopleGroup:' + data.game.code, 'age')
+  const [sortBy, setSortBy] = useDraft('peopleSort:' + data.game.code, 'old')
+  const [picked, setPicked] = useState(null)
+  const [over, setOver] = useState(null)
   const live = players.filter(p => !p.memorial)
-  const placed = new Set(teams.flatMap(t => t.members))
-  const loose = live.filter(p => !placed.has(p.id))
+  const byId = new Map(live.map(p => [p.id, p]))
+  const gens = generations(live, links)
+  const homes = households(live, links)
+  const homeName = new Map()
+  homes.forEach(g => { const names = g.map(id => byId.get(id)?.name ?? '').filter(Boolean); g.forEach(id => homeName.set(id, g.length > 1 ? names.slice(0, 2).join(' & ') + (names.length > 2 ? ` +${names.length - 2}` : '') : 'On their own')) })
+  const teamAt = id => teams.findIndex(t => t.members.includes(id))
+  const fixed = new Set(teams.flatMap(t => t.fixed ?? []))
+  const age = p => ageOf(p)
+  const groupOf = p => {
+    const a = age(p)
+    switch (groupBy) {
+      case 'age': return a == null ? 'Age not known' : AGE_BANDS.find(([lo, hi]) => a >= lo && a < hi)[2]
+      case 'gen': return gens.get(p.id) ? `Generation ${gens.get(p.id)}` : 'Not in the tree yet'
+      case 'gender': return GENDER[p.gender] ?? 'Not filled in'
+      case 'home': return homeName.get(p.id)
+      case 'phone': return p.noPhone ? '📵 No phone' : '📱 Has a phone'
+      case 'bonus': return bonusKind(p) ? `✨ Bonus: ${BONUS_LABEL[bonusKind(p)]}` : 'Regular players'
+      case 'team': return teamAt(p.id) >= 0 ? teamLabel(teams[teamAt(p.id)], teamAt(p.id)) : 'Not on a team'
+      default: return 'Everyone'
+    }
+  }
+  const order = (x, y) => sortBy === 'name' ? x.name.localeCompare(y.name)
+    : sortBy === 'young' ? (age(x) ?? 999) - (age(y) ?? 999) : (age(y) ?? -1) - (age(x) ?? -1)
+  const sorted = [...live].sort(order)
+  const groups = []
+  for (const p of sorted) { const g = groupOf(p); let row = groups.find(x => x[0] === g); if (!row) groups.push(row = [g, []]); row[1].push(p) }
+  if (groupBy === 'age') groups.sort((x, y) => AGE_BANDS.findIndex(b => b[2] === y[0]) - AGE_BANDS.findIndex(b => b[2] === x[0]))
+  if (groupBy === 'gen') groups.sort((x, y) => x[0].localeCompare(y[0], undefined, { numeric: true }))
+
+  const move = (id, to) => {
+    setPicked(null)
+    save(teams.map((t, i) => {
+      const members = t.members.filter(m => m !== id), fx = (t.fixed ?? []).filter(m => m !== id)
+      if (i === to) return { ...t, members: [...members, id], fixed: [...fx, id] }
+      return { ...t, members, fixed: fx, captain: t.captain === id ? null : t.captain }
+    }))
+  }
+  const unplace = id => { setPicked(null); save(teams.map(t => ({ ...t, members: t.members.filter(m => m !== id), fixed: (t.fixed ?? []).filter(m => m !== id), captain: t.captain === id ? null : t.captain }))) }
   const suggest = () => {
-    const pinned = Object.fromEntries(teams.map((t, i) => [t.captain, i]).filter(([id]) => id))
+    const pinned = {}
+    teams.forEach((t, i) => { if (t.captain) pinned[t.captain] = i; (t.fixed ?? []).forEach(id => { if (t.members.includes(id)) pinned[id] = i }) })
     const made = makeTeams(players, links, teams.length, seed, pinned); setSeed(seed + 1)
     save(teams.map((t, i) => ({ ...t, members: made[i].members, captain: t.captain ?? made[i].captain })))
   }
-  const move = (id, to) => save(teams.map((t, i) => ({ ...t, members: i === to ? [...t.members.filter(m => m !== id), id] : t.members.filter(m => m !== id), captain: i !== to && t.captain === id ? null : t.captain })))
-  const Row = ({ id, at }) => (
-    <li className="people-row">
-      <span>{id === teams[at]?.captain && <span title="Captain">⭐ </span>}{nameOf(id)}{kindOf(id) && <span className="bonus-tag">✨ {BONUS_LABEL[kindOf(id)]}</span>}{players.find(p => p.id === id)?.noPhone && <span title="No phone"> 📵</span>}</span>
-      <select aria-label={`Team for ${nameOf(id)}`} value={at ?? ''} onChange={e => e.target.value !== '' && move(id, Number(e.target.value))}>
-        {at == null && <option value="">Not on a team</option>}
-        {teams.map((x, k) => <option key={x.id} value={k}>{teamLabel(x, k)}</option>)}
-      </select>
-    </li>
-  )
+  const unlockAll = () => save(teams.map(t => ({ ...t, fixed: [] })))
+  const drop = to => e => { e.preventDefault(); setOver(null); const id = e.dataTransfer.getData('text/plain'); if (!id) return; if (to == null) unplace(id); else move(id, to) }
+  const zone = to => ({
+    onDragOver: e => { e.preventDefault(); setOver(to ?? 'loose') },
+    onDragLeave: () => setOver(null),
+    onDrop: drop(to),
+    onClick: () => { if (!picked) return; if (to == null) unplace(picked); else move(picked, to) },
+  })
+  const Chip = ({ p, showTeam, inZone }) => {
+    const at = teamAt(p.id)
+    const t = teams[at]
+    return (
+      <button type="button" draggable className={`pchip${picked === p.id ? ' picked' : ''}${fixed.has(p.id) ? ' fixed' : ''}`}
+        onDragStart={e => { e.dataTransfer.setData('text/plain', p.id); e.dataTransfer.effectAllowed = 'move' }}
+        onClick={e => { e.stopPropagation(); if (picked && picked !== p.id && inZone !== undefined) { if (inZone == null) unplace(picked); else move(picked, inZone); return } setPicked(picked === p.id ? null : p.id) }}
+        title={fixed.has(p.id) ? 'Placed by hand: stays put when you suggest again' : 'Drag onto a team, or tap then tap a team'}>
+        {showTeam && <span className="pchip-dot" style={{ background: at >= 0 ? t.colour ?? TEAM_COLOURS[at] : 'transparent', borderColor: at >= 0 ? 'transparent' : '#c9b9a0' }} />}
+        {t?.captain === p.id && '⭐ '}{p.name}
+        {age(p) != null && <small>{age(p)}</small>}
+        {bonusKind(p) && <span className="pchip-bonus" title={`Bonus: ${BONUS_LABEL[bonusKind(p)]}`}>✨</span>}
+        {p.noPhone && <span title="No phone">📵</span>}
+        {fixed.has(p.id) && <span className="pchip-pin" title="Placed by hand">📌</span>}
+      </button>
+    )
+  }
+  const loose = sorted.filter(p => teamAt(p.id) < 0)
   return (
     <>
       <div className="paper">
         <h3>Who's on each team</h3>
-        <p className="muted">Suggest teams spreads ages evenly, splits up couples and households, keeps each captain on their team, and shares out the ✨ bonus players: babies with a parent, kids 5 to 9 on different teams, and the 65+ crowd evenly. Move anyone with the drop-down.</p>
-        <button className="btn" onClick={suggest} disabled={live.length < 2}>{teams.some(t => t.members.some(m => m !== t.captain)) ? '✨ Suggest again' : '✨ Suggest teams'}</button>
-        {loose.length > 0 && (
-          <div className="loose"><strong>Not on a team yet ({loose.length})</strong><ul>{loose.map(p => <Row key={p.id} id={p.id} at={null} />)}</ul></div>
-        )}
+        <p className="muted">Drag anyone onto a team, or tap their name and then tap a team. People you place by hand get a 📌 and stay put when you press Suggest. Suggest fills in everyone else: ages spread evenly, couples and households split up, and the ✨ bonus players shared out (babies with a parent, kids 5 to 9 on different teams, 65+ evenly).</p>
+        <div className="row">
+          <button className="btn" onClick={suggest} disabled={live.length < 2}>{teams.some(t => t.members.some(m => m !== t.captain)) ? '✨ Suggest again' : '✨ Suggest teams'}</button>
+          {fixed.size > 0 && <button className="btn ghost small" onClick={unlockAll}>Let Suggest move the {fixed.size} 📌 too</button>}
+          {picked && <span className="pick-hint">Moving <strong>{byId.get(picked)?.name}</strong>: tap a team <button className="btn ghost small" onClick={() => setPicked(null)}>Cancel</button></span>}
+        </div>
       </div>
-      <div className="stops" style={{ marginTop: 16 }}>
-        {teams.map((t, i) => {
-          const reg = t.members.filter(m => !kindOf(m)), bon = t.members.filter(m => kindOf(m))
-          return (
-            <div key={t.id} className="paper" style={{ borderTop: `8px solid ${t.colour ?? TEAM_COLOURS[i]}`, marginTop: 0 }}>
-              <h3 style={{ margin: 0 }}>{teamLabel(t, i)}</h3>
-              <div className="small muted">{reg.length} players{bon.length > 0 && ` + ${bon.length} bonus`} · 📱 {t.members.filter(id => !players.find(p => p.id === id)?.noPhone).length} with phones</div>
-              <ul className="people-list">{[...reg, ...bon].map(id => <Row key={id} id={id} at={i} />)}</ul>
+      <div className="people-board">
+        <div className="paper people-pool">
+          <div className="pool-tools">
+            <label>Group by <select value={groupBy} onChange={e => setGroupBy(e.target.value)}>{GROUPS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+            <label>Sort by <select value={sortBy} onChange={e => setSortBy(e.target.value)}><option value="old">Oldest first</option><option value="young">Youngest first</option><option value="name">Name</option></select></label>
+          </div>
+          {groups.map(([g, ps]) => (
+            <div key={g} className="pool-group">
+              <div className="pool-head">{g} <span>{ps.length}</span></div>
+              <div className="chips">{ps.map(p => <Chip key={p.id} p={p} showTeam />)}</div>
             </div>
-          )
-        })}
+          ))}
+          <div {...zone(null)} className={`loose-zone${over === 'loose' ? ' over' : ''}${picked ? ' can' : ''}`}>
+            <strong>Not on a team yet ({loose.length})</strong>
+            <div className="chips">{loose.map(p => <Chip key={p.id} p={p} inZone={null} />)}</div>
+            {!loose.length && <span className="small muted">Drop someone here to take them off their team.</span>}
+          </div>
+        </div>
+        <div className="team-zones">
+          {teams.map((t, i) => {
+            const ms = t.members.map(id => byId.get(id)).filter(Boolean).sort(order)
+            const reg = ms.filter(p => !bonusKind(p)), bon = ms.filter(p => bonusKind(p))
+            return (
+              <div key={t.id} {...zone(i)} className={`paper team-zone${over === i ? ' over' : ''}${picked ? ' can' : ''}`} style={{ borderTopColor: t.colour ?? TEAM_COLOURS[i] }}>
+                <div className="team-zone-head"><strong>{teamLabel(t, i)}</strong><span className="small muted">{reg.length} {reg.length === 1 ? "player" : "players"}{bon.length > 0 && ` + ${bon.length} ✨`} · 📱 {ms.filter(p => !p.noPhone).length}</span></div>
+                <div className="chips">{[...reg, ...bon].map(p => <Chip key={p.id} p={p} inZone={i} />)}</div>
+                {!ms.length && <span className="small muted">Drop people here</span>}
+              </div>
+            )
+          })}
+        </div>
       </div>
     </>
   )

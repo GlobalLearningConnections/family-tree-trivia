@@ -73,3 +73,32 @@ export function describeLink(l, nameOf) {
   if (l.type === 'custom') return `${nameOf(l.a)} is ${l.label} ${nameOf(l.b)}`
   return `${nameOf(l.a)} ${labels[l.type] ?? l.type} ${nameOf(l.b)}`
 }
+
+// Which generation someone is in, counted from the oldest people in the tree (1).
+// Partners share a generation; anyone with no family connections gets null.
+export function generations(players, links) {
+  const ids = new Set(players.map(p => p.id))
+  const parents = id => links.filter(l => l.type === 'parent' && l.b === id && ids.has(l.a)).map(l => l.a)
+  const partners = id => links.filter(l => ['married', 'engaged', 'dating'].includes(l.type) && (l.a === id || l.b === id)).map(l => (l.a === id ? l.b : l.a)).filter(x => ids.has(x))
+  const siblings = id => links.filter(l => l.type === 'sibling' && (l.a === id || l.b === id)).map(l => (l.a === id ? l.b : l.a)).filter(x => ids.has(x))
+  const depth = new Map()
+  const seen = new Set()
+  const d = id => {
+    if (depth.has(id)) return depth.get(id)
+    if (seen.has(id)) return 0
+    seen.add(id)
+    const ps = parents(id)
+    const v = ps.length ? Math.max(...ps.map(d)) + 1 : 0
+    depth.set(id, v)
+    return v
+  }
+  players.forEach(p => d(p.id))
+  // Married-in and siblings without parents in the tree take their partner's or sibling's level.
+  for (let k = 0; k < 4; k++) for (const p of players) {
+    if (parents(p.id).length) continue
+    const near = [...partners(p.id), ...siblings(p.id)].map(x => depth.get(x) ?? 0)
+    if (near.length) depth.set(p.id, Math.max(depth.get(p.id) ?? 0, ...near))
+  }
+  const linked = new Set(links.flatMap(l => [l.a, l.b]))
+  return new Map(players.map(p => [p.id, linked.has(p.id) ? depth.get(p.id) + 1 : null]))
+}
