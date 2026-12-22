@@ -32,12 +32,12 @@ function Engine() {
   )
 }
 
-function Car({ team, x, idx, role, last, pts }) {
+function Car({ team, x, idx, role, last, pts, game }) {
   const p = last ? PIECES.caboose : PIECES.car
   const top = BASE - p.h
   const [wx, wy, ww, wh] = p.win
   const id = `mt-${idx}`
-  const pic = team.photo || teamArt(team.name)
+  const pic = team.photo || teamArt(team.name, game)
   const name = team.name || ''
   const long = name.length > 15
   return (
@@ -46,7 +46,7 @@ function Car({ team, x, idx, role, last, pts }) {
       {/* the window: crew photo, or the team's painted picture until it arrives */}
       <g clipPath={`url(#${id}-w)`}>
         <rect x={wx - 2} y={top + wy - 2} width={ww + 4} height={wh + 4} fill="url(#mt-warm)" className="mt-glow" />
-        <image href={pic} x={wx - 2} y={top + wy - 2} width={ww + 4} height={wh + 4} preserveAspectRatio="xMidYMid slice" />
+        <image href={pic} x={wx - 2} y={top + wy - 2} width={ww + 4} height={wh + 4} preserveAspectRatio={team.photo ? "xMidYMid slice" : "xMidYMax meet"} />
         <rect x={wx - 2} y={top + wy - 2} width={ww + 4} height={wh + 4} fill="url(#mt-pane)" />
       </g>
       <image href={`${ART}${last ? 'caboose' : 'car'}.png`} x="0" y={top} width={CAR_W} height={p.h} />
@@ -74,7 +74,7 @@ function Car({ team, x, idx, role, last, pts }) {
 
 
 
-export default function MagicTrain({ teams, sum, rolling = true, rails = true }) {
+export default function MagicTrain({ teams, sum, rolling = true, rails = true, game }) {
   const n = teams.length
   const W = trainWidth(n)
   return (
@@ -93,7 +93,7 @@ export default function MagicTrain({ teams, sum, rolling = true, rails = true })
         <g className="mt-body">
           <Engine />
           {teams.map((t, i) => (
-            <Car key={t.id ?? i} idx={i} x={ENG_W + GAP + i * (CAR_W + GAP)} team={t}
+            <Car game={game} key={t.id ?? i} idx={i} x={ENG_W + GAP + i * (CAR_W + GAP)} team={t}
               role={n > 1 && i === 0 ? 'Conductor' : n > 1 && i === n - 1 ? 'Caboose' : null}
               last={n > 1 && i === n - 1} pts={sum ? (sum[t.id] ?? 0) : null} />
           ))}

@@ -125,7 +125,7 @@ function Boarding({ data, now }) {
         <h2>Roll Call</h2>
         {data.teams.map(t => (
           <div key={t.id} className={`sign-row${b[t.id]?.at != null ? ' aboard' : ''}`} style={{ '--team': t.colour }}>
-            {b[t.id]?.photo ? <img src={b[t.id].photo} alt="" /> : b[t.id]?.name ? <img src={teamArt(t.name)} alt="" onError={e => { e.currentTarget.style.visibility = 'hidden' }} /> : <span className="sign-dot" style={{ background: t.colour }} />}
+            {b[t.id]?.photo ? <img src={b[t.id].photo} alt="" /> : b[t.id]?.name ? <img src={teamArt(t.name, data.game)} alt="" onError={e => { e.currentTarget.style.visibility = 'hidden' }} /> : <span className="sign-dot" style={{ background: t.colour }} />}
             <span><strong>{nameOfP(data, t.captain) || t.name}</strong>{b[t.id]?.at != null ? <em> · {t.name}</em> : b[t.id]?.name ? <em> · {t.name}, taking photo…</em> : <em> · waiting…</em>}</span>
             {b[t.id]?.at != null && <span className="tick">✓</span>}
           </div>
@@ -137,7 +137,7 @@ function Boarding({ data, now }) {
         <p className="big">{aboard.length} of {data.teams.length} aboard</p>
       </div>
       {fresh && <div className="polaroid" key={latest.id}><img src={b[latest.id].photo} alt={`${latest.name} crew photo`} /><span>{latest.name}</span></div>}
-      <div className="boarding-train" style={{ width: `${trainWidth(aboard.length) / trainWidth(Math.max(data.teams.length, 4)) * 95}vw` }}><MagicTrain key={aboard.length} teams={aboard} rails={false} /></div>
+      <div className="boarding-train" style={{ width: `${trainWidth(aboard.length) / trainWidth(Math.max(data.teams.length, 4)) * 95}vw` }}><MagicTrain key={aboard.length} teams={aboard} rails={false} game={data.game} /></div>
     </div>
   )
 }
@@ -298,7 +298,7 @@ function Train({ data, sum, stop }) {
       <div className="tv-card wide">
         <p className="kicker">Leaving {stop?.place ?? 'the station'}</p>
         <h1>All aboard!</h1>
-        <MagicTrain teams={order} sum={sum} />
+        <MagicTrain teams={order} sum={sum} game={data.game} />
       </div>
     </div>
   )

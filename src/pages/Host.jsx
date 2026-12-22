@@ -12,6 +12,7 @@ import { buildDeck } from '../lib/deck.js'
 import { useNavigate } from 'react-router-dom'
 import { STOPS, RELATIONS } from '../lib/challenges.js'
 import { stopPictures } from '../lib/stopArt.js'
+import { mascotsFor, mascotArt } from '../lib/mascots.js'
 import { ageOf, isKid, kidsManagedBy, describeLink, parentsOf } from '../lib/family.js'
 
 export default function Host() {
@@ -20,7 +21,7 @@ export default function Host() {
   if (data === undefined) return <div className="scene" />
   if (!data || !isHost(code)) return <div className="scene"><div className="wrap"><div className="paper">This village wasn't found on this device. <Link to="/">Go home</Link></div></div></div>
   const g = data.game
-  const tabs = [['people', 'People'], ['connections', 'Connections'], ['tree', 'Family tree'], ['stops', 'Village stops'], ['invites', 'Invites'], ['questions', 'Questions'], ['teams', 'Teams and start'], ['settings', 'Settings']]
+  const tabs = [['people', 'People'], ['connections', 'Connections'], ['tree', 'Family tree'], ['stops', 'Village stops'], ['invites', 'Invites'], ['questions', 'Questions'], ['mascots', 'Mascots'], ['teams', 'Teams and start'], ['settings', 'Settings']]
   return (
     <div className="scene">
       <div className="lights" aria-hidden="true" />
@@ -37,6 +38,7 @@ export default function Host() {
           <Route path="stops/:stop" element={<StopPage data={data} />} />
           <Route path="questions" element={<Questions data={data} />} />
           <Route path="settings" element={<Settings data={data} />} />
+          <Route path="mascots" element={<Mascots data={data} />} />
           <Route path="teams" element={<Teams data={data} />} />
           <Route path="*" element={<Navigate to="people" replace />} />
         </Routes>
@@ -114,7 +116,8 @@ const NEXT = {
   tree: ['stops', 'Village stops', 'Pick which challenges to play tonight and how many questions each.'],
   stops: ['invites', 'Invites', 'Text or email everyone their own link to fill in a profile and send fun facts.'],
   invites: ['questions', 'Questions', 'See what the family has sent in, and skip anything you don’t want.'],
-  questions: ['teams', 'Teams and start', 'Make fair teams, then start game night.'],
+  questions: ['mascots', 'Mascots', 'Meet the team mascots, and rename any of them.'],
+  mascots: ['teams', 'Teams and start', 'Make fair teams, then start game night.'],
 }
 function NextStep({ code }) {
   const tab = useLocation().pathname.split('/')[3]
@@ -127,6 +130,46 @@ function NextStep({ code }) {
     </Link>
   )
 }
+
+// The Mascots tab: every team mascot, its name (editable) and a preview of a
+// whole team of them, from 1 to 10.
+function Mascots({ data }) {
+  const { game } = data
+  const names = game.settings?.mascotNames ?? {}
+  const [counts, setCounts] = useDraft('mascotCounts:' + game.code, {})
+  const rename = (id, v) => updateGame(game.code, { settings: { mascotNames: { ...names, [id]: v } } })
+  const set = (id, n) => setCounts({ ...counts, [id]: Math.max(1, Math.min(10, n)) })
+  return (
+    <>
+      <div className="paper">
+        <h2>Team mascots</h2>
+        <p className="muted">Each team rides as one of these characters. Tap a name to change it, and use − and + to see what a team of up to 10 looks like. Captains pick their mascot on game night.</p>
+      </div>
+      <div className="mascot-grid">
+        {mascotsFor(game).map(m => {
+          const n = counts[m.id] ?? 1
+          return (
+            <div key={m.id} className="paper mascot-card">
+              <div className={`mascot-stage n${Math.min(n, 10)}`}>
+                {Array.from({ length: n }, (_, k) => (
+                  <img key={k} className="mascot-fig" src={mascotArt(m, k)} alt={k ? '' : m.name}
+                    style={{ '--d': `${(k * 0.37 + m.id.length * 0.11) % 1.6}s`, '--t': `${2.2 + ((k * 7) % 5) * 0.18}s`, '--s': 1 - ((k * 3) % 4) * 0.04, '--r': `${k % 2 ? -3 : 3}deg`, zIndex: 20 - Math.abs(k - (n - 1) / 2) * 2 | 0 }} />
+                ))}
+              </div>
+              <input className="mascot-name" aria-label={`Name for the ${m.id} team`} value={names[m.id] ?? m.name} placeholder={MASCOT_DEFAULT[m.id]} maxLength={30} onChange={e => rename(m.id, e.target.value)} />
+              <div className="mascot-count">
+                <button className="btn ghost" aria-label="One fewer" disabled={n <= 1} onClick={() => set(m.id, n - 1)}>−</button>
+                <span><strong>{n}</strong> on the team</span>
+                <button className="btn ghost" aria-label="One more" disabled={n >= 10} onClick={() => set(m.id, n + 1)}>+</button>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </>
+  )
+}
+const MASCOT_DEFAULT = Object.fromEntries(mascotsFor(null).map(m => [m.id, m.name]))
 
 // The Family tree tab: the whole family to look at. Tap anyone for their card.
 function TreeTab({ data }) {

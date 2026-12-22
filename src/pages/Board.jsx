@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useGame, shrinkPhoto } from '../lib/useGame.js'
 import { board, uploadPhoto } from '../lib/store.js'
-import { TEAM_NAMES, teamArt } from '../lib/challenges.js'
+import { teamArt } from '../lib/challenges.js'
+import { mascotsFor, mascotArt } from '../lib/mascots.js'
 import Garland from '../components/Garland.jsx'
 
 // The captain's boarding pass: pick a team name, then send the crew photo. Teams join
@@ -69,9 +70,9 @@ export default function Board() {
       {!mine?.name && <div className="badge">Step 1 of 2</div>}
       <h2>Pick your team name</h2>
       <div className="name-picks">
-        {TEAM_NAMES.map(n => (
-          <button type="button" key={n} className={`name-pick${name === n ? ' on' : ''}`} onClick={() => setName(n)}>
-            <img src={teamArt(n)} alt="" onError={e => { e.currentTarget.style.display = 'none' }} /><span>{n}</span>
+        {mascotsFor(data.game).filter(m => !(data.game.settings?.mascotsOff ?? []).includes(m.id)).map(m => (
+          <button type="button" key={m.id} className={`name-pick${name === m.name ? ' on' : ''}`} onClick={() => setName(m.name)}>
+            <img src={mascotArt(m)} alt="" /><span>{m.name}</span>
           </button>
         ))}
       </div>
@@ -86,7 +87,7 @@ export default function Board() {
       <Shell>
         {head}
         <div className="paper board-step">
-          <div className="team-chip"><img src={teamArt(mine.name)} alt="" onError={e => { e.currentTarget.style.display = 'none' }} /><strong>{mine.name}</strong>
+          <div className="team-chip"><img src={teamArt(mine.name, data.game)} alt="" onError={e => { e.currentTarget.style.display = 'none' }} /><strong>{mine.name}</strong>
             <button className="btn ghost small" onClick={() => { setName(mine.name); setRenaming(true) }}>Change</button></div>
           {mine.at != null && <p className="small muted">A game master put you on the train as car {place + 1}. Add your photo any time.</p>}
           <div className="badge">Step 2 of 2</div>

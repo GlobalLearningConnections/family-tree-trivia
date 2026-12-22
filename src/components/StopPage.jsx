@@ -96,7 +96,7 @@ export default function StopPage({ data }) {
             <p className="small muted">One car per team. After every round the train reshuffles: the leading team rides right behind the engine as the Conductor, and last place rides at the back as the Caboose.{real ? '' : ' These are example team names until you make teams.'}</p>
             <div className="station-scene" style={{ backgroundImage: `url(${stationTrack()})` }}>
               <span className="gallery-snow" aria-hidden="true" />
-              <div className="station-train"><MagicTrain key={shown.length} teams={shown} rails={false} /></div>
+              <div className="station-train"><MagicTrain key={shown.length} teams={shown} rails={false} game={data.game} /></div>
             </div>
           </div>
         )
