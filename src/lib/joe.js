@@ -1,4 +1,5 @@
-// Grandfather Joe's sound board: the lines, who he says them to, and the one place that
+// Father Christmas's sound board (he was first called Grandfather Joe, so "joe" stays in
+// the code, file and storage names): the lines, who he says them to, and the one place that
 // asks for a new recording. Ready-made lines are files in public/voice/joe; anything
 // with a family name is recorded privately by the "joe" server function, never here.
 
@@ -23,26 +24,26 @@ export const readyLine = id => READY.find(l => l.id === id)
 // "be a good chap" for a boy, and so on. Not filled in or non-binary: "a good sport".
 const good = p => ({ boy: 'a good chap', girl: 'a dear' })[p?.gender] ?? 'a good sport'
 
-// Words in [brackets] tell Joe how to say it. They're never read out or shown.
+// Words in [brackets] tell him how to say it. They're never read out or shown.
 export const CHEEKY = [
   { id: 'quiet', label: 'Quiet down', say: (n, p) => `[playfully] Okay, ${n}, be ${good(p)} and quiet down, so we can start the show.` },
   { id: 'sit', label: 'Come and sit', say: n => `[playfully] ${n}! Your seat is getting cold. Do come and sit down.` },
   { id: 'wait', label: 'We’re all waiting', say: n => `[dryly] We are all waiting for you, ${n}. Take your time. It's only Christmas.` },
   { id: 'cookies', label: 'Step away from the cookies', say: n => `[mischievously] ${n}... step away from the cookies. We can all see you.` },
-  { id: 'peek', label: 'No peeking', say: n => `[playfully] No peeking, ${n}! Santa is watching. And so am I.` },
+  { id: 'peek', label: 'No peeking', say: n => `[playfully] No peeking, ${n}! I am Father Christmas. I see everything.` },
   { id: 'hint', label: 'Was that a hint?', say: n => `[suspiciously] ${n}... was that a hint I heard? Zip it!` },
   { id: 'cheers', label: 'Three cheers', say: n => `[delighted] Three cheers for ${n}! Hip hip... hooray!` },
 ]
 
 const TITLE = /^(aunt|auntie|aunty|uncle|grand\w*|gran|granny|nan|nana|nanny|papa|pop|pops|poppa|great|cousin|mr|mrs|ms|dr|baby|little|big)\b\.?/i
-// What Joe calls someone: the name Alyssa set, or "Uncle Chuck", or just the first name.
+// What he calls someone: the name the game master set, or "Uncle Chuck", or just the first name.
 export function joeName(p) {
   const set = p.joeName?.trim()
   if (set) return set
   const name = (p.name ?? '').trim()
   return TITLE.test(name) ? name : name.split(/\s+/)[0]
 }
-// Joe only teases people who are here: nobody the family is remembering.
+// He only teases people who are here: nobody the family is remembering.
 export const joePeople = players => (players ?? []).filter(p => !p.memorial && p.name?.trim())
   .sort((a, b) => joeName(a).localeCompare(joeName(b)))
 
@@ -66,16 +67,16 @@ export const tidy = t => (t ?? '').replace(/\s+/g, ' ').trim()
 // The line without its [how to say it] notes, for the browser's voice and for showing.
 export const spoken = t => tidy((t ?? '').replace(/\[[^\]]*\]/g, ' '))
 
-// Why Joe's own voice wasn't used, in words for the phone.
+// Why his own voice wasn't used, in words for the phone.
 const WHY = {
-  no_key: 'Joe’s own voice isn’t switched on for new lines yet',
+  no_key: 'Father Christmas’s own voice isn’t switched on for new lines yet',
   bad_key: 'ElevenLabs didn’t accept the key',
   credits: 'the ElevenLabs credits have run out',
   limit: 'the credits set aside for new lines are used up',
-  not_allowed: 'Joe’s own voice isn’t set up for this village',
+  not_allowed: 'Father Christmas’s own voice isn’t set up for this village',
   preview: 'previews don’t use credits',
 }
-export const why = error => WHY[error] ?? 'Joe’s own voice couldn’t be reached'
+export const why = error => WHY[error] ?? 'Father Christmas’s own voice couldn’t be reached'
 
 // About how many more typed lines fit in what's left (a typical line is 90 letters).
 export const linesLeft = s => (s?.limit == null ? null : Math.max(0, Math.floor((s.limit - s.used) / 46)))

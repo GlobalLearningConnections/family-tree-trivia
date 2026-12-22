@@ -53,7 +53,7 @@ export function stopNarrator() {
 }
 export const narratorBusy = () => !!joe || (!!audio && !audio.paused && !audio.ended)
 
-// ---- Grandfather Joe's sound board ----
+// ---- Father Christmas's sound board ----
 // Says a line right now, over whatever the narrator or a host was saying. A new screen's
 // line waits until he's done. If the recording won't play, the browser's voice says it.
 export const onJoe = fn => { hush = fn }

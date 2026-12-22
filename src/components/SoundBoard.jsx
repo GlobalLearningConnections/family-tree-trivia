@@ -6,7 +6,7 @@ import { READY, CHEEKY, joeName, joePeople, welcomes, spoken, tidy, why, linesLe
 const SAVED = code => 'ftt:joe:' + code
 const readSaved = code => { try { return JSON.parse(localStorage.getItem(SAVED(code)) || '[]') } catch { return [] } }
 
-// The game master's phone: tap a line and Grandfather Joe says it on the TV.
+// The game master's phone: tap a line and Father Christmas says it on the TV.
 export default function SoundBoard({ data, open = false }) {
   const code = data.game.code
   const [tab, setTab] = useState('ready')
@@ -49,7 +49,7 @@ export default function SoundBoard({ data, open = false }) {
   function stop() {
     turn.current++
     setBusy(false)
-    send({ stop: true }, 'Joe has stopped.')
+    send({ stop: true }, 'Father Christmas has stopped.')
   }
   // Record a line (free if he's said it before), then play it unless it's only being saved.
   async function speak(raw, play = true) {
@@ -57,7 +57,7 @@ export default function SoundBoard({ data, open = false }) {
     if (!spoken(text)) return
     const mine = ++turn.current
     setBusy(true)
-    setNote(play ? 'Joe is clearing his throat…' : 'Recording it for later…')
+    setNote(play ? 'Father Christmas is clearing his throat…' : 'Recording it for later…')
     const r = await recordJoe(code, text)
     if (r.limit != null) setStatus(s => ({ ...s, used: r.used, limit: r.limit }))
     if (mine !== turn.current) return
@@ -76,7 +76,7 @@ export default function SoundBoard({ data, open = false }) {
   const left = status?.ready ? linesLeft(status) : null
   return (
     <details className="paper joe-board" open={open}>
-      <summary><h3>🎙 Grandfather Joe’s sound board</h3></summary>
+      <summary><h3>🎙 Father Christmas’s sound board</h3></summary>
       <div className="joe-tabs" role="group" aria-label="Kind of line">
         {[['ready', 'Ready-made'], ['family', 'Family'], ['type', 'Type a line']].map(([id, l]) => (
           <button key={id} type="button" className={tab === id ? 'on' : ''} aria-pressed={tab === id} onClick={() => setTab(id)}>{l}</button>
@@ -106,7 +106,7 @@ export default function SoundBoard({ data, open = false }) {
       </>)}
 
       {tab === 'type' && (<>
-        <label htmlFor="joe-typed">What should Joe say?</label>
+        <label htmlFor="joe-typed">What should Father Christmas say?</label>
         <textarea id="joe-typed" maxLength={MAX_TYPED} value={typed} onChange={e => setTyped(e.target.value)} placeholder="Okay Uncle Chuck, be a good chap and quiet down so we can start the show." />
         <div className="small muted" style={{ textAlign: 'right' }}>{typed.length} of {MAX_TYPED}</div>
         <div className="row">
@@ -126,19 +126,19 @@ export default function SoundBoard({ data, open = false }) {
 
       <div className="joe-foot">
         <p role="status" className="small">{note || (tab === 'ready' ? 'Tap a line and it plays on the TV.' : status && !status.ready ? `For now the TV’s built-in voice says these, because ${why(status.error ?? 'no_key')}.` : left != null ? `About ${left} new lines left. Repeats are free.` : '')}</p>
-        <button type="button" className="btn ghost small" onClick={stop}>◼ Stop Joe</button>
+        <button type="button" className="btn ghost small" onClick={stop}>◼ Stop</button>
       </div>
     </details>
   )
 }
 
-// "Charles" in People, "Uncle Chuck" to Joe.
+// "Charles" in People, "Uncle Chuck" to Father Christmas.
 function JoeCalls({ person, save }) {
   const [name, setName] = useState(joeName(person))
   const done = () => { if (tidy(name) !== joeName(person)) save(tidy(name)) }
   return (
     <div>
-      <label htmlFor="joe-name">Joe calls them</label>
+      <label htmlFor="joe-name">Father Christmas calls them</label>
       <input id="joe-name" value={name} maxLength={40} onChange={e => setName(e.target.value)} onBlur={done} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} />
       <p className="small muted" style={{ margin: '4px 0 0' }}>Type a nickname, or spell it the way it sounds if he says it wrong.</p>
     </div>
