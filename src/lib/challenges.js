@@ -1,6 +1,8 @@
 import { MASCOTS, mascotOf, mascotArt } from './mascots.js'
 // Every village stop. `asks` says what players send in for it (null = the game builds it).
-export const STOPS = [
+// `out: true` takes a stop out of the whole game: setup, questions, train route and
+// run-throughs. Delete that word to bring it back, with its saved settings as they were.
+const ALL_STOPS = [
   {
     id: 'express', name: 'The Christmas Eve Express', place: 'Village Train Station', art: 'street',
     kind: 'opening', scored: false,
@@ -54,13 +56,13 @@ export const STOPS = [
     what: 'Each team gets a song. Sing along with the words on the TV, and when the singer drops out, your team keeps singing! Everyone else rates you 1 to 5 stars.',
   },
   {
-    id: 'likely', name: 'Most Likely To', place: 'The Reindeer Stables', art: 'gate',
+    id: 'likely', out: true, name: 'Most Likely To', place: 'The Reindeer Stables', art: 'gate',
     kind: 'poll', type: 'Family Poll', defaultCount: 3,
     what: 'Everyone votes who is most likely to... Teams score by guessing what the family picked.',
     asks: null,
   },
   {
-    id: 'ice', name: 'Thin Ice', place: 'The Frozen Pond', art: 'bridge',
+    id: 'ice', out: true, name: 'Thin Ice', place: 'The Frozen Pond', art: 'bridge',
     kind: 'mixed', type: 'Double points', defaultCount: 4,
     what: 'The juiciest questions for double points. Wrong answers never cost points.',
     asks: null,
@@ -82,6 +84,9 @@ export const STOPS = [
     what: 'The village becomes the North Pole, and presents are opened one at a time to reveal the winners and prizes.',
   },
 ]
+
+export const STOPS = ALL_STOPS.filter(s => !s.out)
+export const inGame = id => STOPS.some(s => s.id === id)
 
 export const RELATIONS = [
   { id: 'married', label: 'married to', mutual: true },

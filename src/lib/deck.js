@@ -1,6 +1,6 @@
 // Builds the night's questions from what the family sent in and their profiles.
 import { storyTimes } from './crier.js'
-import { STOPS, LIKELY_PROMPTS } from './challenges.js'
+import { STOPS, inGame, LIKELY_PROMPTS } from './challenges.js'
 import { ageOf } from './family.js'
 import { songsOf } from './songs.js'
 
@@ -30,7 +30,8 @@ export function buildDeck({ game, players, subs, teams = [] }, seed = 1) {
   // A question about someone we've lost carries their name, so the TV can show it gently.
   const remember = ids => ids.filter(isMem).map(id => players.find(p => p.id === id).name)
   const S = game.settings
-  const on = id => S.stops?.[id]?.on !== false
+  // A village saved before a stop was taken out may still have it ticked.
+  const on = id => inGame(id) && S.stops?.[id]?.on !== false
   const want = id => Number(S.stops?.[id]?.count ?? STOPS.find(s => s.id === id)?.defaultCount ?? 0)
   const usable = subs.filter(s => s.status !== 'skip' && players.some(p => p.id === s.about))
   const used = new Set()

@@ -4,6 +4,7 @@ import { buildDeck, nameOptions } from './deck.js'
 import { makeTeams } from './teams.js'
 import { scoreQuestion, totals } from './score.js'
 import { defaultStops } from './challenges.js'
+import { makeSteps } from './steps.js'
 
 const players = Array.from({ length: 16 }, (_, i) => ({ id: 'p' + i, name: 'P' + i, age: 8 + i * 4, profile: i % 2 ? { favMovie: 'Elf' + i, babyPhoto: 'x' } : {} }))
 const links = [
@@ -36,11 +37,23 @@ describe('deck', () => {
   it('builds questions for every chosen stop without reusing a fact', () => {
     const d = buildDeck({ game, players, subs })
     const stops = new Set(d.map(q => q.stop))
-    for (const s of ['letters', 'lightup', 'trim', 'tales', 'jar', 'portraits', 'carols', 'likely', 'ice', 'snowball']) expect(stops.has(s)).toBe(true)
+    for (const s of ['letters', 'lightup', 'trim', 'tales', 'jar', 'portraits', 'carols', 'snowball']) expect(stops.has(s)).toBe(true)
     const quotes = d.filter(q => q.quote).map(q => q.quote)
     expect(new Set(quotes).size).toBe(quotes.length)
     expect(d.filter(q => q.stop === 'letters')).toHaveLength(3)
     expect(new Set(d.map(q => q.id)).size).toBe(d.length)
+  })
+  it('leaves out stops taken out of the game, even when a saved village has them ticked', () => {
+    const saved = { ...defaultStops(), likely: { on: true, count: 3 }, ice: { on: true, count: 4 } }
+    const d = buildDeck({ game: { ...game, settings: { ...game.settings, stops: saved } }, players, subs })
+    const steps = makeSteps([...d, { id: 'old', stop: 'ice', kind: 'choice' }]) // a night built before the change
+    for (const id of ['likely', 'ice']) {
+      expect(d.some(q => q.stop === id)).toBe(false)
+      expect(steps.some(s => s.stop === id)).toBe(false)
+    }
+    const order = [...new Set(steps.map(s => s.stop).filter(Boolean))]
+    expect(order.slice(-4)).toEqual(['carols', 'snowball', 'mailbox', 'northpole'])
+    expect(d.at(-1)).toMatchObject({ stop: 'snowball', bet: true })
   })
   it('skips stops that are turned off', () => {
     const g = { ...game, settings: { ...game.settings, stops: { ...defaultStops(), tales: { on: false, count: 3 } } } }

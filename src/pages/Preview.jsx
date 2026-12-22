@@ -30,6 +30,7 @@ function Round({ code, stop, auto, again }) {
   useEffect(() => {
     let on = true
     loadGame(code).then(real => {
+      if (!STOPS.some(x => x.id === stop)) throw new Error('That stop isn’t in the game.')
       if (!real) throw new Error('That village wasn’t found on this device.')
       return makePreview(real, stop)
     }).then(c => on && setPv(c)).catch(e => on && setErr(e.message || 'The preview couldn’t start.'))

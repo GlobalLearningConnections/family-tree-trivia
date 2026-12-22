@@ -383,7 +383,7 @@ function Invites({ data }) {
       {remembered.length > 0 && (
         <div className="paper memory-box" style={{ marginTop: 16 }}>
           <h3 style={{ marginTop: 0 }}>✦ In loving memory</h3>
-          <p className="small muted">Everyone's invite page asks them to share a memory of {remembered.map(p => p.name).join(' and ')}. You can also fill in favourites, a baby photo and memories yourself here.</p>
+          <p className="small muted">Everyone's invite page asks them to share a memory of {remembered.map(p => p.name).join(' and ')}. You can also fill in photos and memories yourself here.</p>
           {remembered.map(p => (
             <div key={p.id} className="row" style={{ justifyContent: 'space-between', padding: '6px 0' }}>
               <div><strong>{p.name}</strong><div className="small muted">{(n => `${n} ${n === 1 ? 'memory' : 'memories'} shared`)(subs.filter(s => s.about === p.id).length)}</div></div>
@@ -477,7 +477,7 @@ function Questions({ data }) {
         {Object.keys(SUB_LABEL).map(k => <span key={k} className="badge">{SUB_PLURAL[k]}: {subs.filter(s => s.kind === k).length}</span>)}
         <span className="badge">Baby photos: {babies}</span><span className="badge">Favourites: {favs}</span>
       </div>
-      <p className="muted small">Skip anything you don't want in the game. Quick-fire, Put in Order and Most Likely To questions are built from profiles when the game starts.</p>
+      <p className="muted small">Skip anything you don't want in the game. Quick-fire and Put in Order questions are built from profiles when the game starts.</p>
       {subs.length === 0 && <p>Nothing yet. Send the invites!</p>}
       {[...subs].sort((x, y) => y.at - x.at).map(s => (
         <div key={s.id} style={{ borderBottom: '1px dashed var(--line)', padding: '10px 0', opacity: s.status === 'skip' ? 0.5 : 1 }}>
