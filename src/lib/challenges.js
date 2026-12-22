@@ -51,7 +51,7 @@ export const STOPS = [
   {
     id: 'carols', name: 'Whose Favourite?', place: "Carolers' Corner", art: 'square',
     kind: 'who', type: 'Whose Favourite?', defaultCount: 3,
-    what: 'A favourite song, movie or food appears. Pick whose favourite it is.',
+    what: 'A favourite song, movie, food or tradition appears. Tap the name of the person it belongs to.',
     asks: 'favourites',
   },
   {

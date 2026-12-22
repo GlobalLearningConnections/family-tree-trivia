@@ -446,3 +446,20 @@ input.age-missing { border-color: #e88 ; background: #fff2f2 }
 @keyframes globe-burst { 0% { opacity: 1; transform: none } 100% { opacity: 0; transform: translate(var(--bx, 0), 140%) scale(.4) } }
 @keyframes globe-glow { 0% { box-shadow: 0 0 0 .6vh rgba(255,255,255,.75), 0 0 0 rgba(255,230,150,0) } 30% { box-shadow: 0 0 0 .6vh #fff, 0 0 8vh rgba(255,230,150,.95) } 100% { box-shadow: 0 0 0 .6vh rgba(255,255,255,.75), 0 0 4vh rgba(180,220,255,.7) } }
 @media (prefers-reduced-motion: reduce) { .globe-glass, .snow-globe.stage-4 .globe-glass { animation: none } .snow-globe.stage-4 .globe-snow span { animation: none; opacity: 0 } }
+
+/* Whose Favourite? */
+.fav-card { display: flex; align-items: center; gap: 2.4vh; margin: 1vh auto 2vh; width: fit-content; max-width: 90%; padding: 2vh 3.6vh; border-radius: 2vh;
+  background: linear-gradient(#a3242f, #7a1a24); border: .5vh solid #e8b33a; box-shadow: 0 1.2vh 3vh rgba(0,0,0,.35); color: #fff4d6; animation: fav-in .7s ease-out both }
+.fav-icon { font-size: 8vh; line-height: 1; filter: drop-shadow(0 .4vh .6vh rgba(0,0,0,.4)) }
+.fav-what { font-size: 2.6vh; text-transform: uppercase; letter-spacing: .15em; color: #ffd98a }
+.fav-value { font-family: 'Berkshire Swash', serif; font-size: 6vh; line-height: 1.1 }
+@keyframes fav-in { from { opacity: 0; transform: translateY(2vh) scale(.95) } to { opacity: 1; transform: none } }
+.host-char.figgy { aspect-ratio: var(--figgy-ar) }
+.host-char.figgy.bravo { animation: figgy-bow 1.4s ease-in-out 1 }
+@keyframes figgy-bow { 0%, 100% { transform: none } 40% { transform: rotate(-10deg) translateY(1vh) } 70% { transform: rotate(4deg) } }
+.crier-bubble.sung { font-style: italic }
+.crier-box .notes { position: absolute; left: 10%; top: 30%; pointer-events: none }
+.crier-box .notes span { position: absolute; font-size: 4vh; color: #ffd98a; text-shadow: 0 0 1vh rgba(255,200,100,.8); animation: note-float 2.4s ease-out infinite; opacity: 0 }
+.crier-box .notes span:nth-child(2) { left: 3vh; animation-delay: .8s } .crier-box .notes span:nth-child(3) { left: -2vh; animation-delay: 1.6s }
+@keyframes note-float { 0% { opacity: 0; transform: translateY(0) rotate(-10deg) } 20% { opacity: 1 } 100% { opacity: 0; transform: translateY(-12vh) rotate(15deg) } }
+@media (prefers-reduced-motion: reduce) { .fav-card, .host-char.figgy.bravo, .crier-box .notes span { animation: none } .crier-box .notes { display: none } }

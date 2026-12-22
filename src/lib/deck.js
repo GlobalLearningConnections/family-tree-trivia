@@ -74,17 +74,17 @@ export function buildDeck({ game, players, subs }, seed = 1) {
       const facts = []
       for (const p of players) {
         const pr = p.profile ?? {}
-        if (pr.favSong) facts.push([p, `Whose favourite Christmas song is "${pr.favSong}"?`])
-        if (pr.favMovie) facts.push([p, `Whose favourite Christmas movie is "${pr.favMovie}"?`])
-        if (pr.favFood) facts.push([p, `Whose favourite holiday food is ${pr.favFood}?`])
-        if (pr.favTradition) facts.push([p, `Whose favourite tradition is ${pr.favTradition}?`])
+        if (pr.favSong) facts.push([p, `Whose favourite Christmas song is "${pr.favSong}"?`, { what: 'Christmas song', icon: '🎵', value: pr.favSong }])
+        if (pr.favMovie) facts.push([p, `Whose favourite Christmas movie is "${pr.favMovie}"?`, { what: 'Christmas movie', icon: '🎬', value: pr.favMovie }])
+        if (pr.favFood) facts.push([p, `Whose favourite holiday food is ${pr.favFood}?`, { what: 'holiday food', icon: '🍪', value: pr.favFood }])
+        if (pr.favTradition) facts.push([p, `Whose favourite tradition is ${pr.favTradition}?`, { what: 'tradition', icon: '🎁', value: pr.favTradition }])
       }
       const out = [], seen = new Set()
-      for (const [p, prompt] of shuffle(facts, r)) {
+      for (const [p, prompt, fav] of shuffle(facts, r)) {
         if (out.length >= n) break
         if (seen.has(p.id) && facts.length > n) continue
         seen.add(p.id)
-        out.push(Q('carols', { kind: 'choice', prompt, options: nameOptions(p.id, players, r), answer: p.id, about: [p.id] }))
+        out.push(Q('carols', { kind: 'choice', prompt, fav, options: nameOptions(p.id, players, r), answer: p.id, about: [p.id] }))
       }
       return out
     },

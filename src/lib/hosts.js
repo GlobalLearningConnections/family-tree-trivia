@@ -5,6 +5,7 @@ export const HOSTS = {
   jar: { name: 'Miss Peppermint Puff', short: 'Miss Puff' },
   portraits: { name: 'Monsieur Flashbulb', short: 'Flashbulb' },
   globe: { name: 'Professor Flurry', short: 'Flurry' },
+  carols: { name: 'Maestro Figgy', short: 'Figgy' },
 }
 
 // Miss Puff's lines for Peppermint Predictions. She teases the guesses and the jar,
@@ -51,4 +52,20 @@ export const flurryDuring = (q, stage) => PEER[Math.min(PEER.length - 1, stage)]
 export function flurryReveal(q, name) {
   if (q.remembering) return `Ah… it’s ${name}. A memory we keep safe, right here in the globe.`
   return `Hoo! It’s ${name}! I knew it all along… probably!`
+}
+
+// Maestro Figgy's lines for Whose Favourite?. He sings every clue to a made-up tune,
+// slightly off-key; someone we're remembering gets a gentle line instead.
+const TRILL = ['La la LAAA', 'Fa-la-dee-dum', 'Tra-la-lee', 'Doo-be-dee-doo']
+const HUSH = [
+  'Ahem! A little louder, choir… who could it be?',
+  'Bravo! Bravissimo! Now… whose is it?',
+  'My baton senses a guess coming!',
+  'Hold that note… and tap that name!',
+]
+export const figgyOpen = q => q.fav ? `♪ ${pick(TRILL, q.fav.value.length)}… somebody’s favourite ${q.fav.what}… is ${q.fav.value}! ♪` : '♪ Whose favourite is this? ♪'
+export const figgyDuring = (q, i) => pick(HUSH, i)
+export function figgyReveal(q, name) {
+  if (q.remembering) return `♪ Softly now… it was ${name}’s favourite. We remember. ♪`
+  return `♪ It’s ${name}! Bra-VOOO! ♪`
 }
