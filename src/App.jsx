@@ -8,10 +8,12 @@ import Me from './pages/Me.jsx'
 import Tv from './pages/Tv.jsx'
 import Play from './pages/Play.jsx'
 import Gm from './pages/Gm.jsx'
+import SealMenu from './components/SealMenu.jsx'
 
 export default function App() {
   return (
     <HashRouter>
+      <SealMenu />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />

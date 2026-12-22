@@ -36,7 +36,7 @@ export default function Gm() {
   return (
     <div className="scene">
       <div className="wrap" style={{ maxWidth: 760 }}>
-        <div className="row" style={{ justifyContent: 'space-between' }}>
+        <div className="row gm-top" style={{ justifyContent: 'space-between' }}>
           <h2 style={{ margin: 0 }}>Game master</h2>
           <span className="row small"><a className="btn gold small" href={`#/tv/${code}`} target="_blank" rel="noreferrer">Open TV screen</a><Link className="btn ghost small" style={{ background: 'var(--paper)' }} to={`/host/${code}/people`}>Setup</Link></span>
         </div>
