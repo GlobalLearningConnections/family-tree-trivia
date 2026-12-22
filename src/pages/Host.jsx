@@ -14,6 +14,7 @@ import { STOPS, RELATIONS } from '../lib/challenges.js'
 import { stopPictures } from '../lib/stopArt.js'
 import { mascotsFor, mascotArt } from '../lib/mascots.js'
 import { ageOf, isKid, kidsManagedBy, describeLink, parentsOf, generations, households } from '../lib/family.js'
+import Garland from '../components/Garland.jsx'
 
 export default function Host() {
   const { code } = useParams()
@@ -24,7 +25,7 @@ export default function Host() {
   const tabs = [['people', 'People'], ['connections', 'Connections'], ['tree', 'Family tree'], ['stops', 'Village stops'], ['invites', 'Invites'], ['questions', 'Questions'], ['mascots', 'Mascots'], ['teams', 'Teams and start'], ['settings', 'Settings']]
   return (
     <div className="scene">
-      <div className="lights" aria-hidden="true" />
+      <div className="lights" aria-hidden="true"><Garland count={44} strip /></div>
       <div className="wrap">
         <h1>The {g.family} Christmas Village</h1>
         <div className="row"><span className="badge">Game code {g.code}</span><SaveStatus code={code} /><span>{g.date ? showDay(g.date, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : 'No date set yet'}</span></div>

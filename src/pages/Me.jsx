@@ -6,6 +6,7 @@ import { kidsManagedBy, ageOf } from '../lib/family.js'
 import { showDay } from '../lib/dates.js'
 import { useDraft } from '../lib/useDraft.js'
 import SaveStatus from '../components/SaveStatus.jsx'
+import Garland from '../components/Garland.jsx'
 
 export default function Me() {
   const { token } = useParams()
@@ -21,7 +22,7 @@ export default function Me() {
   if (me.memorial) return <MemoryPage token={token} game={game} p={me} subs={subs.filter(s => s.about === me.id)} />
   return (
     <div className="scene">
-      <div className="lights" aria-hidden="true" />
+      <div className="lights" aria-hidden="true"><Garland count={44} strip /></div>
       <div className="wrap" style={{ maxWidth: 720 }}>
         <h1>The {game.family} Christmas Village</h1>
         <SaveStatus token={token} />
@@ -55,7 +56,7 @@ function MemoryPage({ token, game, p, subs }) {
   const setP = k => e => save({ profile: { [k]: e.target.value } })
   return (
     <div className="scene">
-      <div className="lights" aria-hidden="true" />
+      <div className="lights" aria-hidden="true"><Garland count={44} strip /></div>
       <div className="wrap" style={{ maxWidth: 720 }}>
         <h1>✦ Remembering {p.name}</h1>
         <SaveStatus token={token} />
