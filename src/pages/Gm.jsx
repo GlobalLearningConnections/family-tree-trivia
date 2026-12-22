@@ -5,7 +5,7 @@ import { isHost, setLive, adjustScore, board, now as clockNow, gmRole, canDrive,
 import { current, goTo, skipIndex } from '../lib/night.js'
 import { appOf, songLink, youtubeId } from '../lib/music.js'
 import { timeLeft } from '../lib/steps.js'
-import { totals, trainOrder, scoreQuestion } from '../lib/score.js'
+import { totals, trainOrder, trainRole, scoreQuestion } from '../lib/score.js'
 import { STOPS } from '../lib/challenges.js'
 import { useNow } from '../lib/useNow.js'
 import MusicControls from '../components/MusicControls.jsx'
@@ -87,6 +87,11 @@ export default function Gm() {
               <button className="btn ghost small" onClick={() => goTo(data, skipIndex(data))}>Skip this question</button>
             </div>
           )}
+          {step.type === 'train' && (
+            <div className="row" style={{ marginTop: 10 }}>
+              <button className="btn ghost small" aria-pressed={!!data.live.trainTip} onClick={() => setLive(code, { trainTip: !data.live.trainTip })}>🚂 {data.live.trainTip ? 'Hide the train order from the TV' : 'Explain the train order on the TV'}</button>
+            </div>
+          )}
           {step.type === 'boarding' && (
             <div style={{ marginTop: 10 }}>
               <p className="small muted">Captains pick a name, then send a photo. Teams join the train in the order their photos arrive. If a captain is stuck, board them yourself and they can still add a photo and name after.</p>
@@ -106,7 +111,7 @@ export default function Gm() {
         {drive && <SoundBoard data={data} open={step.type === 'lobby'} />}
         <div className="paper">
           <h3>Scores</h3>
-          {trainOrder(sum, teams).map((t, k) => <div key={t.id} className="row" style={{ justifyContent: 'space-between' }}><span><span style={{ display: 'inline-block', width: 14, height: 14, borderRadius: 99, background: t.colour, marginRight: 8 }} />{t.name}{k === 0 ? ' (Conductor)' : k === teams.length - 1 ? ' (Caboose)' : ''}</span><strong>{sum[t.id]}</strong></div>)}
+          {trainOrder(sum, teams).map((t, k, order) => <div key={t.id} className="row" style={{ justifyContent: 'space-between' }}><span><span style={{ display: 'inline-block', width: 14, height: 14, borderRadius: 99, background: t.colour, marginRight: 8 }} />{t.name}{trainRole(sum, order, k) ? ` (${trainRole(sum, order, k)})` : ''}</span><strong>{sum[t.id]}</strong></div>)}
           <form className="row" style={{ marginTop: 12 }} onSubmit={e => { e.preventDefault(); if (fix.team && fix.reason.trim()) { adjustScore(code, fix.team, Number(fix.points), fix.reason.trim()); setFix({ team: '', points: 1, reason: '' }) } }}>
             <select aria-label="Team" value={fix.team} onChange={e => setFix({ ...fix, team: e.target.value })} style={{ width: 'auto' }}><option value="">Give points to…</option>{teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
             <input aria-label="Points" type="number" min="1" max="10" value={fix.points} onChange={e => setFix({ ...fix, points: e.target.value })} style={{ width: 70 }} />

@@ -3,6 +3,7 @@
 // Conductor (right behind the engine), last = Caboose. Each car's window shows the crew
 // photo the captain sent, or the team's painted picture until the photo arrives.
 import { teamArt } from '../lib/challenges.js'
+import { trainRole } from '../lib/score.js'
 import { CAR_W, ENG_W, GAP, trainWidth } from '../lib/trainSize.js'
 
 const ART = `${import.meta.env.BASE_URL}art/train/`
@@ -95,7 +96,7 @@ export default function MagicTrain({ teams, sum, rolling = true, rails = true, g
           <Engine />
           {teams.map((t, i) => (
             <Car game={game} key={t.id ?? i} idx={i} x={ENG_W + GAP + i * (CAR_W + GAP)} team={t}
-              role={n > 1 && i === 0 ? 'Conductor' : n > 1 && i === n - 1 ? 'Caboose' : null}
+              role={sum ? trainRole(sum, teams, i) : n > 1 && i === 0 ? 'Conductor' : n > 1 && i === n - 1 ? 'Caboose' : null}
               last={n > 1 && i === n - 1} pts={sum ? (sum[t.id] ?? 0) : null} />
           ))}
         </g>
