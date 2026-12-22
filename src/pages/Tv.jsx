@@ -13,6 +13,7 @@ import Garland from '../components/Garland.jsx'
 import Elf from '../components/Elf.jsx'
 import Crier from '../components/Crier.jsx'
 import { PAINTED } from '../lib/stopArt.js'
+import { HOSTS, puffDuring, puffReveal } from '../lib/hosts.js'
 import { crierOpen, crierFib, STORY_GAP } from '../lib/crier.js'
 import '../tv.css'
 
@@ -208,7 +209,7 @@ function Question({ q, data, now, reveal }) {
   const top = q.kind === 'poll' && reveal ? pollTop(q, votes) : []
   const zoom = q.zoom && !reveal ? Math.max(1, 5 - 4 * ((now - live.at) / (q.seconds * 1000))) : 1
   return (
-    <div className={`tv-q${q.stop === 'tales' ? ' with-crier' : ''}`}>
+    <div className={`tv-q${['tales', 'jar'].includes(q.stop) ? ' with-crier' : ''}`}>
       <div className="tv-card qcard">
         {q.remembering && <div className="remembering">✦ In loving memory of {q.remembering.join(' and ')} ✦</div>}
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -218,7 +219,7 @@ function Question({ q, data, now, reveal }) {
         {q.quote && <blockquote className="letter">"{q.quote}"</blockquote>}
         {q.img && <div className="qimg"><img src={q.img} alt="" style={{ transform: `scale(${zoom})` }} /></div>}
         {q.kind === 'clues' && <ol className="clues">{q.clues.slice(0, clue + 1).map((c, i) => <li key={i}>{c}</li>)}</ol>}
-        {q.kind === 'number' && reveal && <p className="answer-big">{q.answer}</p>}
+        {q.kind === 'number' && reveal && <p className={`answer-big${q.stop === 'jar' ? ' jar-answer' : ''}`}>{q.answer}</p>}
         {q.kind === 'order' && <Ornaments q={q} reveal={reveal} />}
         {q.stop === 'tales' && <Stories q={q} reveal={reveal} now={now} at={live.at} />}
         {['choice', 'clues', 'poll'].includes(q.kind) && q.stop !== 'tales' && (
@@ -246,6 +247,8 @@ function Question({ q, data, now, reveal }) {
       </div>
       {q.stop === 'lightup' && <TownTree data={data} />}
       {q.stop === 'tales' && <CrierBox q={q} reveal={reveal} now={now} at={live.at} />}
+      {q.stop === 'jar' && <PuffBox q={q} reveal={reveal} now={now} at={live.at} winners={reveal ? teams.filter(t => pts[t.id] > 0 && pts[t.id] === Math.max(...Object.values(pts))).map(t => t.name) : []} lastLock={Math.max(0, ...Object.values(ans).filter(a => a.locked).map(a => a.at ?? 0))} />}
+      {q.stop === 'jar' && reveal && !q.remembering && <CandyShower />}
     </div>
   )
 }
@@ -287,7 +290,44 @@ function CrierBox({ q, reveal, now, at }) {
     <div className="crier-box">
       <div className="crier-bubble" key={line}>{line}</div>
       <Crier talking={reading} ringing={reveal ? t < 2400 : t < 1800} />
-      {!voice && 'speechSynthesis' in window && <button className="voice-btn" onClick={() => setVoice(true)}>🔊 Barnaby's voice</button>}
+      {!voice && 'speechSynthesis' in window && <button className="voice-btn" onClick={() => setVoice(true)}>🔊 {HOSTS.tales.short}'s voice</button>}
+    </div>
+  )
+}
+
+// Peppermint Predictions: Miss Puff sneaks sweets while teams guess, gasps when a
+// team locks in, then tips out the jar over the closest team.
+function PuffBox({ q, reveal, now, at, winners, lastLock }) {
+  const [voice, setVoice] = useState(false)
+  const t = now - at
+  const H = HOSTS.jar
+  const gasping = !reveal && lastLock > 0 && now - lastLock < 4500
+  const line = reveal ? puffReveal(q, winners, lastLock > 0) : gasping ? 'Ooh! A team has locked in! How exciting!' : t < 3000 ? 'Welcome to my sweet shop, dears! Time for Peppermint Predictions!' : puffDuring(q, Math.floor(t / 7000))
+  useEffect(() => {
+    if (!voice || !('speechSynthesis' in window)) return
+    const u = new SpeechSynthesisUtterance(line); u.rate = 1.05; u.pitch = 1.6
+    window.speechSynthesis.cancel(); window.speechSynthesis.speak(u)
+  }, [line, voice])
+  const talking = reveal ? t < 4500 : gasping || (t % 7000) < 2600
+  return (
+    <div className="crier-box">
+      <div className="crier-bubble" key={line}>{line}</div>
+      <div className={`host-char puff${talking ? ' talking' : ''}${reveal ? ' tipping' : ''}`} role="img" aria-label={H.name}>
+        <img className="host-still" src={`${BASE}art/puff/puff.png`} alt="" />
+        <img className="host-talk" src={`${BASE}art/puff/puff-talk.png`} alt="" />
+      </div>
+      {!voice && 'speechSynthesis' in window && <button className="voice-btn" onClick={() => setVoice(true)}>🔊 {H.short}'s voice</button>}
+    </div>
+  )
+}
+
+const SWEETS = ['🍬', '🍭', '🍬', '🍫', '🍬', '🍭', '🧁', '🍬']
+function CandyShower() {
+  return (
+    <div className="candy-shower" aria-hidden="true">
+      {Array.from({ length: 46 }, (_, i) => (
+        <span key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 12) * 0.18}s`, animationDuration: `${2.4 + (i % 5) * 0.35}s`, fontSize: `${28 + (i % 4) * 10}px` }}>{SWEETS[i % SWEETS.length]}</span>
+      ))}
     </div>
   )
 }
