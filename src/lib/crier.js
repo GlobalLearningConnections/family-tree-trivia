@@ -1,3 +1,5 @@
+import { timeline } from './pace.js'
+
 // What Barnaby says. Jokes are about how outrageous the stories are, never about the
 // person, and stories about someone we're remembering get a gentle line instead.
 const OPEN = [
@@ -17,4 +19,9 @@ const pick = (list, seed) => list[Math.abs(seed) % list.length]
 const hash = s => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)
 export const crierOpen = q => pick(OPEN, hash(q.id))
 export const crierFib = q => (q.remembering ? GENTLE : pick(FIB, hash(q.id + 'f')))
-export const STORY_GAP = 3200 // ms between each story on the TV
+
+// Each story gets the time it takes to read aloud. The first waits for Grandfather Joe
+// and for Barnaby's hello.
+const FIRST_STORY = 6500
+export const taleLine = (o, i) => `Tale number ${i + 1}! ${o.label}`
+export const storyTimes = q => timeline(q.options.map(taleLine), FIRST_STORY, 3200)

@@ -1,4 +1,5 @@
 // Builds the night's questions from what the family sent in and their profiles.
+import { storyTimes } from './crier.js'
 import { STOPS, LIKELY_PROMPTS } from './challenges.js'
 import { ageOf } from './family.js'
 import { songsOf } from './songs.js'
@@ -59,7 +60,9 @@ export function buildDeck({ game, players, subs, teams = [] }, seed = 1) {
     letters: n => take('letter', n).map(s => Q('letters', { kind: 'choice', prompt: isMem(s.about) ? 'Who always used to say this?' : 'Who wrote this letter?', quote: s.data.text, options: nameOptions(s.about, players, r), answer: s.about, about: [s.about] })),
     tales: n => take('tale', n).map(s => {
       const opts = shuffle(s.data.lines.map((t, i) => ({ id: 'l' + i, label: t })), r)
-      return Q('tales', { kind: 'choice', prompt: `Which one about ${name(s.about)} is the fib?`, options: opts, answer: 'l' + s.data.fib, about: [s.about] })
+      return Q('tales', { kind: 'choice', prompt: `Which one about ${name(s.about)} is the fib?`, options: opts, answer: 'l' + s.data.fib, about: [s.about],
+        // Reading the stories aloud doesn't eat into the time to answer.
+        seconds: sec + Math.ceil(storyTimes({ options: opts }).end / 1000) })
     }),
     jar: n => take('number', n).map(s => Q('jar', { kind: 'number', prompt: isMem(s.about) ? `Remembering ${name(s.about)}: ${s.data.question}` : `${name(s.about)} asks: ${s.data.question}`, answer: Number(s.data.answer), seconds: nsec, about: [s.about] })),
     portraits: n => shuffle(players.filter(p => p.profile?.babyPhoto), r).slice(0, n).map(p => Q('portraits', { kind: 'choice', prompt: 'Who is this baby?', img: p.profile.babyPhoto, options: nameOptions(p.id, players, r), answer: p.id, about: [p.id] })),

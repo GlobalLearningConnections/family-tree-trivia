@@ -103,17 +103,3 @@ export function stopJoe() {
   queued = null
   if (audio) { audio.pause(); audio = null }
 }
-
-// A host character's line waits politely until the narrator has finished.
-let pending = null
-export function hostSay(u) {
-  if (!('speechSynthesis' in window)) return
-  if (!joe) window.speechSynthesis.cancel()
-  if (pending) { clearInterval(pending); pending = null }
-  if (!narratorBusy()) { window.speechSynthesis.speak(u); return }
-  pending = setInterval(() => {
-    if (narratorBusy()) return
-    clearInterval(pending); pending = null
-    window.speechSynthesis.speak(u)
-  }, 250)
-}
