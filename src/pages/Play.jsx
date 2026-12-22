@@ -52,7 +52,7 @@ export default function Play() {
 function Shell({ children, colour }) {
   return (
     <div className="scene" style={{ backgroundImage: `linear-gradient(180deg, rgba(34,20,60,.3), rgba(22,12,41,.9)), url(${import.meta.env.BASE_URL}art/village-phone.jpg)`, borderTop: colour ? `6px solid ${colour}` : undefined }}>
-      <div style={{ height: 40, overflow: 'hidden' }}><Garland count={8} /></div>
+      <div style={{ height: 40, overflow: 'hidden' }}><Garland count={20} /></div>
       <div className="wrap" style={{ maxWidth: 520, paddingTop: 8 }}>{children}</div>
     </div>
   )
