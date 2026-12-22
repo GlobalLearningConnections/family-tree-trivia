@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { createGame, myGames } from '../lib/store.js'
 import { useDraft } from '../lib/useDraft.js'
+import Garland from '../components/Garland.jsx'
 
 export default function Home() {
   const nav = useNavigate()
@@ -27,7 +28,7 @@ export default function Home() {
 
   return (
     <div className="scene">
-      <div className="lights" aria-hidden="true" />
+      <div className="lights" aria-hidden="true"><Garland count={44} strip /></div>
       <div className="wrap">
         <div style={{ maxWidth: 560, marginTop: '18vh' }}>
           <h1>Your family's Christmas village</h1>
