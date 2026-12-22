@@ -2,6 +2,7 @@
 // Everything moves in silence. Point at them or tap them for their name.
 import { KEEPERS, MAP_W, MAP_H } from '../lib/villageMap.js'
 
+const V = 2 // go up by one when a picture in art/map is replaced, or browsers keep the old one
 const pct = (n, of) => `${(n / of) * 100}%`
 const at = (delay, more) => ({ animationDelay: `${delay}s`, ...more })
 const Spark = ({ x, y, r, d }) => (
@@ -59,10 +60,10 @@ export default function Keeper({ stop, i }) {
   return (
     <button type="button" className={`vmap-keeper ${stop.id}`} aria-label={`${name}, at ${stop.name}`}
       style={{ left: pct(x, MAP_W), top: pct(y - tall, MAP_H), height: pct(tall, MAP_H), aspectRatio: art.join('/'), '--t': `${3.4 + (i % 3) * 0.5}s`, '--d': `${i * -0.9}s` }}>
-      <img className="vmap-shade" src={`${src}.webp`} alt="" draggable={false} />
+      <img className="vmap-shade" src={`${src}.webp?v=${V}`} alt="" draggable={false} />
       <span className="vmap-body">
-        <img src={`${src}.webp`} alt="" draggable={false} />
-        {sings && <img className="vmap-sing" src={`${src}-sing.webp`} alt="" draggable={false} />}
+        <img src={`${src}.webp?v=${V}`} alt="" draggable={false} />
+        {sings && <img className="vmap-sing" src={`${src}-sing.webp?v=${V}`} alt="" draggable={false} />}
         <svg viewBox={`0 0 ${art.join(' ')}`} aria-hidden="true">{FX[stop.id]}</svg>
       </span>
       <span className="vmap-name" aria-hidden="true">{name}</span>

@@ -37,6 +37,9 @@
 .vmap-keeper.carols { --lean: 0deg }
 .vmap-body { position: absolute; inset: 0; transform-origin: 50% 98%; animation: vmap-idle var(--t) ease-in-out var(--d) infinite }
 @keyframes vmap-idle { 0%, 100% { transform: rotate(-1.4deg) } 25%, 75% { transform: scale(.992, 1.018) } 50% { transform: rotate(1.4deg) } }
+/* a pool of lantern light behind them and a bright edge, so they stand out from the painting */
+.vmap-body::before { content: ''; position: absolute; inset: -14% -30% -6%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,226,150,.75), rgba(255,190,90,.35) 60%, transparent) }
+.vmap-body > img:first-of-type { filter: drop-shadow(0 0 1px rgba(255,243,207,.8)) drop-shadow(0 0 2px rgba(255,226,150,.6)) }
 .vmap-sing { opacity: 0; animation: vmap-sing 2.6s linear infinite }
 .tales .vmap-sing { animation: vmap-call 5s linear infinite }
 @keyframes vmap-sing { 0%, 22%, 40%, 74%, 88% { opacity: 1 } 26%, 36%, 78%, 84%, 94%, 99% { opacity: 0 } }

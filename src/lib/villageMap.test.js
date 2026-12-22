@@ -13,9 +13,10 @@ it('gives every stop in the game a building inside the painting', () => {
 })
 
 it('stands each character by their own stop, above its sign, with a picture', () => {
-  for (const [id, { name, feet: [x, y], tall }] of Object.entries(KEEPERS)) {
+  for (const [id, { name, feet: [x, y], tall, door }] of Object.entries(KEEPERS)) {
     const { box: [bx, by, w, h], sign } = BUILDINGS[id]
     expect(name).toBeTruthy()
+    expect(tall).toBeLessThan(door)
     expect(existsSync(`public/art/map/${id}.webp`)).toBe(true)
     expect(x).toBeGreaterThan(bx)
     expect(x).toBeLessThan(bx + w)
