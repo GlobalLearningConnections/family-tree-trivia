@@ -26,19 +26,19 @@ export function puffReveal(q, winners, guessed = true) {
   return `It's ${q.answer}! Sweets for ${winners.join(' and ')}!`
 }
 
-// Monsieur Flashbulb's lines for Baby, It's Cold Outside. Every baby is magnifique,
+// Monsieur Flashbulb's lines for Baby, It's Cold Outside. Every baby is magnificent,
 // and a portrait of someone we're remembering gets a gentle line and no flash.
 export const POSE = [
-  'Hold still, mon petit… say “cheese”!',
-  'Zis little face! Magnifique!',
-  'Under ze cloth I go… who could it be?',
+  'Hold still, little one… say “cheese”!',
+  'This little face! Magnificent!',
+  'Under the cloth I go… who could it be?',
   'Such cheeks! Such drama! I adore it!',
 ]
-export const flashOpen = () => 'Bonjour! Welcome to ze Old Photo Studio! Who is zis adorable bébé?'
+export const flashOpen = () => 'Welcome to the Old Photo Studio! Now, who is this adorable baby?'
 export const flashDuring = (q, i) => pick(POSE, i)
 export function flashReveal(q, name) {
   if (q.remembering) return `Ah… ${name}. A treasured portrait, kept with love.`
-  return `It is ${name}! Magnifique!`
+  return `It is ${name}! Magnificent!`
 }
 
 // Professor Flurry's lines for Snow Globe Memories. He's forgetful and gets far too

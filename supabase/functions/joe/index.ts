@@ -11,7 +11,7 @@ const JOE = '0lp4RIz96WD1RUtvEu3Q'
 const CAST: Record<string, { voice: string; how: string; calm?: boolean }> = {
   pip: { voice: 'BBfN7Spa3cqLPH1xAS22', how: '[calm, low, storytelling]', calm: true },
   tales: { voice: 'onwK4e9ZLuTAKqWW03F9', how: '[jolly]' },
-  jar: { voice: 'jVMsZEw3hfmEAe9OUUtS', how: '[warmly]' },
+  jar: { voice: 'wGcFBfKz5yUQqhqr0mVy', how: '[very old sweet grandmother, tender, smiling]', calm: true },
   portraits: { voice: 'kiw9hkUW1gcPQwsQSs4e', how: '[charming]' },
   globe: { voice: 'pqHfZKP75CvOlQylNhV4', how: '[warm, delighted]' },
   carols: { voice: 'DLMxnwJE0a28JQLTMJPJ', how: '[warm, unhurried]' },
