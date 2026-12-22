@@ -1,14 +1,17 @@
 // Lines that mention the family: names, crews, songs and stories. The TV asks for them a
 // few screens early, so they're ready in the character's own voice. They're recorded by
 // the "joe" server function, kept privately, and never saved in the site.
-import { useEffect } from 'react'
-import { isHost, recordCast } from './store.js'
+import { useEffect, useLayoutEffect } from 'react'
+import { isHost, recordCast, recordJoe } from './store.js'
 import { current } from './night.js'
 import { setLiveVoice } from './hostVoice.js'
 import { clipFor, sayable } from './castClips.js'
 import { levelBlob } from './level.js'
-import { flashReveal, flurryReveal, figgyOpen, figgyYourTurn } from './hosts.js'
+import { flashReveal, flurryReveal, figgyOpen, figgyYourTurn, puffReveal } from './hosts.js'
+import { winnersOf } from './score.js'
+import { timeLeft } from './steps.js'
 import { ROLL_OPEN } from './pace.js'
+import { letterParts } from './letter.js'
 
 const listNames = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`)
 // Pip's roll call: one line per team, the first with a welcome in front.
@@ -21,10 +24,11 @@ export function rollLines({ teams, players }) {
   })
 }
 
-// The family lines in one question. Miss Puff's answer names the winners, so hers is
-// asked for when it's needed.
+// The family lines in one question. Miss Puff's answer names the winners, so hers waits
+// until every team has locked in or the time is up (puffAhead).
 export function familyLines(q, teams) {
   const name = q.options?.find(o => o.id === q.answer)?.label ?? ''
+  if (q.stop === 'letters') return letterParts(q.quote).map(p => ['letters', p])
   if (q.stop === 'tales') return q.options.map(o => ['tales', o.label])
   if (q.stop === 'portraits') return [['portraits', flashReveal(q, name)]]
   if (q.stop === 'globe') return [['globe', flurryReveal(q, name)]]
@@ -35,21 +39,30 @@ export function familyLines(q, teams) {
   return []
 }
 
+export function puffAhead(data, step, q) {
+  if (step.type !== 'q' || q?.stop !== 'jar') return []
+  const ans = data.live.answers?.[q.id] ?? {}
+  if (!data.teams.every(t => ans[t.id]?.locked) && timeLeft(data.live) !== 0) return []
+  return [['jar', puffReveal(q, winnersOf(q, ans, data.teams), Object.values(ans).some(a => a.locked))]]
+}
+
 const AHEAD = 8 // screens
 export function comingUp(data) {
   if (!data?.live || !data.deck) return []
-  const { steps } = current(data)
+  const { steps, step, q: open } = current(data)
   const i = data.live.step ?? 0
-  return steps.slice(i, i + AHEAD).flatMap(s => {
+  return puffAhead(data, step, open).concat(steps.slice(i, i + AHEAD).flatMap(s => {
     if (s.type === 'rollcall') return rollLines(data).flat().filter(l => l !== ROLL_OPEN).map(l => ['pip', l])
     if (s.type !== 'q') return []
     return familyLines(data.deck.find(q => q.id === s.q), data.teams)
-  })
+  }))
 }
 
 // No point asking again tonight: these don't fix themselves.
 const GIVE_UP = new Set(['no_key', 'bad_key', 'credits', 'limit', 'not_allowed', 'not_host', 'preview'])
-export function makeAsker(record, load) {
+// Anything else, like a dropped connection, gets another go.
+const TRIES = 3
+export function makeAsker(record, load, wait = 1200) {
   const have = new Map()
   let off = false
   let line = Promise.resolve() // one at a time
@@ -58,10 +71,14 @@ export function makeAsker(record, load) {
     if (have.has(id)) return have.get(id)
     if (off) return null
     const p = line.then(async () => {
-      if (off) return null
-      const r = await record(who, say)
-      if (GIVE_UP.has(r?.error)) off = true
-      return r?.url ? await load(r.url) : null
+      for (let n = 1; !off; n++) {
+        const r = await record(who, say)
+        if (GIVE_UP.has(r?.error)) off = true
+        const src = r?.url ? await load(r.url).catch(() => null) : null
+        if (src || off || n >= TRIES) return src
+        await new Promise(done => setTimeout(done, wait))
+      }
+      return null
     }).catch(() => null)
     line = p
     have.set(id, p)
@@ -79,9 +96,10 @@ const download = async url => {
 export function useCastLive(data, on) {
   const code = data?.game?.code
   const ready = on && !!code && isHost(code) && !data.game.preview
-  useEffect(() => {
+  // Before the screen's own effects, so a line on the very first screen can use it too.
+  useLayoutEffect(() => {
     if (!ready) return
-    const ask = makeAsker((who, text) => recordCast(code, who, text), download)
+    const ask = makeAsker((who, text) => (who === 'letters' ? recordJoe(code, text) : recordCast(code, who, text)), download)
     asker = ask
     setLiveVoice(ask)
     return () => { asker = null; setLiveVoice(null) }

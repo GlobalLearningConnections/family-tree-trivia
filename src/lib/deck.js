@@ -1,5 +1,6 @@
 // Builds the night's questions from what the family sent in and their profiles.
 import { storyTimes } from './crier.js'
+import { sayMs } from './pace.js'
 import { STOPS, inGame, LIKELY_PROMPTS } from './challenges.js'
 import { ageOf } from './family.js'
 import { songsOf } from './songs.js'
@@ -58,7 +59,7 @@ export function buildDeck({ game, players, subs, teams = [] }, seed = 1) {
   }
 
   const makers = {
-    letters: n => take('letter', n).map(s => Q('letters', { kind: 'choice', prompt: isMem(s.about) ? 'Who always used to say this?' : 'Who wrote this letter?', quote: s.data.text, options: nameOptions(s.about, players, r), answer: s.about, about: [s.about] })),
+    letters: n => take('letter', n).map(s => Q('letters', { kind: 'choice', prompt: isMem(s.about) ? 'Who always used to say this?' : 'Who wrote this letter?', quote: s.data.text, options: nameOptions(s.about, players, r), answer: s.about, about: [s.about], seconds: sec + Math.ceil(sayMs(s.data.text) / 1000) })),
     tales: n => take('tale', n).map(s => {
       const opts = shuffle(s.data.lines.map((t, i) => ({ id: 'l' + i, label: t })), r)
       return Q('tales', { kind: 'choice', prompt: `Which one about ${name(s.about)} is the fib?`, options: opts, answer: 'l' + s.data.fib, about: [s.about],

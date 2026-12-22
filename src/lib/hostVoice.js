@@ -4,7 +4,7 @@
 // clearest English voice on this laptop says it.
 import { narratorBusy, onJoe } from './narrator.js'
 import { duckFor } from './voice.js'
-import { clipFor, sayable } from './castClips.js'
+import { clipFor, clipParts, sayable } from './castClips.js'
 
 // `like` lists good voices for the character, best first (Mac, Edge and Chrome names).
 export const CAST = {
@@ -13,6 +13,7 @@ export const CAST = {
   jar: { pitch: 1, rate: 0.95, like: ['Serena', 'Kate', 'Moira', 'Microsoft Sonia', 'Microsoft Libby', 'Google UK English Female', 'Karen', 'Microsoft Hazel'] },
   portraits: { pitch: 1, rate: 0.93, like: ['Evan', 'Tom', 'Alex', 'Microsoft Guy', 'Google UK English Male', 'Daniel', 'Microsoft David'] },
   globe: { pitch: 0.92, rate: 0.9, like: ['Nathan', 'Lee', 'Daniel', 'Microsoft Christopher', 'Microsoft Thomas', 'Google UK English Male', 'Microsoft Mark'] },
+  letters: { pitch: 0.85, rate: 0.9, like: ['Daniel', 'Arthur', 'Microsoft Ryan', 'Microsoft George', 'Google UK English Male'] }, // Father Christmas reads the letters
   carols: { pitch: 0.9, rate: 0.95, like: ['Aaron', 'Alex', 'Daniel', 'Microsoft Eric', 'Google UK English Male', 'Microsoft David'] },
 }
 
@@ -30,7 +31,7 @@ export function pickVoice(voices, who) {
   return good[0] ?? null
 }
 
-const LIVE_WAIT = 5000 // longest pause while a family line is being recorded
+const LIVE_WAIT = 9000 // longest pause while a family line is being recorded
 let talking = null
 let waiting = []
 let timer = null
@@ -44,7 +45,7 @@ export const setLiveVoice = fn => { live = fn }
 //   'now'   interrupts, because the game has moved on (the answer)
 // A line can come in parts, said one after another.
 export function hostSay(who, text, turn = 'chat') {
-  const parts = [text].flat().map(sayable).filter(Boolean)
+  const parts = [text].flat().map(sayable).filter(Boolean).flatMap(l => clipParts(who, l))
   if (!parts.length) return
   if (turn === 'now') hushHost()
   else if (turn === 'chat' && (talking || waiting.length)) return
