@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useGame } from '../lib/useGame.js'
-import { isHost, setLive, adjustScore, board, now as clockNow } from '../lib/store.js'
+import { isHost, setLive, adjustScore, board, now as clockNow, gmRole, canDrive, updateGame } from '../lib/store.js'
 import { current, goTo, skipIndex } from '../lib/night.js'
 import { appOf, songLink, youtubeId } from '../lib/music.js'
 import { timeLeft } from '../lib/steps.js'
@@ -28,6 +28,8 @@ export default function Gm() {
   const answerLabel = q ? (q.kind === 'number' ? q.answer : q.kind === 'order' ? q.answer.map(id => q.options.find(o => o.id === id)?.label).join(', ') : q.kind === 'poll' ? 'Family vote' : q.kind === 'sing' ? 'Audience stars' : q.options?.find(o => o.id === q.answer)?.label) : null
   const pts = q && step.type === 'reveal' ? scoreQuestion(q, ans, teams, data.live.votes[q.id], data.live.bets) : null
   const i = data.live.step
+  const drive = canDrive(code, data.game.settings)
+  const main = gmRole(code) === 'main'
   return (
     <div className="scene">
       <div className="wrap" style={{ maxWidth: 760 }}>
@@ -35,6 +37,8 @@ export default function Gm() {
           <h2 style={{ margin: 0 }}>Game master</h2>
           <span className="row small"><a className="btn gold small" href={`#/tv/${code}`} target="_blank" rel="noreferrer">Open TV screen</a><Link className="btn ghost small" style={{ background: 'var(--paper)' }} to={`/host/${code}/people`}>Setup</Link></span>
         </div>
+        {!drive && <div className="paper" style={{ marginTop: 12, background: '#FFF4D6' }}><strong>👀 Watching only.</strong> The main game master has the remote right now. They can share it with you under "Let the second game master drive" on their phone.</div>}
+        <fieldset disabled={!drive} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         <div className="paper" style={{ marginTop: 12 }}>
           <div className="small muted">Step {i + 1} of {steps.length}{stop ? ` · ${stop.name}` : ''}</div>
           <h3>{STEP_LABEL[step.type]}</h3>
@@ -44,6 +48,17 @@ export default function Gm() {
             <div className="sing-gm">
               <p style={{ margin: '4px 0', fontSize: 20 }}>🎵 <strong>{q.song.title}</strong> for <strong>{teams.find(t => t.id === q.team)?.name ?? 'the team'}</strong></p>
               {q.song.pause && <p className="small" style={{ margin: '2px 0' }}>Pause at: {q.song.pause}</p>}
+              {data.live.studioQ === q.id ? (<>
+                <div className="row" style={{ marginTop: 6 }}>
+                  <button className="btn gold" style={{ flex: 1, justifyContent: 'center', fontSize: 22, minHeight: 60 }} onClick={() => setLive(code, { playAt: clockNow() })}>▶ Play</button>
+                </div>
+                <div className="row" style={{ marginTop: 6 }}>
+                  <button className="btn ghost" onClick={() => setLive(code, { studioCmd: { kind: 'pause', q: q.id, at: clockNow() } })}>⏸ Pause</button>
+                  <button className="btn ghost" onClick={() => setLive(code, { studioCmd: { kind: 'resume', q: q.id, at: clockNow() } })}>▶ Keep going</button>
+                  <button className="btn ghost" onClick={() => setLive(code, { studioCmd: { kind: 'restart', q: q.id, at: clockNow() } })}>↺ Start over</button>
+                </div>
+                <p className="small muted">Press Play when {teams.find(t => t.id === q.team)?.name ?? 'the team'} is ready. The rest runs by itself: the singer drops out, "Your turn!", 15 seconds of star voting, the answer and stars, then the next team's song waits for your Play. Skip this question if a team would rather not sing.</p>
+              </>) : (<>
               <div className="row" style={{ marginTop: 6 }}>
                 {data.live.studioQ === q.id || (appOf(data.game.settings).id === 'youtube' && youtubeId(q.song.link))
                   ? <button className="btn ghost" onClick={() => setLive(code, { playAt: clockNow() })}>▶ Play on the TV</button>
@@ -52,6 +67,7 @@ export default function Gm() {
                 <button className="btn gold" disabled={data.live.singAt != null} onClick={() => setLive(code, { singAt: clockNow() })}>{data.live.singAt != null ? '🎤 They’re singing' : '⏸ Music paused: Sing!'}</button>
               </div>
               <p className="small muted">{data.live.studioQ === q.id ? '🎚 Studio song loaded on the TV: the singer drops out by itself and phones ask for stars. ' : q.song.studio ? '⚠ This song’s Studio files aren’t on the TV laptop, so use the backup. ' : ''}{data.live.studioQ === q.id ? '' : appOf(data.game.settings).id === 'youtube' && youtubeId(q.song.link) ? 'The TV stops the song at the pause time and calls for the next line by itself. ' : 'Opening the song keeps your place here. '}Press Sing when you pause the music. Phones then ask everyone else for 1 to 5 stars. Skip this question if a team would rather not sing.</p>
+              </>)}
             </div>
           )}
           {step.type === 'q' && <p><strong>{left}s left</strong>{data.live.pausedLeft != null && ' (paused)'} · {Object.values(ans).filter(a => a.locked).length} of {teams.length} teams locked in</p>}
@@ -95,6 +111,13 @@ export default function Gm() {
           </form>
           <p className="small muted">Game masters can only add points, and every fix shows on the TV with its reason.</p>
         </div>
+        </fieldset>
+        {main && <div className="paper">
+          <label className="row" style={{ gap: 10, alignItems: 'center' }}>
+            <input type="checkbox" checked={!!data.game.settings?.helperControls} onChange={e => updateGame(code, { settings: { helperControls: e.target.checked } })} style={{ width: 22, height: 22 }} />
+            <span><strong>Let the second game master drive</strong><br /><span className="small muted">Off: only your phone moves the game. On: their phone can too. You can change this any time.</span></span>
+          </label>
+        </div>}
       </div>
     </div>
   )

@@ -73,7 +73,8 @@ export function buildDeck({ game, players, subs, teams = [] }, seed = 1) {
     })),
     // Cardinal Carol-oke: one song per team, no repeats. Teams are set before the night starts.
     carols: () => {
-      const songs = shuffle(songsOf(S), r)
+      // Songs set up in the Studio (or from a song pack) go first, so they're the ones teams get.
+      const all = shuffle(songsOf(S), r), songs = [...all.filter(x => x.studio), ...all.filter(x => !x.studio)]
       const who = teams.length ? teams : [null]
       return who.slice(0, songs.length).map((t, i) => Q('carols', {
         kind: 'sing', prompt: t ? `${t.name}, sing the next line!` : 'Sing the next line!', team: t?.id ?? null,
