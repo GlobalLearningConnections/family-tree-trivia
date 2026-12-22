@@ -513,7 +513,7 @@ function Studio(props) {
   return (
     <div className="lyrics studio-tv">
       <div className="lyrics-title">🎵 {q.song.title}</div>
-      {!reveal && <Karaoke rec={rec} pos={pos} big />}
+      {!reveal && !doneAt && <Karaoke rec={rec} pos={pos} big />}
       {!reveal && !mix.playing() && paused == null && !doneAt && <button className="btn gold tv-play" onClick={start}>▶ Play when {props.team?.name ?? 'the team'} is ready</button>}
       {!reveal && paused != null && <button className="btn gold tv-play" onClick={resume}>▶ Keep going</button>}
       {!reveal && doneAt && <div className="vote-count">⭐ Vote now! {left}s</div>}
