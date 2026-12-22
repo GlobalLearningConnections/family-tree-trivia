@@ -547,3 +547,18 @@ input.age-missing { border-color: #e88 ; background: #fff2f2 }
 
 .studio-lyrics { display: grid; gap: 6px; margin: 10px 0 }
 .studio-lyrics textarea { font-size: 16px; border: 2px solid #E8B33A }
+.karaoke.sing-along .k-line.now { font-weight: 800; line-height: 1.35 }
+.karaoke.big.sing-along .k-line.now { font-size: 6.4vh; color: #3b2a4a }
+.karaoke.big.sing-along .k-line.team { font-size: 7.2vh }
+.k-word { position: relative; display: inline-block; margin: 0 .16em; transition: color .15s, transform .15s }
+.k-word.sung { color: var(--k-col) }
+.k-word.on { color: var(--k-col); transform: scale(1.08) }
+.k-bell-wrap { position: absolute; bottom: 92%; width: 0; pointer-events: none }
+.k-bell { width: 4.2vh; height: 4.6vh; display: block; transform: translateX(-50%); filter: drop-shadow(0 .4vh .5vh rgba(0,0,0,.3)) }
+.karaoke:not(.big) .k-bell { width: 22px; height: 24px }
+.k-turn-tag { font-family: 'Berkshire Swash', serif; font-size: 4.4vh; color: #C2185B; text-shadow: 0 0 2vh rgba(255,31,168,.35) }
+.k-line.team-next { color: #C2185B; font-weight: 700 }
+.karaoke.sing-along .k-line.now { padding-top: 4.6vh; margin-top: -.6vh }
+.karaoke.sing-along .k-line.past { opacity: .55 }
+.karaoke.big .k-bell { width: 4.6vh; height: 5vh }
+.k-bell-wrap { bottom: 100% }
