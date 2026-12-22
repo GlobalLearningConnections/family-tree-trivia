@@ -134,3 +134,14 @@
 .tv-split .tv-card h1 { font-size: clamp(30px, 3.4vw, 64px) }
 .jingles { font-size: min(1.25em, 3.3vh) }
 .team-row .small { font-size: .85em }
+/* The timer never drops under a long question. In the photo rounds it sits beside the
+   picture, and the picture gives way so every answer and team fits on the screen. */
+.qcard > .row { flex-wrap: nowrap }
+.at-globe .qcard, .at-portraits .qcard { position: relative; padding-top: 1.6vh; padding-bottom: 1.8vh }
+.at-globe .bauble, .at-portraits .bauble { position: absolute; right: 2vw; top: 2vh }
+.at-globe .prompt { padding-right: 9vw }
+.at-globe .snow-globe, .at-globe .globe-glass { width: 33vh } .at-globe .globe-glass { height: 33vh }
+.at-portraits .portrait-frame img { height: 29vh }
+.at-globe .options, .at-portraits .options { gap: 1.2vh 1.2vw; margin-top: 1.4vh }
+.at-globe .opt, .at-portraits .opt { padding: .25em .8em }
+.at-globe .lock, .at-portraits .lock, .at-carols .lock { padding: .05em .7em; font-size: .85em }

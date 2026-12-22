@@ -78,9 +78,8 @@ export default function StopPage({ data }) {
       <div className="paper stop-about">
         {s.type && <div className="badge" style={{ marginBottom: 8 }}>{s.type}</div>}
         <p style={{ fontSize: 20 }}>{s.what}</p>
-        {(PAINTED[s.id] || s.id === 'carols') && (
-          <Link className="btn gold preview-btn" to={`/preview/${game.code}/${s.id}`}>▶ Preview this round: TV, your phone and a player’s phone</Link>
-        )}
+        <Link className="btn gold preview-btn" to={`/preview/${game.code}/${s.id}`}>▶ Watch this round play: TV, your phone and a player’s phone</Link>
+        {!PAINTED[s.id] && <p className="small muted">This stop isn’t finished yet. It plays, but its paintings and host are still to come.</p>}
         {s.asks && ASKS[s.asks] && <p><strong>What the family sends in:</strong> {ASKS[s.asks]}</p>}
         {s.asks === null && <p><strong>What the family sends in:</strong> nothing. The game makes these questions from ages, profiles and favourites.</p>}
         {s.defaultCount ? (

@@ -6,6 +6,7 @@ import QRCode from 'qrcode'
 import { useGame } from '../lib/useGame.js'
 import { current, goTo, skipIndex } from '../lib/night.js'
 import { timeLeft, clueIndex } from '../lib/steps.js'
+import { clockHeld } from '../lib/clock.js'
 import { totals, trainOrder, scoreQuestion, pollTop, awards } from '../lib/score.js'
 import { STOPS, teamArt } from '../lib/challenges.js'
 import { useNow } from '../lib/useNow.js'
@@ -484,7 +485,7 @@ function Studio(props) {
   const left = doneAt ? Math.max(0, VOTE_S - Math.floor((tick - doneAt) / 1000)) : null
   useEffect(() => {
     if (!host || !data || reveal || !doneAt || moved.current) return
-    const id = setTimeout(() => { if (current(data).step.q === q.id && data.live.step === stepNow) { moved.current = true; goTo(data, stepNow + 1) } }, VOTE_S * 1000 - (Date.now() - doneAt))
+    const id = setTimeout(() => { if (!clockHeld() && current(data).step.q === q.id && data.live.step === stepNow) { moved.current = true; goTo(data, stepNow + 1) } }, VOTE_S * 1000 - (Date.now() - doneAt))
     return () => clearTimeout(id)
   }, [host, data, reveal, doneAt, q.id, stepNow])
   useEffect(() => {
@@ -493,7 +494,7 @@ function Studio(props) {
     const nq = nx?.type === 'q' ? data.deck.find(x => x.id === nx.q) : null
     if (nq?.kind !== 'sing') return
     // Timed from when the answer went up, so a TV refresh doesn't restart the wait.
-    const id = setTimeout(() => { if (data.live.step === stepNow) goTo(data, stepNow + 1) }, Math.max(500, SHOW_S * 1000 - (clockNow() - (data.live.at ?? clockNow()))))
+    const id = setTimeout(() => { if (!clockHeld() && data.live.step === stepNow) goTo(data, stepNow + 1) }, Math.max(500, SHOW_S * 1000 - (clockNow() - (data.live.at ?? clockNow()))))
     return () => clearTimeout(id)
   }, [host, data, reveal, stepNow])
   // Figgy conducts to the beat while the music plays.

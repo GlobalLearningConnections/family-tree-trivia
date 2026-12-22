@@ -2,15 +2,17 @@
 // is saved to the real village, its scores or its live game.
 import { goTo } from './night.js'
 import { answer } from './store.js'
+import { totals, trainOrder } from './score.js'
 import { buildDeck } from './deck.js'
 import { makeSteps } from './steps.js'
 import { freshLive, uid } from './ops.js'
 import { putPreview, now } from './store.js'
 import { setHostKey, setRole } from './keys.js'
-import { defaultStops } from './challenges.js'
+import { STOPS, defaultStops } from './challenges.js'
 import { loadStudio, studioStatus } from './studio.js'
 import { installSongPack } from './songPack.js'
 import { songsOf } from './songs.js'
+import { TEAM_COLOURS } from './teams.js'
 import { mascotsFor } from './mascots.js'
 
 const art = f => `${import.meta.env.BASE_URL}art/mascots/${f}.png`
@@ -40,11 +42,13 @@ export async function makePreview(real, stopId) {
   const ms = mascotsFor(real.game)
   const nm = id => ms.find(m => m.id === id)?.name ?? ms[0].name
   const teams = [
-    { id: 't1', name: nm('penguin'), members: ['p0', 'p3', 'p4', 'p7'], captain: 'p4' },
-    { id: 't2', name: nm('reindeer'), members: ['p1', 'p2', 'p5', 'p6'], captain: 'p5' },
+    { id: 't1', name: nm('penguin'), members: ['p0', 'p3', 'p4', 'p7'], captain: 'p4', colour: TEAM_COLOURS[2] },
+    { id: 't2', name: nm('reindeer'), members: ['p1', 'p2', 'p5', 'p6'], captain: 'p5', colour: TEAM_COLOURS[0] },
   ]
   const opening = stopId === 'express'
-  const stops = Object.fromEntries(Object.entries(defaultStops()).map(([id, st]) => [id, { ...st, on: opening ? id === 'letters' : id === stopId }]))
+  const before = playedBefore(stopId)
+  const stops = Object.fromEntries(Object.entries(defaultStops()).map(([id, st]) => [id, before.includes(id)
+    ? { count: 2, on: true } : { ...st, on: opening ? id === 'letters' : id === stopId }]))
   const settings = { ...real.game.settings, stops, helperControls: true }
   // Carol-oke: songs set up on this laptop if there are any, otherwise our Jingle Bells demo.
   let studioCode = real.game.code
@@ -62,16 +66,70 @@ export async function makePreview(real, stopId) {
   const game = { ...real.game, code, createdAt: now(), settings, studioCode, preview: { of: real.game.code, stop: stopId } }
   const deck = buildDeck({ game, players, subs, teams }, 7)
   const steps = makeSteps(deck)
-  const step = opening ? 1 : Math.max(0, steps.findIndex(s => s.stop === stopId))
+  const start = startStep(steps, stopId)
+  const photos = Object.fromEntries(await Promise.all(teams.map(async t => [t.id, await crewPhoto(t, players)])))
+  game.preview.start = start
+  game.preview.photos = photos
   const live = freshLive(now())
   // Past the opening, both teams are already aboard the train.
-  if (!opening) live.boarded = { t1: { name: teams[0].name, at: now() - 2000 }, t2: { name: teams[1].name, at: now() - 1000 } }
+  if (!opening) live.boarded = { t1: { name: teams[0].name, at: now() - 2000, photo: photos.t1 }, t2: { name: teams[1].name, at: now() - 1000, photo: photos.t2 } }
+  playEarlier(live, deck.filter(q => before.includes(q.stop)), deck, teams, players)
   const doc = { game, players, links: [], subs, teams, deck, live }
   putPreview(doc)
-  await goTo(doc, step)
+  await goTo(doc, start)
   setHostKey(code, uid(16)); setRole(code, 'main')
   try { localStorage.setItem('ftt:me:' + code, 'p7') } catch { /* private mode */ }
   return code
+}
+
+// The stops that were already played when this one begins, so the train rolls in with real
+// scores on it. The mailbox and the North Pole need a whole night behind them.
+export function playedBefore(stopId) {
+  const scored = STOPS.filter(s => s.defaultCount).map(s => s.id)
+  if (['mailbox', 'northpole'].includes(stopId)) return scored.filter(id => id !== 'carols')
+  const prev = scored[scored.indexOf(stopId) - 1]
+  return prev ? [prev] : []
+}
+
+// A run starts with the train pulling away from the stop before.
+export function startStep(steps, stopId) {
+  if (stopId === 'express') return 0
+  const i = Math.max(0, steps.findIndex(s => s.stop === stopId))
+  return steps[i - 1]?.type === 'train' ? i - 1 : i
+}
+export const endStep = (steps, stopId) => (stopId === 'express' ? steps.findIndex(s => s.type === 'stop') : steps.findLastIndex(s => s.stop === stopId))
+
+// A team's answer, right or wrong.
+export function answerFor(q, right) {
+  if (q.kind === 'number') return Number(q.answer) + (right ? 0 : Math.max(2, Math.round(q.answer * 0.1)))
+  if (q.kind === 'order') return right ? [...q.answer] : [q.answer[0], q.answer[2], q.answer[1], ...q.answer.slice(3)]
+  if (q.kind === 'choice' || q.kind === 'clues') return right ? q.answer : q.options.find(o => o.id !== q.answer).id
+  return undefined
+}
+// Who each pretend person votes for: mostly the same person, or 3 to 5 stars for a song.
+export const voteFor = (q, i) => (q.kind === 'sing' ? String(3 + ((i + 1) % 3)) : q.options[i % 3 === 0 ? 1 : 0].id)
+
+function playEarlier(live, done, deck, teams, players) {
+  const first = done[0]?.stop
+  done.forEach((q, n) => {
+    live.revealed[q.id] = true
+    if (['poll', 'sing'].includes(q.kind)) live.votes[q.id] = Object.fromEntries(players.map((p, i) => [p.id, voteFor(q, i)]))
+    else live.answers[q.id] = Object.fromEntries(teams.map((t, k) => [t.id, { value: answerFor(q, k === 0 ? q.stop !== first || done.length < 4 : n % 2 === 0), locked: true, at: live.at }]))
+    if (q.stop !== done[n + 1]?.stop) live.history.push({ stop: q.stop, order: trainOrder(totals(deck, live, teams).sum, teams).map(t => t.id) })
+  })
+}
+
+// A pretend crew photo: the team's painted characters together in the snow.
+async function crewPhoto(team, players) {
+  try {
+    const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src })
+    const [bg, ...crew] = await Promise.all([`${import.meta.env.BASE_URL}art/stops/letters-1.jpg`, ...team.members.map(id => players.find(p => p.id === id).profile.photo)].map(load))
+    const c = document.createElement('canvas'); c.width = 480; c.height = 360
+    const x = c.getContext('2d')
+    x.drawImage(bg, 0, bg.height * 0.1, bg.height * 0.8 * 4 / 3, bg.height * 0.8, 0, 0, 480, 360)
+    crew.forEach((im, i) => { const h = 250, w = h * im.width / im.height; x.drawImage(im, 75 + i * 110 - w / 2, 350 - h, w, h) })
+    return c.toDataURL('image/jpeg', 0.8)
+  } catch { return null }
 }
 
 // The other team answers by itself, so the reveal has someone to score.

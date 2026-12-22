@@ -412,7 +412,7 @@ function Stops({ data }) {
   return (
     <>
       <div className="notice row" style={{ justifyContent: 'space-between' }}>
-        <span>Pick the stops for your game night, and tap any stop to see its page. <strong>{total} questions</strong> in all, about {Math.round(total * 2.2)} minutes of play.</span>
+        <span>Pick the stops for your game night, and tap any stop to see its page. <strong>{total} questions</strong> in all, about {Math.round(total * 2.2)} minutes of play. <Link to={`/preview/${game.code}/express`}><strong>▶ Watch every stop play, one after another</strong></Link></span>
         <span className="view-switch" role="group" aria-label="View">
           <button type="button" className={view === 'grid' ? 'on' : ''} aria-pressed={view === 'grid'} onClick={() => setView('grid')}>▦ Grid</button>
           <button type="button" className={view === 'list' ? 'on' : ''} aria-pressed={view === 'list'} onClick={() => setView('list')}>☰ Lines</button>
