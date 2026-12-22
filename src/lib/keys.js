@@ -41,3 +41,11 @@ const R = code => 'ftt:gmrole:' + code
 export function setRole(code, role) { try { localStorage.setItem(R(code), role) } catch { /* private mode */ } }
 export function gmRole(code) { try { return localStorage.getItem(R(code)) || 'main' } catch { return 'main' } }
 export const canDrive = (code, settings) => isHost(code) && (gmRole(code) === 'main' || !!settings?.helperControls)
+
+// Logging out: this device no longer opens the village until somebody logs in again.
+export function forgetGame(code) {
+  try {
+    for (const k of [K(code), R(code)]) localStorage.removeItem(k)
+    localStorage.setItem(LIST, JSON.stringify(JSON.parse(localStorage.getItem(LIST) || '[]').filter(g => g.code !== code)))
+  } catch { /* private mode */ }
+}

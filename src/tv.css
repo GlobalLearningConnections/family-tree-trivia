@@ -148,3 +148,9 @@
 .at-globe .options, .at-portraits .options { gap: 1.2vh 1.2vw; margin-top: 1.4vh }
 .at-globe .opt, .at-portraits .opt { padding: .25em .8em }
 .at-globe .lock, .at-portraits .lock, .at-carols .lock { padding: .05em .7em; font-size: .85em }
+
+/* Six or more teams: tighter rows, so every crew fits on the screen. */
+.teams-reveal.many { padding-block: 1.6vh }
+.teams-reveal.many h2 { font-size: 3.6vh; margin: 0 0 .6vh }
+.teams-reveal.many .team-row { padding: .7vh 1vw; margin: .7vh 0; font-size: 3vh; line-height: 1.15 }
+.teams-reveal.many .team-row .small { font-size: 2.6vh; line-height: 1.15 }

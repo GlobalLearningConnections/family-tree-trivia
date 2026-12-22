@@ -1,7 +1,7 @@
 import { HashRouter, Routes, Route } from 'react-router-dom'
 import Preview from './pages/Preview.jsx'
 import Board from './pages/Board.jsx'
-import Home from './pages/Home.jsx'
+import Home, { Login, NewGroup } from './pages/Home.jsx'
 import Host from './pages/Host.jsx'
 import Me from './pages/Me.jsx'
 import Tv from './pages/Tv.jsx'
@@ -13,6 +13,8 @@ export default function App() {
     <HashRouter>
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/new" element={<NewGroup />} />
         <Route path="/host/:code/*" element={<Host />} />
         <Route path="/me/:token" element={<Me />} />
         <Route path="/tv/:code" element={<Tv />} />

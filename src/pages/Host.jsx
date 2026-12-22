@@ -1,5 +1,7 @@
 import MusicControls from '../components/MusicControls.jsx'
-import { useState, useRef, Fragment } from 'react'
+import { useState, useRef, useEffect, Fragment } from 'react'
+import { useAccount, openedGroup, canLogIn } from '../lib/account.js'
+import { GroupSwitcher, GroupSettings } from '../components/Groups.jsx'
 import { useParams, NavLink, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom'
 import { useGame, inviteUrl } from '../lib/useGame.js'
 import { dayOf, showDay } from '../lib/dates.js'
@@ -18,11 +20,21 @@ import { ageOf, isKid, kidsManagedBy, describeLink, parentsOf, generations, hous
 import Garland from '../components/Garland.jsx'
 import Titled from '../components/HowTo.jsx'
 
+// Each group gets a fresh page, so nothing half-typed in one shows up in another.
 export default function Host() {
   const { code } = useParams()
+  const { status } = useAccount()
+  // A bookmark on a new device: the login is still fetching this village's key.
+  if (status === 'loading' && !isHost(code)) return <div className="scene" />
+  return <Village key={code} code={code} />
+}
+
+function Village({ code }) {
   const data = useGame(code)
-  if (data === undefined) return <div className="scene" />
-  if (!data || !isHost(code)) return <div className="scene"><div className="wrap"><div className="paper">This village wasn't found on this device. <Link to="/">Go home</Link></div></div></div>
+  const { status } = useAccount()
+  useEffect(() => { openedGroup(code) }, [code, status])
+  if (data === undefined || (data && isHost(code) && !data.subs)) return <div className="scene" />
+  if (!data || !isHost(code)) return <div className="scene"><div className="wrap"><div className="paper">This village wasn't found on this device. {canLogIn && status === 'out' && <><Link to="/login">Log in</Link> or </>}<Link to="/">go home</Link>.</div></div></div>
   const g = data.game
   const tabs = [['people', 'People'], ['connections', 'Connections'], ['tree', 'Family tree'], ['stops', 'Village stops'], ['invites', 'Invites'], ['questions', 'Questions'], ['mascots', 'Mascots'], ['teams', 'Teams and start'], ['settings', 'Settings']]
   return (
@@ -30,7 +42,7 @@ export default function Host() {
       <div className="lights" aria-hidden="true"><Garland count={44} strip /></div>
       <div className="wrap">
         <h1>The {g.family} Christmas Village</h1>
-        <div className="row"><span className="badge">Game code {g.code}</span><SaveStatus code={code} /><span>{g.date ? showDay(g.date, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : 'No date set yet'}</span></div>
+        <div className="row"><GroupSwitcher game={g} /><span className="badge">Game code {g.code}</span><SaveStatus code={code} /><span>{g.date ? showDay(g.date, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : 'No date set yet'}</span></div>
         <nav className="tabs">{tabs.map(([p, l]) => <NavLink key={p} to={`/host/${code}/${p}`} className={({ isActive }) => (isActive ? 'on' : '')}>{l}</NavLink>)}</nav>
         <Routes>
           <Route path="people" element={<People data={data} />} />
@@ -506,10 +518,12 @@ function Settings({ data }) {
   const s = game.settings
   const set = patch => updateGame(game.code, { settings: patch })
   return (
+    <>
+    <GroupSettings game={game} />
     <div className="paper">
-      <h2>Settings</h2>
+      <h2>Settings for {game.family}</h2>
       <div className="grid2">
-        <div><label htmlFor="sf">Family name</label><input id="sf" value={game.family} onChange={e => updateGame(game.code, { family: e.target.value })} /></div>
+        <div><label htmlFor="sf">Family or group name</label><input id="sf" value={game.family} onChange={e => updateGame(game.code, { family: e.target.value })} /></div>
         <div><label htmlFor="sd">Game night (optional)</label><input id="sd" type="date" value={dayOf(game.date)} onChange={e => updateGame(game.code, { date: e.target.value })} /></div>
         <div><label htmlFor="sdl">Last day to send in facts</label><input id="sdl" type="date" value={s.deadline} onChange={e => set({ deadline: e.target.value })} /></div>
         <div><label htmlFor="sfp">Facts each person can send (per kind)</label><input id="sfp" type="number" min="1" max="5" value={s.factsPerPerson} onChange={e => set({ factsPerPerson: Number(e.target.value) })} /></div>
@@ -519,6 +533,7 @@ function Settings({ data }) {
       <label className="toggle" style={{ marginTop: 14 }}><input type="checkbox" checked={s.bet} onChange={e => set({ bet: e.target.checked })} /> Teams can bet points on the Midnight Snowball</label>
       {online && <CoHost code={game.code} game={game} />}
     </div>
+    </>
   )
 }
 
