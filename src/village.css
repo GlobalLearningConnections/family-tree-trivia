@@ -27,6 +27,41 @@
   .vmap-spot:hover .vmap-sign { transform: translate(-50%, -50%) scale(1.1); box-shadow: 0 0 1.4em rgba(255,201,74,.95) }
 }
 
+.vmap-keeper { position: absolute; z-index: 2; transform: translateX(-50%); padding: 0; border: 0; background: none; outline: 0; cursor: pointer; -webkit-tap-highlight-color: transparent }
+.vmap-keeper::before { content: ''; position: absolute; left: 8%; right: 8%; bottom: -3%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, rgba(38,14,70,.8), transparent) }
+.vmap-keeper img, .vmap-keeper svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; user-select: none; pointer-events: none }
+.vmap-keeper svg { overflow: visible }
+/* the windows are behind them, so their shadow falls towards us on the snow */
+.vmap-keeper .vmap-shade { transform-origin: 50% 98%; transform: skewX(var(--lean, 24deg)) scaleY(-.2); filter: brightness(0) blur(2px); opacity: .38 }
+.vmap-keeper:is(.portraits, .globe) { --lean: -24deg }
+.vmap-keeper.carols { --lean: 0deg }
+.vmap-body { position: absolute; inset: 0; transform-origin: 50% 98%; animation: vmap-idle var(--t) ease-in-out var(--d) infinite }
+@keyframes vmap-idle { 0%, 100% { transform: rotate(-1.4deg) } 25%, 75% { transform: scale(.992, 1.018) } 50% { transform: rotate(1.4deg) } }
+.vmap-sing { opacity: 0; animation: vmap-sing 2.6s linear infinite }
+.tales .vmap-sing { animation: vmap-call 5s linear infinite }
+@keyframes vmap-sing { 0%, 22%, 40%, 74%, 88% { opacity: 1 } 26%, 36%, 78%, 84%, 94%, 99% { opacity: 0 } }
+@keyframes vmap-call { 0%, 8%, 14%, 26% { opacity: 1 } 10%, 12%, 30%, 99% { opacity: 0 } }
+.vmap-keeper svg [class^=fx-] { opacity: 0; transform-box: fill-box; transform-origin: center }
+.fx-note { animation: fx-note 3.9s ease-out infinite }
+@keyframes fx-note { 0% { opacity: 0; transform: scale(.4) } 15% { opacity: 1 } 50% { transform: translate(70px, -130px) rotate(14deg) } 75% { opacity: 1 } 100% { opacity: 0; transform: translate(40px, -270px) rotate(-10deg) } }
+.fx-ring { animation: fx-ring 5s ease-out infinite }
+@keyframes fx-ring { 0%, 32%, 100% { opacity: 0 } 3%, 13%, 23% { opacity: 1 } 8%, 18% { opacity: .1 } }
+.fx-sweet { animation: fx-sweet 3.3s linear infinite }
+@keyframes fx-sweet { 0% { opacity: 0; transform: scale(.4) } 8% { opacity: 1 } 25% { transform: translate(calc(var(--dx) * .5), -170px) rotate(160deg) } 50% { opacity: 1; transform: translate(var(--dx), 60px) rotate(320deg) } 60%, 100% { opacity: 0; transform: translate(var(--dx), 190px) rotate(380deg) } }
+.fx-spark { animation: fx-spark 3s ease-in-out infinite }
+@keyframes fx-spark { 0%, 45%, 100% { opacity: 0; transform: scale(.2) } 20% { opacity: 1; transform: rotate(25deg) } }
+.fx-flash { animation: fx-flash 7s ease-out infinite }
+@keyframes fx-flash { 0%, 90%, 100% { opacity: 0; transform: scale(.5) } 92% { opacity: .95; transform: none } }
+.fx-flake { animation: fx-flake 3.6s ease-in infinite }
+@keyframes fx-flake { 0%, 100% { opacity: 0 } 15%, 70% { opacity: 1 } 100% { transform: translate(24px, 260px) } }
+.fx-ink { stroke-dasharray: 1; animation: fx-ink 7s linear infinite }
+@keyframes fx-ink { 0% { opacity: 1; stroke-dashoffset: 1 } 9%, 60% { opacity: 1; stroke-dashoffset: 0 } 70%, 100% { opacity: 0; stroke-dashoffset: 0 } }
+.vmap-name { position: absolute; z-index: 5; left: 50%; bottom: calc(100% + 5px); transform: translateX(-50%) scale(.6); transform-origin: 50% 100%; opacity: 0; pointer-events: none; white-space: nowrap; font: 700 max(14px, calc(var(--w) * .0092))/1.2 'Baloo 2', sans-serif; color: var(--ink); background: #fff; border-radius: 10px; padding: .2em .7em; box-shadow: 0 2px 10px rgba(20,8,40,.5); transition: transform .18s, opacity .18s }
+.vmap-name::after { content: ''; position: absolute; left: 50%; top: 99%; margin-left: -6px; border: 6px solid transparent; border-top-color: #fff; border-bottom: 0 }
+.vmap-keeper:is(:hover, :focus) { z-index: 5 }
+.vmap-keeper:is(:hover, :focus) .vmap-name { opacity: 1; transform: translateX(-50%) }
+.vmap-keeper:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 8px }
+
 .vmap-gold { pointer-events: auto }
 .vmap-gold > * { display: block; white-space: nowrap; text-decoration: none; cursor: pointer; font: 400 max(18px, calc(var(--w) * .0142))/1.2 'Berkshire Swash', serif; color: #4a1230; background: linear-gradient(#ffe08a, #f2ae2e); border: 2px solid #fff3c4; border-radius: 99px; padding: .3em 1.05em .34em; box-shadow: 0 0 1.3em rgba(255,201,74,.85), 0 .2em .6em rgba(20,8,40,.5); transition: transform .2s }
 .vmap-gold.small > * { font-size: max(16px, calc(var(--w) * .0108)) }

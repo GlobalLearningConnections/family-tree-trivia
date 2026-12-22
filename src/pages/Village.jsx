@@ -9,7 +9,8 @@ import { isHost, canDrive } from '../lib/store.js'
 import { STOPS } from '../lib/challenges.js'
 import { stopPictures } from '../lib/stopArt.js'
 import { readiness, startFresh } from '../lib/start.js'
-import { BUILDINGS, STATION_BUTTON, MAP_W, MAP_H } from '../lib/villageMap.js'
+import { BUILDINGS, KEEPERS, STATION_BUTTON, MAP_W, MAP_H } from '../lib/villageMap.js'
+import Keeper from '../components/Keeper.jsx'
 import Snowfall from '../components/Snowfall.jsx'
 import '../village.css'
 
@@ -129,6 +130,7 @@ function Map({ family, to, onPick, top, station }) {
               </Tag>
             )
           })}
+          {STOPS.filter(s => KEEPERS[s.id]).map((s, i) => <Keeper key={s.id} stop={s} i={i} />)}
           {station && <div className="vmap-gold vmap-station" style={{ left: pct(STATION_BUTTON[0], MAP_W), top: pct(STATION_BUTTON[1], MAP_H) }}>{station}</div>}
         </div>
       </div>
