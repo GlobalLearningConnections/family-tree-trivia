@@ -1,6 +1,6 @@
 import MagicTrain from '../components/MagicTrain.jsx'
 import { trainWidth } from '../lib/trainSize.js'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import QRCode from 'qrcode'
 import { useGame } from '../lib/useGame.js'
@@ -13,7 +13,11 @@ import Garland from '../components/Garland.jsx'
 import Elf from '../components/Elf.jsx'
 import Crier from '../components/Crier.jsx'
 import { PAINTED } from '../lib/stopArt.js'
-import { HOSTS, puffDuring, puffReveal, flashOpen, flashDuring, flashReveal, flurryOpen, flurryDuring, flurryReveal } from '../lib/hosts.js'
+import { HOSTS, puffDuring, puffReveal, flashOpen, flashDuring, flashReveal, flurryOpen, flurryDuring, flurryReveal, figgyOpen, figgyYourTurn, figgyDuring, figgyReveal } from '../lib/hosts.js'
+import { singScore } from '../lib/songs.js'
+import { appOf, youtubeId, pauseSeconds } from '../lib/music.js'
+import { isHost, setLive, now as clockNow } from '../lib/store.js'
+import YouTubePlayer from '../components/YouTubePlayer.jsx'
 import { crierOpen, crierFib, STORY_GAP } from '../lib/crier.js'
 import '../tv.css'
 
@@ -209,12 +213,12 @@ function Question({ q, data, now, reveal }) {
   const top = q.kind === 'poll' && reveal ? pollTop(q, votes) : []
   const zoom = q.zoom && !reveal ? Math.max(1, 5 - 4 * ((now - live.at) / (q.seconds * 1000))) : 1
   return (
-    <div className={`tv-q${['tales', 'jar', 'portraits', 'globe'].includes(q.stop) ? ' with-crier' : ''}`}>
+    <div className={`tv-q${['tales', 'jar', 'portraits', 'globe', 'carols'].includes(q.stop) ? ' with-crier' : ''}`}>
       <div className="tv-card qcard">
         {q.remembering && <div className="remembering">✦ In loving memory of {q.remembering.join(' and ')} ✦</div>}
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <h2 className="prompt">{q.prompt}</h2>
-          {!reveal && <Timer left={left} total={q.seconds} />}
+          {!reveal && q.kind !== 'sing' && <Timer left={left} total={q.seconds} />}
         </div>
         {q.quote && <blockquote className="letter">"{q.quote}"</blockquote>}
         {q.img && !['portraits', 'globe'].includes(q.stop) && <div className="qimg"><img src={q.img} alt="" style={{ transform: `scale(${zoom})` }} /></div>}
@@ -224,6 +228,7 @@ function Question({ q, data, now, reveal }) {
             {reveal && <div className="portrait-name">{q.options.find(o => o.id === q.answer)?.label}</div>}
           </div>
         )}
+        {q.kind === 'sing' && <Lyrics q={q} team={teams.find(t => t.id === q.team)} votes={votes} reveal={reveal} singing={live.singAt != null && live.q === q.id} game={data.game} playAt={live.playAt} />}
         {q.globe && <SnowGlobe q={q} reveal={reveal} clue={clue} />}
         {q.kind === 'clues' && !q.globe && <ol className="clues">{q.clues.slice(0, clue + 1).map((c, i) => <li key={i}>{c}</li>)}</ol>}
         {q.kind === 'number' && reveal && <p className={`answer-big${q.stop === 'jar' ? ' jar-answer' : ''}`}>{q.answer}</p>}
@@ -256,6 +261,7 @@ function Question({ q, data, now, reveal }) {
       {q.stop === 'tales' && <CrierBox q={q} reveal={reveal} now={now} at={live.at} />}
       {q.stop === 'jar' && <PuffBox q={q} reveal={reveal} now={now} at={live.at} winners={reveal ? teams.filter(t => pts[t.id] > 0 && pts[t.id] === Math.max(...Object.values(pts))).map(t => t.name) : []} lastLock={Math.max(0, ...Object.values(ans).filter(a => a.locked).map(a => a.at ?? 0))} />}
       {q.stop === 'jar' && reveal && !q.remembering && <CandyShower />}
+      {q.stop === 'carols' && <FiggyBox q={q} team={teams.find(t => t.id === q.team)} votes={votes} reveal={reveal} now={now} singAt={live.q === q.id ? live.singAt : null} at={live.at} />}
       {q.stop === 'globe' && <FlurryBox q={q} reveal={reveal} now={now} at={live.at} clue={clue} />}
       {q.stop === 'portraits' && <FlashBox q={q} reveal={reveal} now={now} at={live.at} />}
       {q.stop === 'portraits' && reveal && !q.remembering && <div className="soft-flash" key={q.id} />}
@@ -394,6 +400,66 @@ function FlurryBox({ q, reveal, now, at, clue }) {
         <img className="host-still" src={`${BASE}art/flurry/flurry.png`} alt="" />
         <img className="host-talk" src={`${BASE}art/flurry/flurry-talk.png`} alt="" />
       </div>
+      {!voice && 'speechSynthesis' in window && <button className="voice-btn" onClick={() => setVoice(true)}>🔊 {H.short}'s voice</button>}
+    </div>
+  )
+}
+
+// Cardinal Carol-oke: the music plays from the game master's music app. When they
+// pause it and press Sing, the TV calls for the next line, then shows the stars.
+function Lyrics({ q, team, votes, reveal, singing, game, playAt }) {
+  const sc = singScore(q, team, votes)
+  const n = Object.keys(votes).length
+  const app = appOf(game.settings)
+  const yt = app.id === 'youtube' ? youtubeId(q.song.link) : null
+  const player = useRef(null)
+  // The game master's "Play on the TV" button starts YouTube here.
+  useEffect(() => { if (playAt && !reveal) player.current?.play() }, [playAt, reveal])
+  // When the video stops at the pause time, the TV calls for the next line by itself.
+  const ended = () => { if (!singing && isHost(game.code)) setLive(game.code, { singAt: clockNow() }) }
+  return (
+    <div className="lyrics">
+      <div className="lyrics-title">🎵 {q.song.title}</div>
+      {yt && !reveal && <YouTubePlayer key={yt} ref={player} id={yt} end={pauseSeconds(q.song.pause)} onEnded={ended} className="tv-yt" />}
+      {!yt && !singing && !reveal && <div className="small" style={{ opacity: .8 }}>Music from {app.label}</div>}
+      {!singing && !reveal && <div className="lyric now">♪ Sing along with the music… ♪</div>}
+      {singing && !reveal && <div className="lyric mystery">🎤 Sing the next line!</div>}
+      {singing && !reveal && <div className="star-count">Everyone else: rate them on your phone · {n} {n === 1 ? 'rating' : 'ratings'} in</div>}
+      {reveal && (
+        <div className="star-result">
+          <span className="stars" aria-label={`${sc.avg.toFixed(1)} stars`}>{[1, 2, 3, 4, 5].map(k => <span key={k} className={k <= Math.round(sc.avg) ? 'on' : ''}>★</span>)}</span>
+          <span>{sc.count ? `${sc.avg.toFixed(1)} stars from ${sc.count} ${sc.count === 1 ? 'vote' : 'votes'}` : 'No votes, so a friendly 3 stars'}</span>
+          <strong>+{sc.points} for {team?.name ?? 'the team'}</strong>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function FiggyBox({ q, team, votes, reveal, now, at, singAt }) {
+  const [voice, setVoice] = useState(false)
+  const H = HOSTS.carols
+  const tn = team?.name ?? 'team'
+  const ts = singAt != null ? now - singAt : null
+  const t = ts ?? now - at
+  const line = reveal ? figgyReveal(singScore(q, team, votes).points)
+    : ts == null ? figgyOpen(q, tn)
+    : ts < 6000 ? figgyYourTurn(tn)
+    : figgyDuring(q, Math.floor(ts / 7000))
+  useEffect(() => {
+    if (!voice || !('speechSynthesis' in window)) return
+    const u = new SpeechSynthesisUtterance(line.replace(/♪/g, '')); u.rate = 0.95; u.pitch = 1.8
+    window.speechSynthesis.cancel(); window.speechSynthesis.speak(u)
+  }, [line, voice])
+  const talking = reveal ? t < 3800 : t % 7000 < 2600
+  return (
+    <div className="crier-box">
+      <div className="crier-bubble sung" key={line}>{line}</div>
+      <div className={`host-char figgy${talking ? ' talking' : ''}${reveal ? ' bravo' : ''}`} role="img" aria-label={H.name}>
+        <img className="host-still" src={`${BASE}art/figgy/figgy.png`} alt="" />
+        <img className="host-talk" src={`${BASE}art/figgy/figgy-talk.png`} alt="" />
+      </div>
+      {talking && <div className="notes" aria-hidden="true"><span>♪</span><span>♫</span><span>♪</span></div>}
       {!voice && 'speechSynthesis' in window && <button className="voice-btn" onClick={() => setVoice(true)}>🔊 {H.short}'s voice</button>}
     </div>
   )

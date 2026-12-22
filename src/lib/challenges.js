@@ -49,10 +49,9 @@ export const STOPS = [
     asks: 'globePhoto',
   },
   {
-    id: 'carols', name: 'Whose Favourite?', place: "Carolers' Corner", art: 'square',
-    kind: 'who', type: 'Whose Favourite?', defaultCount: 3,
-    what: 'A favourite song, movie or food appears. Pick whose favourite it is.',
-    asks: 'favourites',
+    id: 'carols', name: 'Cardinal Carol-oke', place: "Carolers' Corner", art: 'square',
+    kind: 'sing', type: 'Cardinal Carol-oke', defaultCount: 1,
+    what: 'Each team gets a song. The game master plays it, pauses the music, and the team sings the next line. Everyone else rates them 1 to 5 stars.',
   },
   {
     id: 'likely', name: 'Most Likely To', place: 'The Reindeer Stables', art: 'gate',

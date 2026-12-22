@@ -110,6 +110,20 @@ function Answer({ data, q, me, team, now, reveal }) {
     const pts = scoreQuestion(q, data.live.answers[q.id], data.teams, data.live.votes[q.id], data.live.bets)[team.id]
     return <div className="paper" style={{ marginTop: 12, textAlign: 'center' }}><h2>{pts > 0 ? `+${pts} for ${team.name}!` : pts < 0 ? `${pts} points` : 'Not this time'}</h2><p className="muted">Look at the TV for the answer.</p></div>
   }
+  if (q.kind === 'sing') {
+    const singing = data.live.singAt != null
+    if (q.team === team.id) return <div className="paper" style={{ marginTop: 12, textAlign: 'center' }}><h2>🎤 You're up!</h2><p style={{ fontSize: 20 }}>Your song is <strong>{q.song.title}</strong>. When the music stops, sing the next line together!</p></div>
+    return (
+      <div className="paper" style={{ marginTop: 12, textAlign: 'center' }}>
+        <div className="small muted">{data.teams.find(t => t.id === q.team)?.name} is singing {q.song.title}</div>
+        <h3 style={{ color: 'var(--ink)', fontFamily: 'Baloo 2', fontWeight: 800 }}>{singing ? 'How did they do?' : 'Listen in… you’ll rate them when the music stops.'}</h3>
+        <div className="row" style={{ justifyContent: 'center', gap: 6, flexWrap: 'nowrap' }}>
+          {[1, 2, 3, 4, 5].map(n => <button key={n} className={`btn star-btn ${Number(myVote) >= n ? 'gold' : 'ghost'}`} disabled={!singing || left <= 0} aria-label={`${n} stars`} onClick={() => vote(code, q.id, me.id, String(n))}>★</button>)}
+        </div>
+        {myVote && <p className="small muted">You gave {myVote} {myVote === '1' ? 'star' : 'stars'}. Tap again to change it.</p>}
+      </div>
+    )
+  }
   if (q.kind === 'poll') {
     return (
       <div className="paper" style={{ marginTop: 12 }}>

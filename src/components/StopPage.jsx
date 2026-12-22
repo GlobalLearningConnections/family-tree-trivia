@@ -6,6 +6,9 @@ import { updateGame } from '../lib/store.js'
 import { TEAM_NAMES } from '../lib/challenges.js'
 import { TEAM_COLOURS } from '../lib/teams.js'
 import MagicTrain from './MagicTrain.jsx'
+import { songsOf } from '../lib/songs.js'
+import { MUSIC_APPS, appOf, songLink, youtubeId, pauseSeconds, fmtTime, songStatus } from '../lib/music.js'
+import YouTubePlayer from './YouTubePlayer.jsx'
 
 // What the family sends in for each stop, in plain words.
 const ASKS = {
@@ -77,10 +80,11 @@ export default function StopPage({ data }) {
         {s.defaultCount ? (
           <div className="row stop-line-ctl" style={{ marginTop: 8 }}>
             <label className="toggle"><input type="checkbox" checked={st.on} onChange={e => set({ on: e.target.checked })} /> Include this stop tonight</label>
-            <label className="toggle">Questions <input style={{ width: 70 }} type="number" min="1" max="15" value={st.count} disabled={!st.on} onChange={e => set({ count: e.target.value })} /></label>
+            {s.id === 'carols' ? <span className="small muted">One song per team</span> : <label className="toggle">Questions <input style={{ width: 70 }} type="number" min="1" max="15" value={st.count} disabled={!st.on} onChange={e => set({ count: e.target.value })} /></label>}
           </div>
         ) : <p className="small muted">Always part of the story.</p>}
       </div>
+      {s.id === 'carols' && <SongList game={game} />}
       {s.id === 'express' && (() => {
         const real = data.teams?.length ? data.teams : null
         const shown = real ?? Array.from({ length: cars }, (_, k) => ({ id: 's' + k, name: TEAM_NAMES[k % TEAM_NAMES.length], colour: TEAM_COLOURS[k % TEAM_COLOURS.length] }))
@@ -100,6 +104,67 @@ export default function StopPage({ data }) {
           </div>
         )
       })()}
+    </div>
+  )
+}
+
+// Cardinal Carol-oke's songs: a title, an optional link, and where to pause. No lyrics
+// or music are stored in the game. Each team gets a different song; spares are fine.
+function SongList({ game }) {
+  const [songs, setSongs] = useState(() => songsOf(game.settings).map(x => ({ ...x })))
+  const [finding, setFinding] = useState(null)
+  const app = appOf(game.settings)
+  const save = list => updateGame(game.code, { settings: { songs: list.filter(x => x.title.trim()) } })
+  const edit = (i, k, v) => setSongs(l => l.map((x, j) => (j === i ? { ...x, [k]: v } : x)))
+  const setAndSave = (i, k, v) => { const l = songs.map((x, j) => (j === i ? { ...x, [k]: v } : x)); setSongs(l); save(l) }
+  const remove = i => { const l = songs.filter((_, j) => j !== i); setSongs(l); save(l) }
+  const add = () => setSongs(l => [...l, { title: '', artist: 'Michael Bublé', link: '', pause: '' }])
+  return (
+    <div className="paper">
+      <h3 style={{ marginTop: 0 }}>The songs</h3>
+      <div className="small"><strong>Music app</strong></div>
+      <div className="music-app" role="radiogroup" aria-label="Music app">
+        {MUSIC_APPS.map(a => <button key={a.id} role="radio" aria-checked={app.id === a.id} className={`btn small ${app.id === a.id ? 'gold' : 'ghost'}`} onClick={() => updateGame(game.code, { settings: { musicApp: a.id } })}>{a.label}</button>)}
+      </div>
+      <p className="small muted">{app.id === 'youtube'
+        ? 'Paste a YouTube link for each song (use the official video). It plays on the TV and stops by itself at the pause time, then the TV calls for the next line. Tap Find pause to play it here and set the stop. If a video won’t play inside the game, the panel can still open it on YouTube.'
+        : `${app.label} doesn’t let games play music inside them, so the game master panel opens each song in ${app.label}. Pause it there, then press Sing. Paste a link to open the exact song; without one it opens a search.`}</p>
+      {(() => { const n = songs.filter(x => x.title.trim() && songStatus(x, app.id).ready).length; const all = songs.filter(x => x.title.trim()).length; return <p className={`song-ready-count${n === all ? ' all' : ''}`}>{n} of {all} songs ready</p> })()}
+      <div className="song-list">
+        {songs.map((x, i) => (
+          <div key={i}>
+            <div className="song-row">
+              <input aria-label="Song title" placeholder="Song title" value={x.title} onChange={e => edit(i, 'title', e.target.value)} onBlur={() => save(songs)} />
+              <input aria-label="Link to the song" placeholder={app.id === 'youtube' ? 'Paste the YouTube link' : `${app.label} link (optional)`} value={x.link} onChange={e => edit(i, 'link', e.target.value)} onBlur={() => save(songs)} />
+              <input aria-label="Where to pause" placeholder="Pause at, e.g. 1:05" value={x.pause} onChange={e => edit(i, 'pause', e.target.value)} onBlur={() => save(songs)} />
+              <span className="row" style={{ gap: 4, flexWrap: 'nowrap' }}>
+                {app.id === 'youtube' && youtubeId(x.link)
+                  ? <button className="btn ghost small" onClick={() => setFinding(finding === i ? null : i)}>{finding === i ? 'Done' : 'Find pause'}</button>
+                  : <a className="btn ghost small" href={songLink(x, app.id)} target="_blank" rel="noreferrer">Open</a>}
+                <button className="btn ghost small" onClick={() => remove(i)} aria-label={`Remove ${x.title || 'song'}`}>✕</button>
+              </span>
+            </div>
+            {x.title.trim() && (() => { const st = songStatus(x, app.id); return <div className={`song-status${st.ready ? ' ready' : ''}`}>{st.ready ? `✓ Ready · stops at ${fmtTime(pauseSeconds(x.pause))}` : `○ ${st.note}`}</div> })()}
+            {finding === i && <PauseFinder song={x} onPick={t => setAndSave(i, 'pause', fmtTime(t))} />}
+          </div>
+        ))}
+      </div>
+      <button className="btn ghost small" style={{ marginTop: 8 }} onClick={add}>+ Add a song</button>
+    </div>
+  )
+}
+
+// Play the video and press the button right where the team should take over.
+function PauseFinder({ song, onPick }) {
+  const player = useRef(null)
+  const [got, setGot] = useState(pauseSeconds(song.pause))
+  return (
+    <div className="pause-finder">
+      <YouTubePlayer key={song.link} ref={player} id={youtubeId(song.link)} />
+      <div className="row">
+        <button className="btn gold small" onClick={() => { const t = Math.floor(player.current?.time() ?? 0); setGot(t); onPick(t) }}>⏸ Pause here</button>
+        <span className="small">{got != null ? `Pauses at ${fmtTime(got)}` : 'Play the song, then tap Pause here just before the line the team sings.'}</span>
+      </div>
     </div>
   )
 }

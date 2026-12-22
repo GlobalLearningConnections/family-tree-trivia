@@ -1,6 +1,7 @@
 // Builds the night's questions from what the family sent in and their profiles.
 import { STOPS, LIKELY_PROMPTS } from './challenges.js'
 import { ageOf } from './family.js'
+import { songsOf } from './songs.js'
 
 function rng(seed) {
   let s = seed >>> 0 || 7
@@ -21,7 +22,7 @@ export function nameOptions(answerId, players, r, n = 4) {
   return shuffle([ans, ...others], r).map(p => ({ id: p.id, label: p.name }))
 }
 
-export function buildDeck({ game, players, subs }, seed = 1) {
+export function buildDeck({ game, players, subs, teams = [] }, seed = 1) {
   const r = rng(seed)
   const living = players.filter(p => !p.memorial)
   const isMem = id => players.find(p => p.id === id)?.memorial
@@ -70,7 +71,17 @@ export function buildDeck({ game, players, subs }, seed = 1) {
       kind: 'clues', prompt: 'Who’s in the snow globe? Tap the name!', img: p.profile.globePhoto || p.profile.photo, globe: true,
       clues: ['Heavy snow', 'Light snow', 'Nearly clear', 'All clear'], options: nameOptions(p.id, players, r), answer: p.id, about: [p.id], points: 3, seconds: sec + 10,
     })),
-    carols: n => {
+    // Cardinal Carol-oke: one song per team, no repeats. Teams are set before the night starts.
+    carols: () => {
+      const songs = shuffle(songsOf(S), r)
+      const who = teams.length ? teams : [null]
+      return who.slice(0, songs.length).map((t, i) => Q('carols', {
+        kind: 'sing', prompt: t ? `${t.name}, sing the next line!` : 'Sing the next line!', team: t?.id ?? null,
+        song: songs[i], points: 5, seconds: 240,
+      }))
+    },
+    // Favourites people sent: used in Thin Ice now that Carolers' Corner sings.
+    favs: n => {
       const facts = []
       for (const p of players) {
         const pr = p.profile ?? {}
@@ -84,7 +95,7 @@ export function buildDeck({ game, players, subs }, seed = 1) {
         if (out.length >= n) break
         if (seen.has(p.id) && facts.length > n) continue
         seen.add(p.id)
-        out.push(Q('carols', { kind: 'choice', prompt, options: nameOptions(p.id, players, r), answer: p.id, about: [p.id] }))
+        out.push(Q('ice', { kind: 'choice', prompt, options: nameOptions(p.id, players, r), answer: p.id, about: [p.id] }))
       }
       return out
     },
@@ -135,7 +146,7 @@ export function buildDeck({ game, players, subs }, seed = 1) {
   // Thin Ice: leftovers from any kind, double points.
   if (on('ice')) {
     const n = want('ice')
-    const extra = [...makers.letters(n), ...makers.tales(n), ...makers.jar(n), ...makers.recipe(n)]
+    const extra = [...makers.letters(n), ...makers.tales(n), ...makers.jar(n), ...makers.recipe(n), ...makers.favs(n)]
     shuffle(extra, r).slice(0, n).forEach(q => deck.push({ ...q, id: `ice-${qn++}`, stop: 'ice', fromStop: q.stop, points: q.points * 2 }))
   }
   if (on('snowball')) {

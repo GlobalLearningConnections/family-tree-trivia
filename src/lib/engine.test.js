@@ -1,3 +1,4 @@
+import { singScore } from './songs.js'
 import { describe, it, expect } from 'vitest'
 import { buildDeck, nameOptions } from './deck.js'
 import { makeTeams } from './teams.js'
@@ -70,5 +71,22 @@ describe('scoring', () => {
     const deck = [{ id: 'q1', stop: 'letters', kind: 'choice', answer: 'x', points: 2 }, { id: 'q2', stop: 'letters', kind: 'choice', answer: 'x', points: 2 }]
     const live = { revealed: { q1: true }, answers: { q1: { a: { value: 'x' } }, q2: { b: { value: 'x' } } }, adjust: [{ team: 'c', points: 1 }] }
     expect(totals(deck, live, teams).sum).toEqual({ a: 2, b: 0, c: 1 })
+  })
+})
+
+describe('Cardinal Carol-oke stars', () => {
+  const team = { id: 't1', members: ['a', 'b'] }
+  const other = { id: 't2', members: ['c', 'd', 'e'] }
+  const q = { kind: 'sing', team: 't1', points: 5 }
+  it('averages only the other teams’ stars', () => {
+    const s = singScore(q, team, { a: '1', b: '1', c: '5', d: '4', e: '4' })
+    expect(s.count).toBe(3)
+    expect(s.points).toBe(4)
+  })
+  it('gives a friendly 3 with no votes, and nothing to other teams', () => {
+    expect(scoreQuestion(q, {}, [team, other], {})).toEqual({ t1: 3, t2: 0 })
+  })
+  it('ignores anything that is not 1 to 5', () => {
+    expect(singScore(q, team, { c: '9', d: 'x', e: '2' }).points).toBe(2)
   })
 })

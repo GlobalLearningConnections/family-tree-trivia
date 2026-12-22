@@ -13,6 +13,7 @@ export const PAINTED = {
   jar: 3,
   portraits: 3,
   globe: 3,
+  carols: 3,
 }
 
 // When a painting is replaced, bump its number here so browsers and phones fetch
