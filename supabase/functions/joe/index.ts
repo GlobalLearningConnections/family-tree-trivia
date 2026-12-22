@@ -6,14 +6,15 @@ import { createClient } from 'npm:@supabase/supabase-js@2.120.1'
 
 const JOE = '0lp4RIz96WD1RUtvEu3Q'
 // The characters, by their key in src/lib/hostVoice.js, and how each one speaks. Calm
-// directions keep their pitch down.
-const CAST: Record<string, { voice: string; how: string }> = {
-  pip: { voice: 'bIHbv24MWmeRgasZH58o', how: '[warm, friendly]' },
+// directions keep their pitch down, and so does ending on a full stop (`calm`): "!" sends
+// some of these voices much higher.
+const CAST: Record<string, { voice: string; how: string; calm?: boolean }> = {
+  pip: { voice: 'BBfN7Spa3cqLPH1xAS22', how: '[calm, low, storytelling]', calm: true },
   tales: { voice: 'onwK4e9ZLuTAKqWW03F9', how: '[jolly]' },
   jar: { voice: 'jVMsZEw3hfmEAe9OUUtS', how: '[warmly]' },
   portraits: { voice: 'kiw9hkUW1gcPQwsQSs4e', how: '[charming]' },
   globe: { voice: 'pqHfZKP75CvOlQylNhV4', how: '[warm, delighted]' },
-  carols: { voice: 'vsxj8mTkgBSaMoGnPGc9', how: '[warm, proud]' },
+  carols: { voice: 'DLMxnwJE0a28JQLTMJPJ', how: '[warm, unhurried]' },
 }
 const MODEL = 'eleven_v4'
 const MAX = 400
@@ -56,7 +57,7 @@ Deno.serve(async req => {
   const who = body?.who == null ? null : String(body.who)
   if (who !== null && !Object.hasOwn(CAST, who)) return reply({ error: 'bad_request' }, 400)
   const VOICE = who === null ? JOE : CAST[who].voice
-  const text = who === null || !said ? said : `${CAST[who].how} ${said}`
+  const text = who === null || !said ? said : `${CAST[who].how} ${CAST[who].calm ? said.replace(/!+/g, '.') : said}`
   if (!/^[A-Z0-9]{5}$/.test(code) || hostKey.length < 16) return reply({ error: 'not_host' })
   const eleven = Deno.env.get('ELEVENLABS_API_KEY')?.trim()
 

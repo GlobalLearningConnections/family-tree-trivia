@@ -22,11 +22,19 @@ export const clipId = (who, text) => `${who}-${sayable(text).toLowerCase().repla
 
 // What has been recorded so far. Bump V after recording a line again.
 export const RECORDED = new Set([
+  'carols-ah-a-brave-and-bold-performance-bravo-for-trying',
+  'carols-bravissimo-five-stars-i-may-weep',
+  'carols-bravo-now-audience-how-many-stars',
+  'carols-everyone-else-rate-them-1-to-5-stars-on-your-phone',
+  'carols-lovely-the-village-is-humming-along',
+  'carols-magnifico-what-a-choir',
+  'carols-my-baton-is-trembling-stars-please',
   'globe-hmm-is-that-a-nose-or-a-snowflake-let-me-get-closer',
   'globe-hoo-hoo-welcome-to-my-toy-shop-whos-hiding-in-the-snow-globe',
   'globe-nearly-clear-now-tap-that-name-quick-as-a-snowflake',
   'globe-now-where-did-i-put-my-oh-theyre-on-my-face',
   'globe-oh-the-snow-is-settling-i-can-almost-see-who-it-is',
+  'pip-hear-ye-hear-ye-roll-call-for-the-christmas-eve-express',
   'tales-ding-ding-the-fib-has-been-found',
   'tales-fibbery-pure-unbelievable-fibbery',
   'tales-ha-a-fib-so-big-it-needs-its-own-sleigh',

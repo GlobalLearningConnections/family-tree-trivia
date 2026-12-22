@@ -6,6 +6,7 @@ import { isHost, recordCast } from './store.js'
 import { current } from './night.js'
 import { setLiveVoice } from './hostVoice.js'
 import { clipFor, sayable } from './castClips.js'
+import { levelBlob } from './level.js'
 import { flashReveal, flurryReveal, figgyOpen, figgyYourTurn } from './hosts.js'
 import { ROLL_OPEN } from './pace.js'
 
@@ -68,10 +69,11 @@ export function makeAsker(record, load) {
     return p
   }
 }
-// Downloaded ahead, so it starts at once even if the wifi hiccups.
+// Downloaded ahead, so it starts at once even if the wifi hiccups, and brought level with
+// Grandfather Joe.
 const download = async url => {
   const res = await fetch(url)
-  return res.ok ? URL.createObjectURL(await res.blob()) : null
+  return res.ok ? URL.createObjectURL(await levelBlob(await res.blob())) : null
 }
 
 export function useCastLive(data, on) {

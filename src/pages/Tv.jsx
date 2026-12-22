@@ -28,6 +28,7 @@ import { hostSay, hushHost } from '../lib/hostVoice.js'
 import { rollLines, useCastLive } from '../lib/castLive.js'
 import { timeline, startedBy } from '../lib/pace.js'
 import Soundtrack from '../components/Soundtrack.jsx'
+import { fetchMusic, musicOn, musicVolume, OVERTURE } from '../lib/soundtrack.js'
 import JoeCue from '../components/JoeCue.jsx'
 import '../tv.css'
 
@@ -40,6 +41,7 @@ export default function Tv() {
   const now = useNow(250)
   const [go, setGo] = useState(showStarted)
   useCastLive(data, go)
+  useEffect(() => { fetchMusic() }, []) // ready before the click, so the show opens on the drums
   // One click on the laptop starts the show: sound, voices, full screen, stays awake.
   if (!go) return (
     <button className="tv show-curtain" style={{ backgroundImage: `url(${art('village')})` }} onClick={() => { startShow(); setGo(true) }}>
@@ -64,7 +66,7 @@ export default function Tv() {
       <div className="snow" aria-hidden="true" />
       <Garland />
       <JoeCue say={data.say} />
-      <NarratorCue on={narratorOn(data.game)} line={lineFor(step, q)} id={`${data.game.code}:${data.live.step}:${data.live.at}`} />
+      <NarratorCue on={narratorOn(data.game)} line={lineFor(step, q)} id={`${data.game.code}:${data.live.step}:${data.live.at}`} wait={step.type === 'lobby' && musicOn(data.game) && musicVolume(data.game) > 0 ? OVERTURE : 0} />
       <Soundtrack game={data.game} step={step} q={q} id={`${data.live.step}:${data.live.at}`} />
       {step.type === 'lobby' && <Lobby data={data} />}
       {step.type === 'rollcall' && <RollCall data={data} now={now} />}
@@ -220,9 +222,14 @@ function StopCard({ stop, data }) {
   )
 }
 
-// The storybook narrator reads each new screen aloud once.
-function NarratorCue({ on, line, id }) {
-  useEffect(() => { if (on && line) narrate(line, id) }, [on, line, id])
+// The storybook narrator reads each new screen aloud once, after `wait` seconds of music.
+function NarratorCue({ on, line, id, wait }) {
+  useEffect(() => {
+    if (!on || !line) return
+    if (!wait) return narrate(line, id)
+    const t = setTimeout(() => narrate(line, id), wait * 1000)
+    return () => clearTimeout(t)
+  }, [on, line, id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => stopNarrator(), [])
   useEffect(() => { if (!on) stopNarrator() }, [on])
   return null
