@@ -2,12 +2,13 @@ import { useState, useEffect } from 'react'
 import { useParams } from 'react-router-dom'
 import { useInvite, shrinkPhoto } from '../lib/useGame.js'
 import { meProfile, meSub, meRemoveSub, uploadPhoto } from '../lib/store.js'
-import { kidsManagedBy, ageOf } from '../lib/family.js'
+import { kidsManagedBy } from '../lib/family.js'
 import { inGame } from '../lib/challenges.js'
 import { showDay } from '../lib/dates.js'
 import { useDraft } from '../lib/useDraft.js'
 import SaveStatus from '../components/SaveStatus.jsx'
 import Garland from '../components/Garland.jsx'
+import Titled from '../components/HowTo.jsx'
 
 export default function Me() {
   const { token } = useParams()
@@ -109,10 +110,9 @@ function Profile({ token, game, p, forKid }) {
   const pr = p.profile ?? {}
   const save = patch => meProfile(token, p.id, patch)
   const setP = k => e => save({ profile: { [k]: e.target.value } })
-  const name = forKid ? p.name : 'you'
   return (
     <div className="paper">
-      <h2>{forKid ? `${p.name}'s profile` : 'Your profile'}</h2>
+      <Titled how="profile">{forKid ? `${p.name}'s profile` : 'Your profile'}</Titled>
       <div className="grid2">
         <div><label htmlFor="pn">Name</label><input id="pn" value={p.name} onChange={e => save({ name: e.target.value })} /></div>
         <div><label htmlFor="pb">Birthday</label><input id="pb" type="date" value={p.birthday ?? ''} onChange={e => save({ birthday: e.target.value })} /></div>
@@ -124,16 +124,13 @@ function Profile({ token, game, p, forKid }) {
         <PhotoPick code={game.code} id="pbaby" label="A baby photo (for Baby, It’s Cold Outside)" value={pr.babyPhoto} onPick={v => save({ profile: { babyPhoto: v } })} />
         <PhotoPick code={game.code} id="pglobe" label="One clear photo of just you, funny or from long ago (for Snow Globe Memories)" value={pr.globePhoto} onPick={v => save({ profile: { globePhoto: v } })} />
       </div>
-      <p className="muted small">Snow Globe Memories: your photo hides inside a snowy globe and the family guesses who it is, so make sure you're the only one in it.</p>
       <h3 style={{ marginTop: 16 }}>Favourites</h3>
-      <p className="muted small">For Light Up the Town Tree: a quick true or false about what each person loves.</p>
       <div className="grid2">
         <div><label htmlFor="fs">Favourite Christmas song</label><input id="fs" value={pr.favSong ?? ''} onChange={setP('favSong')} /></div>
         <div><label htmlFor="fm">Favourite Christmas movie</label><input id="fm" value={pr.favMovie ?? ''} onChange={setP('favMovie')} /></div>
         {inGame('ice') && <div><label htmlFor="ff">Favourite holiday food</label><input id="ff" value={pr.favFood ?? ''} onChange={setP('favFood')} /></div>}
         {inGame('ice') && <div><label htmlFor="ft">Favourite tradition</label><input id="ft" value={pr.favTradition ?? ''} onChange={setP('favTradition')} /></div>}
       </div>
-      <p className="muted small">Saved as you type. {ageOf(p) != null && `Age ${ageOf(p)}.`} Questions about {name} will never be shown to {name}'s own phone during the game.</p>
     </div>
   )
 }
@@ -158,8 +155,7 @@ function Facts({ token, game, p, by, subs, forKid }) {
   const max = game.settings.factsPerPerson ?? 3
   return (
     <div className="paper">
-      <h2>{forKid ? `Fun facts about ${p.name}` : 'Send in fun facts'}</h2>
-      <p className="muted">Each one becomes a question at a different stop in the village. Send as many or as few as you like. Everything saves as you type.</p>
+      <Titled how="facts">{forKid ? `Fun facts about ${p.name}` : 'Send in fun facts'}</Titled>
       {KINDS.map(k => <KindSection key={k.id} token={token} code={game.code} p={p} by={by} k={k} max={max} mine={subs.filter(s => s.kind === k.id).sort((x, y) => x.at - y.at)} />)}
     </div>
   )

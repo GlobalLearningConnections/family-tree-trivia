@@ -6,6 +6,7 @@ import { updateGame } from '../lib/store.js'
 import { TEAM_NAMES } from '../lib/challenges.js'
 import { TEAM_COLOURS } from '../lib/teams.js'
 import MagicTrain from './MagicTrain.jsx'
+import Titled from './HowTo.jsx'
 import { songsOf } from '../lib/songs.js'
 import { MUSIC_APPS, appOf, songLink, youtubeId, pauseSeconds, fmtTime, songStatus } from '../lib/music.js'
 import YouTubePlayer from './YouTubePlayer.jsx'
@@ -96,12 +97,12 @@ export default function StopPage({ data }) {
         return (
           <div className="paper train-preview">
             <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <h3 style={{ margin: 0 }}>Your magical train</h3>
+              <Titled as="h3" how="train" style={{ margin: 0 }}>Your magical train</Titled>
               {real
                 ? <span className="small muted">{real.length} cars, one for each team</span>
                 : <label className="toggle">Teams <input type="range" min="4" max="10" value={cars} onChange={e => setCars(Number(e.target.value))} aria-label="Number of teams" /> <strong>{cars}</strong></label>}
             </div>
-            <p className="small muted">One car per team. After every round the train reshuffles: the leading team rides right behind the engine as the Conductor, and last place rides at the back as the Caboose.{real ? '' : ' These are example team names until you make teams.'}</p>
+            {!real && <p className="small muted">Example team names until you make teams.</p>}
             <div className="station-scene" style={{ backgroundImage: `url(${stationTrack()})` }}>
               <span className="gallery-snow" aria-hidden="true" />
               <div className="station-train"><MagicTrain key={shown.length} teams={shown} rails={false} game={data.game} /></div>
@@ -149,17 +150,14 @@ function SongList({ game }) {
   const add = () => setSongs(l => [...l, { title: '', artist: 'Michael Bublé', link: '', pause: '' }])
   return (
     <div className="paper">
-      <h3 style={{ marginTop: 0 }}>The songs</h3>
-      <div className="studio-intro">
-        <strong>🎚 Best: the Studio.</strong> For each song, add two recordings of the same track, one with the singer and one with just the band (karaoke sites sell both together). Paste the lyrics, tap along to time them, and pick the line the team sings. On the TV, the lyrics light up in time, then the singer fades out and the band plays on while Figgy conducts the team. The files and lyrics stay in this browser on this laptop and are never uploaded, so <strong>set them up on the laptop that runs the TV</strong>.
-      </div>
+      <Titled as="h3" how="songs">The songs</Titled>
+      <p className="small">Set these up on <strong>the laptop that runs the TV</strong>.</p>
       <label className="btn gold small pack-btn">📦 Add a song pack
         <input type="file" multiple accept=".zip,.json,.m4a,.mp3,.wav,.aac,audio/*" hidden onChange={e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) importPack(f) }} />
       </label>
       <label className="btn ghost small pack-btn">📁 Or pick the unzipped folder
         <input type="file" webkitdirectory="" hidden onChange={e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) importPack(f) }} />
       </label>
-      <span className="small muted"> Pick the .zip, or if your Mac already opened it into a folder, pick that folder (or all the files in it). Or set up songs one at a time with 🎚 Studio.</span>
       {packMsg && <p className={packMsg.ok ? 'song-status ready' : packMsg.busy ? 'small' : 'studio-warn'}>{packMsg.text}</p>}
       <label className="row" style={{ gap: 8, alignItems: 'center', marginTop: 10 }}>
         <input type="checkbox" checked={!!game.settings?.carolHideLine} onChange={e => updateGame(game.code, { settings: { carolHideLine: e.target.checked } })} style={{ width: 20, height: 20 }} />
@@ -169,9 +167,6 @@ function SongList({ game }) {
       <div className="music-app" role="radiogroup" aria-label="Music app">
         {MUSIC_APPS.map(a => <button key={a.id} role="radio" aria-checked={app.id === a.id} className={`btn small ${app.id === a.id ? 'gold' : 'ghost'}`} onClick={() => updateGame(game.code, { settings: { musicApp: a.id } })}>{a.label}</button>)}
       </div>
-      <p className="small muted">{app.id === 'youtube'
-        ? 'Paste a YouTube link for each song (use the official video). It plays on the TV and stops by itself at the pause time, then the TV calls for the next line. Tap Find pause to play it here and set the stop. If a video won’t play inside the game, the panel can still open it on YouTube.'
-        : `${app.label} doesn’t let games play music inside them, so the game master panel opens each song in ${app.label}. Pause it there, then press Sing. Paste a link to open the exact song; without one it opens a search.`}</p>
       {(() => { const n = songs.filter(x => x.title.trim() && ready(x)).length; const all = songs.filter(x => x.title.trim()).length; return <p className={`song-ready-count${n === all ? ' all' : ''}`}>{n} of {all} songs ready</p> })()}
       <div className="song-list">
         {songs.map((x, i) => (
