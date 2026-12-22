@@ -13,7 +13,7 @@ const ASKS = {
   tale: 'Each person sends two true things and one fib about themselves.',
   number: 'Each person sends a question about themselves with a number answer.',
   babyPhoto: 'Each person adds a baby photo to their profile.',
-  memory: 'Each person sends a family photo and what it shows.',
+  globePhoto: 'Each person adds one clear photo of just themselves, funny or from long ago.',
   favourites: 'Each person fills in their favourite Christmas song, movie, food and tradition.',
 }
 

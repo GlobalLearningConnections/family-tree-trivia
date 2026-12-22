@@ -124,7 +124,8 @@ function Answer({ data, q, me, team, now, reveal }) {
     <div className="paper" style={{ marginTop: 12 }}>
       <div className="row" style={{ justifyContent: 'space-between' }}><span className="small muted">{left}s left</span>{a?.locked && <span className="badge">Locked in</span>}</div>
       <h3 style={{ color: 'var(--ink)', fontFamily: 'Baloo 2', fontWeight: 800 }}>{q.prompt}</h3>
-      {q.kind === 'clues' && <p className="small">Clue {clue + 1} of {q.clues.length}: {q.clues[clue]}. Lock in sooner for more points.</p>}
+      {q.globe && <p className="small">❄️ The snow is clearing… tap the name sooner for more points ({Math.max(1, q.points - clue)} now).</p>}
+      {q.kind === 'clues' && !q.globe && <p className="small">Clue {clue + 1} of {q.clues.length}: {q.clues[clue]}. Lock in sooner for more points.</p>}
       {(q.kind === 'choice' || q.kind === 'clues') && (
         <div style={{ display: 'grid', gap: 8 }}>
           {q.options.map((o, i) => <button key={o.id} className={`btn ${a?.value === o.id ? 'gold' : 'ghost'}`} style={{ justifyContent: 'flex-start', minHeight: 52 }} disabled={closed} onClick={() => send(o.id)}><strong>{String.fromCharCode(65 + i)}</strong> {o.label}</button>)}

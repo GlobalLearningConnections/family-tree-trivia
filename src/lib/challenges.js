@@ -44,9 +44,9 @@ export const STOPS = [
   },
   {
     id: 'globe', name: 'Snow Globe Memories', place: 'The Toy Shop window', art: 'lamp',
-    kind: 'photo', type: 'Zoomed-in Photo', defaultCount: 2,
-    what: 'A family photo starts zoomed way in and slowly zooms out. Name the moment first.',
-    asks: 'memory',
+    kind: 'clues', type: 'Who’s in the Snow Globe?', defaultCount: 2,
+    what: 'A photo of one family member is hidden in a swirling snow globe. The snow slowly clears. Tap the right name: the sooner you’re right, the more points.',
+    asks: 'globePhoto',
   },
   {
     id: 'carols', name: 'Whose Favourite?', place: "Carolers' Corner", art: 'square',

@@ -13,7 +13,7 @@ import Garland from '../components/Garland.jsx'
 import Elf from '../components/Elf.jsx'
 import Crier from '../components/Crier.jsx'
 import { PAINTED } from '../lib/stopArt.js'
-import { HOSTS, puffDuring, puffReveal, flashOpen, flashDuring, flashReveal } from '../lib/hosts.js'
+import { HOSTS, puffDuring, puffReveal, flashOpen, flashDuring, flashReveal, flurryOpen, flurryDuring, flurryReveal } from '../lib/hosts.js'
 import { crierOpen, crierFib, STORY_GAP } from '../lib/crier.js'
 import '../tv.css'
 
@@ -209,7 +209,7 @@ function Question({ q, data, now, reveal }) {
   const top = q.kind === 'poll' && reveal ? pollTop(q, votes) : []
   const zoom = q.zoom && !reveal ? Math.max(1, 5 - 4 * ((now - live.at) / (q.seconds * 1000))) : 1
   return (
-    <div className={`tv-q${['tales', 'jar', 'portraits'].includes(q.stop) ? ' with-crier' : ''}`}>
+    <div className={`tv-q${['tales', 'jar', 'portraits', 'globe'].includes(q.stop) ? ' with-crier' : ''}`}>
       <div className="tv-card qcard">
         {q.remembering && <div className="remembering">✦ In loving memory of {q.remembering.join(' and ')} ✦</div>}
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -217,14 +217,15 @@ function Question({ q, data, now, reveal }) {
           {!reveal && <Timer left={left} total={q.seconds} />}
         </div>
         {q.quote && <blockquote className="letter">"{q.quote}"</blockquote>}
-        {q.img && q.stop !== 'portraits' && <div className="qimg"><img src={q.img} alt="" style={{ transform: `scale(${zoom})` }} /></div>}
+        {q.img && !['portraits', 'globe'].includes(q.stop) && <div className="qimg"><img src={q.img} alt="" style={{ transform: `scale(${zoom})` }} /></div>}
         {q.stop === 'portraits' && (
           <div className={`portrait-frame${reveal ? ' revealed' : ''}`}>
             <img src={q.img} alt="" />
             {reveal && <div className="portrait-name">{q.options.find(o => o.id === q.answer)?.label}</div>}
           </div>
         )}
-        {q.kind === 'clues' && <ol className="clues">{q.clues.slice(0, clue + 1).map((c, i) => <li key={i}>{c}</li>)}</ol>}
+        {q.globe && <SnowGlobe q={q} reveal={reveal} clue={clue} />}
+        {q.kind === 'clues' && !q.globe && <ol className="clues">{q.clues.slice(0, clue + 1).map((c, i) => <li key={i}>{c}</li>)}</ol>}
         {q.kind === 'number' && reveal && <p className={`answer-big${q.stop === 'jar' ? ' jar-answer' : ''}`}>{q.answer}</p>}
         {q.kind === 'order' && <Ornaments q={q} reveal={reveal} />}
         {q.stop === 'tales' && <Stories q={q} reveal={reveal} now={now} at={live.at} />}
@@ -255,6 +256,7 @@ function Question({ q, data, now, reveal }) {
       {q.stop === 'tales' && <CrierBox q={q} reveal={reveal} now={now} at={live.at} />}
       {q.stop === 'jar' && <PuffBox q={q} reveal={reveal} now={now} at={live.at} winners={reveal ? teams.filter(t => pts[t.id] > 0 && pts[t.id] === Math.max(...Object.values(pts))).map(t => t.name) : []} lastLock={Math.max(0, ...Object.values(ans).filter(a => a.locked).map(a => a.at ?? 0))} />}
       {q.stop === 'jar' && reveal && !q.remembering && <CandyShower />}
+      {q.stop === 'globe' && <FlurryBox q={q} reveal={reveal} now={now} at={live.at} clue={clue} />}
       {q.stop === 'portraits' && <FlashBox q={q} reveal={reveal} now={now} at={live.at} />}
       {q.stop === 'portraits' && reveal && !q.remembering && <div className="soft-flash" key={q.id} />}
     </div>
@@ -349,6 +351,48 @@ function FlashBox({ q, reveal, now, at }) {
       <div className={`host-char flashbulb${talking ? ' talking' : ''}${reveal && !q.remembering ? ' flashing' : ''}`} role="img" aria-label={H.name}>
         <img className="host-still" src={`${BASE}art/flashbulb/flashbulb.png`} alt="" />
         <img className="host-talk" src={`${BASE}art/flashbulb/flashbulb-talk.png`} alt="" />
+      </div>
+      {!voice && 'speechSynthesis' in window && <button className="voice-btn" onClick={() => setVoice(true)}>🔊 {H.short}'s voice</button>}
+    </div>
+  )
+}
+
+// Snow Globe Memories: the photo sits inside a glass globe behind swirling snow that
+// thins out stage by stage, and clears completely on the reveal.
+function SnowGlobe({ q, reveal, clue }) {
+  const stage = reveal ? 4 : clue
+  return (
+    <div className={`snow-globe stage-${stage}`}>
+      <div className="globe-glass">
+        <img src={q.img} alt="" />
+        <div className="globe-snow" aria-hidden="true">
+          {Array.from({ length: 70 }, (_, i) => <span key={i} style={{ left: `${(i * 41) % 100}%`, top: `${(i * 23) % 100}%`, animationDelay: `${(i % 14) * -0.4}s`, width: `${10 + (i % 5) * 6}px`, height: `${10 + (i % 5) * 6}px` }} />)}
+        </div>
+        <div className="globe-shine" />
+      </div>
+      <div className="globe-base">{reveal ? q.options.find(o => o.id === q.answer)?.label : '❄ ❄ ❄'}</div>
+    </div>
+  )
+}
+
+function FlurryBox({ q, reveal, now, at, clue }) {
+  const [voice, setVoice] = useState(false)
+  const t = now - at
+  const H = HOSTS.globe
+  const name = q.options.find(o => o.id === q.answer)?.label ?? ''
+  const line = reveal ? flurryReveal(q, name) : t < 3000 ? flurryOpen() : flurryDuring(q, clue)
+  useEffect(() => {
+    if (!voice || !('speechSynthesis' in window)) return
+    const u = new SpeechSynthesisUtterance(line); u.rate = 0.95; u.pitch = 1.3
+    window.speechSynthesis.cancel(); window.speechSynthesis.speak(u)
+  }, [line, voice])
+  const talking = reveal ? t < 3800 : (t % 6000) < 2600
+  return (
+    <div className="crier-box">
+      <div className="crier-bubble" key={line}>{line}</div>
+      <div className={`host-char flurry${talking ? ' talking' : ''}`} role="img" aria-label={H.name}>
+        <img className="host-still" src={`${BASE}art/flurry/flurry.png`} alt="" />
+        <img className="host-talk" src={`${BASE}art/flurry/flurry-talk.png`} alt="" />
       </div>
       {!voice && 'speechSynthesis' in window && <button className="voice-btn" onClick={() => setVoice(true)}>🔊 {H.short}'s voice</button>}
     </div>
