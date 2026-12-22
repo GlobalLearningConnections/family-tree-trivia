@@ -20,7 +20,7 @@ export function ownCast(real) {
   // No phone numbers, emails or invite links in the copy.
   const players = real.players.map(p => ({ ...p, token: 'preview-' + p.id, phone: p.phone ? '-' : '', email: '', profile: { ...p.profile } }))
   const living = players.filter(p => !p.memorial && p.name?.trim())
-  const playing = living.filter(p => !isGM(p))
+  const playing = living.filter(p => !p.away && !isGM(p))
   if (playing.length < 4) return null
 
   // Their real teams once they've been made, otherwise fair ones just for this.

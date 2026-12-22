@@ -39,6 +39,7 @@ export default function Me() {
             {[me, ...kids].map(p => <a key={p.id} href="#" className={p.id === person.id ? 'on' : ''} onClick={e => { e.preventDefault(); setWho(p.id) }}>{p.id === me.id ? 'Me' : p.name}</a>)}
           </nav>
         )}
+        <Coming token={token} game={game} p={person} forKid={forKid} />
         <Profile key={person.id} token={token} game={game} p={person} forKid={forKid} />
         <Facts key={'f' + person.id} token={token} game={game} p={person} by={me.id} subs={subs.filter(s => s.about === person.id)} forKid={forKid} />
         {remembered.map(m => (
@@ -49,6 +50,24 @@ export default function Me() {
           </div>
         ))}
       </div>
+    </div>
+  )
+}
+
+// Coming or not. Nothing is asked of them: everyone is coming until they say otherwise.
+function Coming({ token, game, p, forKid }) {
+  const away = !!p.away
+  const set = v => { if (v !== away) meProfile(token, p.id, { away: v }) }
+  const who = forKid ? p.name : 'you'
+  return (
+    <div className={`paper coming-card${away ? ' away' : ''}`}>
+      <h2>{forKid ? `Is ${p.name} coming to game night?` : 'Are you coming to game night?'}</h2>
+      {game.date && <p className="muted" style={{ margin: '0 0 8px' }}>{showDay(game.date)}</p>}
+      <div className="coming-pick" role="group" aria-label="Game night">
+        <button type="button" className={`btn ${away ? 'ghost' : 'gold'}`} aria-pressed={!away} onClick={() => set(false)}>{!away && '✓ '}{forKid ? 'Coming' : 'I’ll be there'}</button>
+        <button type="button" className={`btn ${away ? '' : 'ghost'}`} aria-pressed={away} onClick={() => set(true)}>{away && '✓ '}{forKid ? 'Can’t come' : 'I can’t come'}</button>
+      </div>
+      {away && <p role="status" style={{ marginBottom: 0 }}>We'll miss {who}! {forKid ? `${p.name} won't` : 'You won’t'} be on a team, but the family would still love to play with {forKid ? 'their' : 'your'} fun facts.</p>}
     </div>
   )
 }

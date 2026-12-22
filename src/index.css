@@ -58,9 +58,13 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
 .tabs a { padding: 8px 14px; border-radius: 99px; background: rgba(22,12,41,.75); text-decoration: none; font-weight: 700 }
 .tabs a.on { background: var(--gold); color: var(--ink) }
 
-.person { display: grid; grid-template-columns: minmax(90px,1fr) 52px 88px 118px 148px minmax(90px,.9fr) minmax(90px,1fr) 56px 228px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--line) }
+.person { display: grid; grid-template-columns: minmax(90px,1fr) 120px 48px 80px 112px 136px minmax(80px,.8fr) minmax(76px,.8fr) 48px 212px; gap: 6px; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--line) }
 .person.head { font-weight: 800; color: var(--soft); font-size: 14px; border: 0 }
-@media (max-width: 760px) {
+/* The list has a lot of columns, so its card may be wider than the rest of the page. */
+.guest-list { margin-inline: clamp(-90px, calc((1100px - 100vw) / 2 + 16px), 0px) }
+.person select { padding-inline: 8px }
+.guest-list .btn { white-space: nowrap; padding-inline: 10px }
+@media (max-width: 1160px) {
   .person { grid-template-columns: 1fr 1fr; }
   .person.head { display: none }
 }
@@ -130,6 +134,15 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
 .remembering { display: inline-block; margin: 0 auto 8px; padding: 4px 16px; border-radius: 99px; background: rgba(255, 246, 224, .16); color: #FFE7A8; font-family: 'Berkshire Swash', serif; font-size: 22px; letter-spacing: .3px; text-shadow: 0 0 12px rgba(255, 200, 120, .55) }
 .person.memorial { background: #F4EEFB; border-radius: 10px }
 .person.memorial .mem-note { grid-column: span 2; align-self: center; font-style: italic; color: #6B4E8C }
+/* Someone who can't come to game night. */
+.person.away { background: #EFEAE2; border-radius: 10px }
+.person.away > input, .person.away > select:not(.coming) { opacity: .55 }
+.person.away .coming { background: #7A4B2A; color: #fff; font-weight: 700 }
+.away-note { background: #F6ECDD; border-left: 4px solid #B9793F; border-radius: 10px; padding: 10px 14px; margin-top: 12px }
+.away-note ul { margin: 4px 0 0; padding-left: 20px }
+.away-tag { background: #7A4B2A; color: #fff; border-radius: 99px; padding: 1px 10px; margin-left: 8px; font-size: 13px; font-weight: 700 }
+.coming-pick { display: flex; gap: 10px; flex-wrap: wrap }
+.coming-pick .btn { flex: 1 1 150px; justify-content: center }
 .mem-toggle.on { background: #6B4E8C; color: #fff; border-color: #6B4E8C }
 .ft-person.memorial { background: #F1E9FB; color: #5A3F7A; font-style: italic }
 .ft-person.memorial::before { content: '✦ '; color: #C9A227; font-style: normal }
@@ -591,7 +604,7 @@ input.age-missing { border-color: #e88 ; background: #fff2f2 }
 .pv-finger { position: fixed; z-index: 9999; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(255,31,168,.45); border: 3px solid #fff; box-shadow: 0 0 0 3px #FF1FA8; pointer-events: none; animation: pvFinger .9s ease-out both }
 @keyframes pvFinger { 0% { transform: scale(1.7); opacity: 0 } 25% { transform: scale(.8); opacity: 1 } 60% { transform: scale(1); opacity: 1 } 100% { transform: scale(1.3); opacity: 0 } }
 .pv-held *, .pv-held *::before, .pv-held *::after { animation-play-state: paused !important }
-@media (max-width: 1100px) { .preview-screens { grid-template-columns: 1fr 1fr } .pv-tv { grid-column: 1 / -1 } }
+@media (max-width: 1160px) { .preview-screens { grid-template-columns: 1fr 1fr } .pv-tv { grid-column: 1 / -1 } }
 
 /* Father Christmas's sound board (game master phone) */
 .joe-board summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; min-height: 44px }

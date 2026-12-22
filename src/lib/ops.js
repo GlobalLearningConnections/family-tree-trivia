@@ -13,12 +13,32 @@ export const uid = (n = 10) => {
 export const newPlayer = p => ({ id: uid(8), token: uid(14), name: '', age: '', birthday: '', phone: '', email: '', profile: {}, ...p })
 export const newSub = (sub, at) => ({ id: uid(8), at, status: 'new', ...sub })
 
+// Coming or not. Someone who can't come leaves their team, which remembers their place in
+// case they can come after all. The database does the same for invite pages (ftt_seat).
+function seat(g, id, away) {
+  const p = g.players.find(x => x.id === id)
+  p.away = !!away
+  const at = g.teams?.find(t => t.members.includes(id))
+  if (p.away) {
+    if (at) p.spot = { team: at.id, captain: at.captain === id }
+    if (g.teams) g.teams = g.teams.map(t => leave(t, id))
+  } else if (p.spot) {
+    const { team, captain } = p.spot
+    delete p.spot
+    if (at || p.memorial || p.role === 'gm') return
+    g.teams = g.teams?.map(t => (t.id === team ? { ...t, members: [...t.members, id], captain: t.captain ?? (captain ? id : null) } : t))
+  }
+}
+const leave = (t, id) => (t.members.includes(id) || t.captain === id
+  ? { ...t, members: t.members.filter(m => m !== id), fixed: (t.fixed ?? []).filter(m => m !== id), captain: t.captain === id ? null : t.captain } : t)
+
 export const ops = {
   updateGame: patch => g => { g.game = { ...g.game, ...patch, settings: { ...g.game.settings, ...(patch.settings ?? {}) } } },
   savePlayer: p => g => {
     const i = g.players.findIndex(x => x.id === p.id)
     if (i >= 0) g.players[i] = { ...g.players[i], ...p }
     else g.players.push(p)
+    if ('away' in p) seat(g, p.id, p.away)
     if (p.memorial && g.teams) g.teams = g.teams.map(t => ({ ...t, members: t.members.filter(m => m !== p.id) }))
   },
   removePlayer: id => g => {
@@ -42,9 +62,12 @@ export const ops = {
   removeSub: id => g => { g.subs = (g.subs ?? []).filter(s => s.id !== id) },
   profile: (playerId, patch) => g => {
     const p = g.players.find(x => x.id === playerId)
-    if (p) Object.assign(p, patch, { profile: { ...p.profile, ...(patch.profile ?? {}) } })
+    if (!p) return
+    Object.assign(p, patch, { profile: { ...p.profile, ...(patch.profile ?? {}) } })
+    if ('away' in patch) seat(g, playerId, patch.away)
   },
-  setTeams: teams => g => { g.teams = teams },
+  // A Teams page that hasn't heard yet can't bring back someone who said they can't come.
+  setTeams: teams => g => { g.teams = g.players.filter(p => p.away).reduce((ts, p) => ts?.map(t => leave(t, p.id)), teams) },
   setDeck: deck => g => { g.deck = deck },
 }
 

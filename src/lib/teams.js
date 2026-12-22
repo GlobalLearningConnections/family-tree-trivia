@@ -1,4 +1,4 @@
-import { ageOf, households, parentsOf } from './family.js'
+import { ageOf, households, parentsOf, playing } from './family.js'
 
 export const TEAM_COLOURS = ['#FF1FA8', '#FFB23A', '#22D3F5', '#2EE08A', '#B57BFF', '#FF5A4E', '#F5E04A', '#4E8BFF', '#FF8FD0', '#7FE0C8', '#E0A060', '#C0C0FF']
 
@@ -36,7 +36,7 @@ export const teamLabel = (t, i) => t?.name || `Team ${i + 1}`
 // Fair teams: spread ages evenly and keep each household on different teams where possible.
 // pinned: { playerId: teamIndex } keeps someone where the host put them.
 export function makeTeams(everyone, links, count, seed = 1, pinned = {}) {
-  const all = everyone.filter(p => !p.memorial && !isGM(p))
+  const all = playing(everyone).filter(p => !isGM(p))
   const bonus = all.filter(p => bonusKind(p) && !(p.id in pinned))
   const players = all.filter(p => !bonus.includes(p))
   const r = rng(seed)
@@ -108,7 +108,7 @@ function placeBonus(teams, bonus, links, r) {
 // The captain gets the boarding text, so it's someone with a phone: a grown-up with a
 // number if possible, otherwise anyone on the team who has a phone.
 export function pickCaptain(team, players) {
-  const ps = team.members.map(id => players.find(p => p.id === id)).filter(p => p && !p.noPhone && !p.memorial && !isGM(p))
+  const ps = team.members.map(id => players.find(p => p.id === id)).filter(p => p && !p.noPhone && !p.memorial && !p.away && !isGM(p))
   const grown = p => (ageOf(p) ?? 30) >= 13
   const rank = p => (grown(p) ? 0 : 2) + (p.phone ? 0 : 1) + (tagOf(p) ? 1 : 0)
   return [...ps].sort((a, b) => rank(a) - rank(b) || (ageOf(b) ?? 30) - (ageOf(a) ?? 30))[0]?.id ?? null
@@ -130,7 +130,7 @@ export function teamOf(teams, playerId) {
 // a different household where possible.
 export function suggestCaptains(everyone, links, count, seed = 1) {
   const r = rng(seed)
-  const ps = everyone.filter(p => !p.memorial && !isGM(p) && !p.noPhone && !tagOf(p) && (ageOf(p) ?? 30) >= 13)
+  const ps = playing(everyone).filter(p => !isGM(p) && !p.noPhone && !tagOf(p) && (ageOf(p) ?? 30) >= 13)
   const hh = households(ps, links), homeOf = new Map()
   hh.forEach((g, i) => g.forEach(id => homeOf.set(id, i)))
   const ranked = ps.map(p => ({ p, k: (p.phone ? 0 : 10) + r() * 5 })).sort((a, b) => a.k - b.k).map(x => x.p)

@@ -158,7 +158,7 @@ export function buildDeck({ game, players, subs, teams = [] }, seed = 1) {
   }
   if (on('snowball')) {
     const nums = makers.jar(1)
-    const aged = living.filter(p => ageOf(p) != null)
+    const aged = living.filter(p => !p.away && ageOf(p) != null)
     const q = nums[0] ?? (aged.length ? Q('jar', { kind: 'number', prompt: `Add up the ages of everyone in the ${game.family} family tonight.`, answer: aged.reduce((t, p) => t + ageOf(p), 0), seconds: nsec }) : null)
     if (q) deck.push({ ...q, id: `snowball-${qn++}`, stop: 'snowball', bet: S.bet !== false, points: 3 })
   }
