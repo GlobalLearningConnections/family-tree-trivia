@@ -1,6 +1,8 @@
 // The storybook narrator: a warm, old-fashioned British voice that reads out what's
 // on the TV. The lines are recorded ahead of time (public/voice/narrator), so they
 // sound the same on every laptop. One line plays at a time.
+import { duckFor } from './voice.js'
+
 const BASE = import.meta.env.BASE_URL
 const V = 2
 let audio = null
@@ -32,6 +34,7 @@ export function narrate(key, id) {
   stopNarrator()
   audio = new Audio(`${BASE}voice/narrator/${key}.mp3?v=${V}`)
   audio.volume = 1
+  duckFor(audio)
   audio.play().catch(() => { /* sound not unlocked yet */ })
 }
 
