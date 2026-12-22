@@ -2,8 +2,8 @@ import MusicControls from '../components/MusicControls.jsx'
 import { useState, useRef, useEffect, Fragment } from 'react'
 import { useAccount, openedGroup, canLogIn } from '../lib/account.js'
 import FamilyLogins from '../components/FamilyLogins.jsx'
-import { GroupSwitcher, GroupSettings } from '../components/Groups.jsx'
-import { useParams, NavLink, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom'
+import { GroupSettings } from '../components/Groups.jsx'
+import { useParams, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom'
 import { useGame, inviteUrl } from '../lib/useGame.js'
 import { dayOf, showDay } from '../lib/dates.js'
 import { savePlayer, removePlayer, addLink, removeLink, updateGame, saveSub, removeSub, isHost, setTeams, startNight, gameMasterLink, online } from '../lib/store.js'
@@ -37,14 +37,12 @@ function Village({ code }) {
   if (data === undefined || (data && isHost(code) && !data.subs)) return <div className="scene" />
   if (!data || !isHost(code)) return <div className="scene"><div className="wrap"><div className="paper">This village wasn't found on this device. {canLogIn && status === 'out' && <><Link to="/login">Log in</Link> or </>}<Link to="/">go home</Link>.</div></div></div>
   const g = data.game
-  const tabs = [['people', 'People'], ['connections', 'Connections'], ['tree', 'Family tree'], ['stops', 'Village stops'], ['invites', 'Invites'], ['questions', 'Questions'], ['mascots', 'Mascots'], ['teams', 'Teams and start'], ['settings', 'Settings']]
   return (
     <div className="scene">
       <div className="lights" aria-hidden="true"><Garland count={44} strip /></div>
       <div className="wrap">
         <h1>The {g.family} Christmas Village</h1>
-        <div className="row"><GroupSwitcher game={g} /><span className="badge">Game code {g.code}</span><SaveStatus code={code} /><span>{g.date ? showDay(g.date, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : 'No date set yet'}</span></div>
-        <nav className="tabs">{tabs.map(([p, l]) => <NavLink key={p} to={`/host/${code}/${p}`} className={({ isActive }) => (isActive ? 'on' : '')}>{l}</NavLink>)}</nav>
+        <div className="row host-row"><span className="badge">Game code {g.code}</span><SaveStatus code={code} /><span>{g.date ? showDay(g.date, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : 'No date set yet'}</span></div>
         <Routes>
           <Route path="people" element={<People data={data} />} />
           <Route path="connections" element={<Connections data={data} />} />

@@ -1,6 +1,6 @@
 // Logging in, and choosing between the families and groups saved to a login.
 import { useState } from 'react'
-import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useAccount, canLogIn, signUp, logIn, logOut, onlyHere, saveToAccount } from '../lib/account.js'
 import { hostedGames } from '../lib/keys.js'
 import { showDay } from '../lib/dates.js'
@@ -105,25 +105,5 @@ export function GroupSettings({ game }) {
       </div>
       {status === 'in' && <LogOut />}
     </div>
-  )
-}
-
-// Beside the village's name: jump to another group, keeping the same tab open.
-export function GroupSwitcher({ game }) {
-  const { status, groups } = useAccount()
-  const nav = useNavigate()
-  const tab = useLocation().pathname.split('/')[3] || 'people'
-  const list = status === 'in' ? [...groups, ...onlyHere(groups)] : hostedGames()
-  const all = list.some(g => g.code === game.code) ? list : [game, ...list]
-  const sorted = [...all].sort((a, b) => a.family.localeCompare(b.family) || a.code.localeCompare(b.code))
-  const twins = f => all.filter(g => g.family === f).length > 1
-  return (
-    <span className="row group-switch">
-      <select aria-label="Family or group" value={game.code} onChange={e => nav(e.target.value === 'new' ? '/new' : `/host/${e.target.value}/${tab}`)}>
-        {sorted.map(g => <option key={g.code} value={g.code}>{g.code === game.code ? game.family : g.family}{twins(g.family) ? ` (${g.code})` : ''}</option>)}
-        <option value="new">+ Make a new group</option>
-      </select>
-      {canLogIn && status === 'out' && <Link className="btn gold small" to="/login">Log in</Link>}
-    </span>
   )
 }

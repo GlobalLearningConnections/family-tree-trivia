@@ -123,7 +123,7 @@ export default function Board() {
 function Shell({ children }) {
   return (
     <div className="scene" style={{ backgroundImage: `linear-gradient(180deg, rgba(34,20,60,.25), rgba(22,12,41,.85)), url(${import.meta.env.BASE_URL}art/stops/express-1.jpg)` }}>
-      <div style={{ height: 40, overflow: 'hidden' }}><Garland count={20} /></div>
+      <div style={{ height: 62, overflow: 'hidden' }}><Garland count={20} /></div>
       <div className="wrap" style={{ maxWidth: 520, paddingTop: 8 }}>{children}</div>
     </div>
   )
