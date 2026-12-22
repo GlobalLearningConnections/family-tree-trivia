@@ -10,7 +10,7 @@ const V = 1
 const FILES = { music: 'journey', train: 'journey-train' }
 
 // Places in the journey recording, in seconds.
-export const CUES = { departure: 17.6, theme: 30.1, finale: 82 }
+export const CUES = { top: 1.5, departure: 17.6, theme: 30.1, finale: 82 }
 
 export const musicOn = game => game?.settings?.music !== false
 export const DEFAULT_VOLUME = 85
@@ -125,10 +125,10 @@ export class Soundtrack {
       catch { return } // no music is better than a broken night
       if (mine !== this.want) return
       this.piece?.stop()
-      this.piece = new Piece(bufs, scene.cue ?? 0, this.master)
+      this.piece = new Piece(bufs, scene.cue ?? CUES.top, this.master)
     }
     // After the cued moment, later laps play from the top unless the train is moving.
-    this.piece.again = scene.train ? scene.cue ?? 0 : 0
+    this.piece.again = scene.train ? scene.cue : CUES.top
     this.piece.train(scene.train)
     this.tick()
   }
