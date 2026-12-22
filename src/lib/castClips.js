@@ -21,7 +21,26 @@ export const sayable = text => PLAIN.reduce((t, [a, b]) => t.replace(a, b), text
 export const clipId = (who, text) => `${who}-${sayable(text).toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, '-').slice(0, 60).replace(/^-|-$/g, '')}`
 
 // What has been recorded so far. Bump V after recording a line again.
-export const RECORDED = new Set([])
+export const RECORDED = new Set([
+  'globe-hmm-is-that-a-nose-or-a-snowflake-let-me-get-closer',
+  'globe-hoo-hoo-welcome-to-my-toy-shop-whos-hiding-in-the-snow-globe',
+  'globe-nearly-clear-now-tap-that-name-quick-as-a-snowflake',
+  'globe-now-where-did-i-put-my-oh-theyre-on-my-face',
+  'globe-oh-the-snow-is-settling-i-can-almost-see-who-it-is',
+  'tales-ding-ding-the-fib-has-been-found',
+  'tales-fibbery-pure-unbelievable-fibbery',
+  'tales-ha-a-fib-so-big-it-needs-its-own-sleigh',
+  'tales-hear-ye-hear-ye-three-tales-one-fib',
+  'tales-hear-ye-two-are-true-one-is-pure-tinsel',
+  'tales-oyez-oyez-gather-round-good-villagers',
+  'tales-tale-number-1',
+  'tales-tale-number-2',
+  'tales-tale-number-3',
+  'tales-that-one-was-stuffed-fuller-than-a-christmas-stocking',
+  'tales-two-true-memories-and-one-little-fib-what-a-joy-to-remember',
+  'tales-which-one-is-the-fib',
+  'tales-yule-never-believe-it-because-it-was-never-true',
+])
 const V = 1
 export const clipFor = (who, text, have = RECORDED) => {
   const id = clipId(who, text)

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { pickVoice, CAST, hostSay, hushHost, setLiveVoice } from './hostVoice.js'
-import { sayable, clipId, clipFor, LINES } from './castClips.js'
+import { readdirSync } from 'node:fs'
+import { sayable, clipId, clipFor, LINES, RECORDED } from './castClips.js'
 import { makeAsker, comingUp, rollLines } from './castLive.js'
 import { sayJoe, stopJoe } from './narrator.js'
 
@@ -67,10 +68,15 @@ describe('taking turns', () => {
     vi.advanceTimersByTime(10000)
     expect(said()).toEqual(['One'])
   })
-  it('says a line in parts', () => {
+  it('says a line in parts, from the recording where there is one', () => {
+    const played = []
+    globalThis.Audio = class extends EventTarget { constructor(src) { super(); this.src = src; played.push(this) } play() { return Promise.resolve() } pause() {} }
     hostSay('tales', ['Tale number 1!', 'The dog ate it'], 'queue')
-    spoken[0].onend()
-    expect(said()).toEqual(['Tale number 1!', 'The dog ate it'])
+    expect(played.map(a => a.src)).toEqual([clipFor('tales', 'Tale number 1!')])
+    expect(said()).toEqual([])
+    played[0].onended()
+    expect(said()).toEqual(['The dog ate it'])
+    hushHost(); delete globalThis.Audio
   })
   it('plays the character’s own recording when it arrives in time', async () => {
     const played = []
@@ -104,6 +110,12 @@ describe('taking turns', () => {
 })
 
 describe('recordings', () => {
+  it('has a file for every line marked as recorded, and marks every file', () => {
+    const files = readdirSync('public/voice/cast').map(f => f.replace(/\.mp3$/, ''))
+    expect(files.sort()).toEqual([...RECORDED].sort())
+    const ids = Object.entries(LINES).flatMap(([who, ls]) => ls.map(l => clipId(who, l)))
+    for (const id of RECORDED) expect(ids).toContain(id)
+  })
   it('gives every ready-made line its own file, and finds it from the words on screen', () => {
     const ids = Object.entries(LINES).flatMap(([who, ls]) => ls.map(l => clipId(who, l)))
     expect(new Set(ids).size).toBe(ids.length)
