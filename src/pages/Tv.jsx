@@ -363,7 +363,7 @@ function SnowGlobe({ q, reveal, clue }) {
   const stage = reveal ? 4 : clue
   return (
     <div className={`snow-globe stage-${stage}`}>
-      <div className="globe-glass">
+      <div className="globe-glass" key={stage}>
         <img src={q.img} alt="" />
         <div className="globe-snow" aria-hidden="true">
           {Array.from({ length: 70 }, (_, i) => <span key={i} style={{ left: `${(i * 41) % 100}%`, top: `${(i * 23) % 100}%`, animationDelay: `${(i % 14) * -0.4}s`, width: `${10 + (i % 5) * 6}px`, height: `${10 + (i % 5) * 6}px` }} />)}
