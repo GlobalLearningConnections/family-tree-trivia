@@ -22,8 +22,10 @@ import Karaoke from '../components/Karaoke.jsx'
 import { loadStudio, studioStatus, startOf, dropOf, endOf } from '../lib/studio.js'
 import { decode, Mix, unlockAudio, audioOn } from '../lib/mixer.js'
 import { showStarted, startShow } from '../lib/tvSession.js'
-import { crierOpen, crierFib, STORY_GAP } from '../lib/crier.js'
-import { narrate, lineFor, narratorOn, hostSay, stopNarrator } from '../lib/narrator.js'
+import { crierOpen, crierFib, storyTimes, taleLine } from '../lib/crier.js'
+import { narrate, lineFor, narratorOn, stopNarrator } from '../lib/narrator.js'
+import { hostSay, hushHost } from '../lib/hostVoice.js'
+import { timeline, startedBy } from '../lib/pace.js'
 import Soundtrack from '../components/Soundtrack.jsx'
 import JoeCue from '../components/JoeCue.jsx'
 import '../tv.css'
@@ -97,25 +99,27 @@ function Lobby({ data }) {
   )
 }
 
-const PER_NAME = 5200
+// A character says each new line once, and stops when they leave the screen.
+function useHostVoice(who, line, turn) {
+  const [voice, setVoice] = useState(showStarted)
+  useEffect(() => { if (voice && line) hostSay(who, line, turn) }, [line, voice]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => hushHost(), [])
+  return [voice, setVoice]
+}
+
 const crewOf = (data, t) => t.members.filter(id => id !== t.captain).map(id => data.players.find(p => p.id === id)?.name).filter(Boolean)
 const nameOfP = (data, id) => data.players.find(p => p.id === id)?.name ?? ''
 const listNames = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`)
 
 // Pip the elf unrolls the magic scroll and reads each captain and their crew.
 function RollCall({ data, now }) {
-  const [voice, setVoice] = useState(showStarted)
   const teams = data.teams
-  const shown = Math.min(teams.length, Math.max(0, Math.floor((now - data.live.at - 2500) / PER_NAME) + 1))
-  const reading = shown > 0 && shown <= teams.length && now - data.live.at - 2500 - (shown - 1) * PER_NAME < 3600
-  useEffect(() => {
-    if (!voice || shown < 1 || !('speechSynthesis' in window)) return
-    const t = teams[shown - 1]
-    const line = shown === 1 ? `Hear ye, hear ye! Roll call for the Christmas Eve Express! Captain ${nameOfP(data, t.captain)}, with ${listNames(crewOf(data, t))}!` : `Captain ${nameOfP(data, t.captain)}, with ${listNames(crewOf(data, t))}!`
-    const u = new SpeechSynthesisUtterance(line)
-    u.rate = 1.02; u.pitch = 1.5
-    hostSay(u)
-  }, [shown, voice]) // eslint-disable-line react-hooks/exhaustive-deps
+  const lines = teams.map((t, i) => `${i === 0 ? 'Hear ye, hear ye! Roll call for the Christmas Eve Express! ' : ''}Captain ${nameOfP(data, t.captain)}, with ${listNames(crewOf(data, t))}!`)
+  const { starts, end } = timeline(lines, 2500, 5200)
+  const t = now - data.live.at
+  const shown = startedBy(starts, t)
+  const reading = shown > 0 && t < end - 900
+  const [voice, setVoice] = useHostVoice('pip', lines[shown - 1], 'queue')
   return (
     <div className="rollcall">
       <div className="rollcall-elf"><Elf talking={reading} /></div>
@@ -300,7 +304,7 @@ function Question({ q, data, now, reveal }) {
 
 // Yule Never Believe It: Barnaby reads the three stories one by one, then stamps the fib.
 function Stories({ q, reveal, now, at }) {
-  const shown = reveal ? q.options.length : Math.min(q.options.length, Math.floor((now - at - 1800) / STORY_GAP) + 1)
+  const shown = reveal ? q.options.length : startedBy(storyTimes(q).starts, now - at)
   return (
     <div className="stories">
       {q.options.map((o, i) => {
@@ -319,22 +323,17 @@ function Stories({ q, reveal, now, at }) {
 }
 
 function CrierBox({ q, reveal, now, at }) {
-  const [voice, setVoice] = useState(showStarted)
   const t = now - at
-  const n = q.options.length
-  const reading = reveal ? t < 4200 : t < 1800 + n * STORY_GAP
-  const idx = Math.floor((t - 1800) / STORY_GAP)
-  const line = reveal ? crierFib(q) : t < 1800 ? crierOpen(q) : idx < n ? `Tale number ${idx + 1}!` : 'Which one is the fib?'
-  useEffect(() => {
-    if (!voice || !('speechSynthesis' in window)) return
-    const u = new SpeechSynthesisUtterance(reveal ? line : idx >= 0 && idx < n ? `${line} ${q.options[idx].label}` : line)
-    u.rate = 1; u.pitch = 0.8
-    hostSay(u)
-  }, [line, voice, reveal]) // eslint-disable-line react-hooks/exhaustive-deps
+  const { starts, end } = storyTimes(q)
+  const told = startedBy(starts, t)
+  const reading = reveal ? t < 4200 : t < end
+  const line = reveal ? crierFib(q) : told < 1 ? crierOpen(q) : t < end ? `Tale number ${told}!` : 'Which one is the fib?'
+  const story = !reveal && told > 0 && t < end ? taleLine(q.options[told - 1], told - 1) : line
+  const [voice, setVoice] = useHostVoice('tales', story, reveal ? 'now' : 'queue')
   return (
     <div className="crier-box">
       <div className="crier-bubble" key={line}>{line}</div>
-      <Crier talking={reading} ringing={reveal ? t < 2400 : t < 1800} />
+      <Crier talking={reading} ringing={reveal ? t < 2400 : told < 1} />
       {!voice && 'speechSynthesis' in window && <button className="voice-btn" onClick={() => setVoice(true)}>🔊 {HOSTS.tales.short}'s voice</button>}
     </div>
   )
@@ -343,16 +342,11 @@ function CrierBox({ q, reveal, now, at }) {
 // Peppermint Predictions: Miss Puff sneaks sweets while teams guess, gasps when a
 // team locks in, then tips out the jar over the closest team.
 function PuffBox({ q, reveal, now, at, winners, lastLock }) {
-  const [voice, setVoice] = useState(showStarted)
   const t = now - at
   const H = HOSTS.jar
   const gasping = !reveal && lastLock > 0 && now - lastLock < 4500
-  const line = reveal ? puffReveal(q, winners, lastLock > 0) : gasping ? 'Ooh! A team has locked in! How exciting!' : t < 3000 ? 'Welcome to my sweet shop, dears! Time for Peppermint Predictions!' : puffDuring(q, Math.floor(t / 7000))
-  useEffect(() => {
-    if (!voice || !('speechSynthesis' in window)) return
-    const u = new SpeechSynthesisUtterance(line); u.rate = 1.05; u.pitch = 1.6
-    hostSay(u)
-  }, [line, voice])
+  const line = reveal ? puffReveal(q, winners, lastLock > 0) : gasping ? 'Ooh! A team has locked in! How exciting!' : t < 7000 ? 'Welcome to my sweet shop, dears! Time for Peppermint Predictions!' : puffDuring(q, Math.floor(t / 7000))
+  const [voice, setVoice] = useHostVoice('jar', line, reveal ? 'now' : 'chat')
   const talking = reveal ? t < 4500 : gasping || (t % 7000) < 2600
   return (
     <div className="crier-box">
@@ -369,16 +363,11 @@ function PuffBox({ q, reveal, now, at, winners, lastLock }) {
 // Baby, It's Cold Outside: Monsieur Flashbulb fusses under his camera cloth while
 // teams guess, then one soft flash and the grown-up's name appears.
 function FlashBox({ q, reveal, now, at }) {
-  const [voice, setVoice] = useState(showStarted)
   const t = now - at
   const H = HOSTS.portraits
   const name = q.options.find(o => o.id === q.answer)?.label ?? ''
-  const line = reveal ? flashReveal(q, name) : t < 3200 ? flashOpen() : flashDuring(q, Math.floor(t / 6500))
-  useEffect(() => {
-    if (!voice || !('speechSynthesis' in window)) return
-    const u = new SpeechSynthesisUtterance(line); u.rate = 1; u.pitch = 1.2
-    hostSay(u)
-  }, [line, voice])
+  const line = reveal ? flashReveal(q, name) : t < 6500 ? flashOpen() : flashDuring(q, Math.floor(t / 6500))
+  const [voice, setVoice] = useHostVoice('portraits', line, reveal ? 'now' : 'chat')
   const talking = reveal ? t < 3800 : (t % 6500) < 2600
   return (
     <div className="crier-box">
@@ -411,16 +400,11 @@ function SnowGlobe({ q, reveal, clue }) {
 }
 
 function FlurryBox({ q, reveal, now, at, clue }) {
-  const [voice, setVoice] = useState(showStarted)
   const t = now - at
   const H = HOSTS.globe
   const name = q.options.find(o => o.id === q.answer)?.label ?? ''
-  const line = reveal ? flurryReveal(q, name) : t < 3000 ? flurryOpen() : flurryDuring(q, clue)
-  useEffect(() => {
-    if (!voice || !('speechSynthesis' in window)) return
-    const u = new SpeechSynthesisUtterance(line); u.rate = 0.95; u.pitch = 1.3
-    hostSay(u)
-  }, [line, voice])
+  const line = reveal ? flurryReveal(q, name) : t < 6000 ? flurryOpen() : flurryDuring(q, clue)
+  const [voice, setVoice] = useHostVoice('globe', line, reveal ? 'now' : 'chat')
   const talking = reveal ? t < 3800 : (t % 6000) < 2600
   return (
     <div className="crier-box">
@@ -586,7 +570,6 @@ function Lyrics({ q, team, votes, reveal, singing, game, playAt }) {
 }
 
 function FiggyBox({ q, team, votes, reveal, now, at, singAt }) {
-  const [voice, setVoice] = useState(showStarted)
   const H = HOSTS.carols
   const tn = team?.name ?? 'team'
   const ts = singAt != null ? now - singAt : null
@@ -595,11 +578,7 @@ function FiggyBox({ q, team, votes, reveal, now, at, singAt }) {
     : ts == null ? figgyOpen(q, tn)
     : ts < 6000 ? figgyYourTurn(tn)
     : figgyDuring(q, Math.floor(ts / 7000))
-  useEffect(() => {
-    if (!voice || !('speechSynthesis' in window)) return
-    const u = new SpeechSynthesisUtterance(line.replace(/♪/g, '')); u.rate = 0.95; u.pitch = 1.8
-    hostSay(u)
-  }, [line, voice])
+  const [voice, setVoice] = useHostVoice('carols', line, reveal || ts != null && ts < 6000 ? 'now' : 'chat')
   const talking = reveal ? t < 3800 : t % 7000 < 2600
   return (
     <div className="crier-box">
