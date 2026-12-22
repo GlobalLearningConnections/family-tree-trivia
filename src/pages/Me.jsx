@@ -71,7 +71,7 @@ function MemoryPage({ token, game, p, subs }) {
           </div>
           <div className="grid2" style={{ marginTop: 8 }}>
             <PhotoPick code={game.code} id="ph" label={`A photo of ${p.name}`} value={pr.photo} onPick={v => save({ profile: { photo: v } })} />
-            <PhotoPick code={game.code} id="pbaby" label="A baby photo (for The Lost Portraits)" value={pr.babyPhoto} onPick={v => save({ profile: { babyPhoto: v } })} />
+            <PhotoPick code={game.code} id="pbaby" label="A baby photo (for Baby, It’s Cold Outside)" value={pr.babyPhoto} onPick={v => save({ profile: { babyPhoto: v } })} />
           </div>
         </div>
         <div className="paper memory-box">
@@ -115,7 +115,7 @@ function Profile({ token, game, p, forKid }) {
       </div>
       <div className="grid2" style={{ marginTop: 8 }}>
         <PhotoPick code={game.code} id="ph" label="A photo of you now" value={pr.photo} onPick={v => save({ profile: { photo: v } })} />
-        <PhotoPick code={game.code} id="pbaby" label="A baby photo (for The Lost Portraits)" value={pr.babyPhoto} onPick={v => save({ profile: { babyPhoto: v } })} />
+        <PhotoPick code={game.code} id="pbaby" label="A baby photo (for Baby, It’s Cold Outside)" value={pr.babyPhoto} onPick={v => save({ profile: { babyPhoto: v } })} />
       </div>
       <h3 style={{ marginTop: 16 }}>Favourites</h3>
       <p className="muted small">For Whose Favourite? at Carolers' Corner. The family guesses who picked each one.</p>
