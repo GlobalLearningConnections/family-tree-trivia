@@ -35,7 +35,7 @@ export function setLyricText(rec, text) {
   const old = rec?.lines ?? []
   // Lines found by listening for the singer ("auto") keep their times in order,
   // so pasting the lyrics one line per sung phrase is all it takes.
-  return text.split('\n').map(s => s.trim()).filter(Boolean).map((t, i) => ({ text: t, t: old[i]?.text === t || old[i]?.auto ? old[i].t : null }))
+  return text.split('\n').map(s => s.trim()).filter(Boolean).map((t, i) => ({ text: t, t: old[i]?.text === t || old[i]?.auto ? old[i].t : null, ...(old[i]?.text === t && old[i].words ? { words: old[i].words } : {}) }))
 }
 
 // Ready for the night: both recordings, every line timed, and a line for the team.
