@@ -51,7 +51,7 @@ export const STOPS = [
   {
     id: 'carols', name: 'Cardinal Carol-oke', place: "Carolers' Corner", art: 'square',
     kind: 'sing', type: 'Cardinal Carol-oke', defaultCount: 1,
-    what: 'Each team gets a song. The game master plays it, pauses the music, and the team sings the next line. Everyone else rates them 1 to 5 stars.',
+    what: 'Each team gets a song. Sing along with the words on the TV, and when the singer drops out, your team keeps singing! Everyone else rates you 1 to 5 stars.',
   },
   {
     id: 'likely', name: 'Most Likely To', place: 'The Reindeer Stables', art: 'gate',

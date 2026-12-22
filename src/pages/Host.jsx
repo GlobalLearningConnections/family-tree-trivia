@@ -544,6 +544,10 @@ function CoHost({ code, game }) {
         <button className="btn ghost small" onClick={copy}>{copied ? 'Copied!' : 'Copy link'}</button>
       </div>
       <label className="row" style={{ gap: 10, alignItems: 'center', marginTop: 10 }}>
+        <input type="checkbox" checked={game?.settings?.narrator !== false} onChange={e => updateGame(code, { settings: { narrator: e.target.checked } })} style={{ width: 22, height: 22 }} />
+        <span><strong>📖 Storybook narrator</strong> <span className="small muted">(a warm, old-fashioned British storyteller reads each new screen aloud on the TV)</span></span>
+      </label>
+      <label className="row" style={{ gap: 10, alignItems: 'center', marginTop: 10 }}>
         <input type="checkbox" checked={!!game?.settings?.helperControls} onChange={e => updateGame(code, { settings: { helperControls: e.target.checked } })} style={{ width: 22, height: 22 }} />
         <span><strong>Let the second game master drive</strong> <span className="small muted">(off: they can watch the answers and scores, but only your phone moves the game)</span></span>
       </label>

@@ -112,6 +112,12 @@ export default function Gm() {
           <p className="small muted">Game masters can only add points, and every fix shows on the TV with its reason.</p>
         </div>
         </fieldset>
+        {drive && <div className="paper">
+          <label className="row" style={{ gap: 10, alignItems: 'center' }}>
+            <input type="checkbox" checked={data.game.settings?.narrator !== false} onChange={e => updateGame(code, { settings: { narrator: e.target.checked } })} style={{ width: 22, height: 22 }} />
+            <span><strong>📖 Storybook narrator</strong><br /><span className="small muted">Reads each new screen aloud on the TV. Turn off for quiet.</span></span>
+          </label>
+        </div>}
         {main && <div className="paper">
           <label className="row" style={{ gap: 10, alignItems: 'center' }}>
             <input type="checkbox" checked={!!data.game.settings?.helperControls} onChange={e => updateGame(code, { settings: { helperControls: e.target.checked } })} style={{ width: 22, height: 22 }} />
