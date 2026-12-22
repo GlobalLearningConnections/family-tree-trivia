@@ -60,12 +60,12 @@ export default function SongStudio({ code, title, onChange }) {
       </div>
       {mismatch && <p className="studio-warn">These two recordings aren’t the same length ({fmtTime(lens[0])} and {fmtTime(lens[1])}), so they may not line up. Use two versions of the same recording.</p>}
       {err && <p className="studio-warn">{err}</p>}
-      <label className="small">Or load timed lyrics from a file (.lrc, like <code>[00:12.40] a line</code>)
+      <label className="studio-lyrics" key={lines.map(l => l.text).join('|')}><strong>✍️ Paste the lyrics here</strong> <span className="small muted">one line for each sung phrase. They stay on this laptop only.{lines.some(l => l.auto) ? ' The ♪ placeholder lines already have their times, so just replace them with the real words in order.' : ''}</span>
+        <textarea rows={8} defaultValue={lines.map(l => l.text).join('\n')} onBlur={e => { const nl = setLyricText(rec, e.target.value); save({ lines: nl, sing: rec.sing != null && nl[rec.sing]?.t != null ? rec.sing : null }) }} placeholder="Paste the lyrics, one line per row" />
+      </label>
+      <details className="small"><summary>Optional: load a timed lyrics file (.lrc)</summary>
         <input type="file" accept=".lrc,.txt,text/plain" onChange={async e => { const f = e.target.files[0]; if (!f) return; const parsed = parseLrc(await f.text()); if (parsed.length) save({ lines: parsed, sing: null }); else setErr('That file has no timed lines like [00:12.40] Words.') }} />
-      </label>
-      <label className="small" key={lines.map(l => l.text).join('|')}><strong>Lyrics</strong>, one line per row (stays on this laptop only)
-        <textarea rows={6} defaultValue={lines.map(l => l.text).join('\n')} onBlur={e => save({ lines: setLyricText(rec, e.target.value), sing: null })} placeholder="Paste the lyrics for the part you'll play" />
-      </label>
+      </details>
       {lines.length > 0 && mix.current && (
         <div className="studio-tap">
           {mode !== 'tap'
@@ -77,7 +77,7 @@ export default function SongStudio({ code, title, onChange }) {
         <ol className="studio-lines">
           {lines.map((l, i) => (
             <li key={i} className={rec.sing === i ? 'sing' : ''}>
-              <span className="t">{l.t != null ? fmtTime(l.t) + '.' + String(Math.round((l.t % 1) * 10)) : '–'}</span>
+              <span className="t">{l.t != null ? fmtTime(Math.floor(l.t * 10) / 10) + '.' + String(Math.floor((l.t * 10) % 10)) : '–'}</span>
               <span className="tx">{l.text}</span>
               <button className={`btn small ${rec.sing === i ? 'gold' : 'ghost'}`} disabled={i === 0} onClick={() => save({ sing: i, startAt: null })}>{rec.sing === i ? '🎤 Team sings this' : 'Team sings this'}</button>
             </li>

@@ -16,12 +16,19 @@ import { saveStudio, parseLrc } from './studio.js'
 const TYPES = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', ogg: 'audio/ogg', flac: 'audio/flac' }
 const typeOf = name => TYPES[name.split('.').pop().toLowerCase()] ?? 'application/octet-stream'
 
-export async function readSongPack(file) {
-  const zip = unzipSync(new Uint8Array(await file.arrayBuffer()))
-  // Find files by name, ignoring any folder the zip wraps them in.
+// Takes the .zip, or the files from a pack that the computer already unzipped
+// (pack.json and the songs, picked together or as their folder).
+export async function readSongPack(input) {
+  const files = input instanceof Blob ? [input] : [...input]
   const byName = {}
-  for (const [path, data] of Object.entries(zip)) if (!path.endsWith('/') && !path.includes('__MACOSX')) byName[path.split('/').pop()] = data
-  if (!byName['pack.json']) throw new Error('This file has no pack.json inside, so it isn’t a song pack.')
+  for (const f of files) {
+    if (/\.zip$/i.test(f.name)) {
+      const zip = unzipSync(new Uint8Array(await f.arrayBuffer()))
+      // Find files by name, ignoring any folder the zip wraps them in.
+      for (const [path, data] of Object.entries(zip)) if (!path.endsWith('/') && !path.includes('__MACOSX')) byName[path.split('/').pop()] = data
+    } else if (!f.name.startsWith('.')) byName[f.name] = new Uint8Array(await f.arrayBuffer())
+  }
+  if (!byName['pack.json']) throw new Error(files.length > 1 ? 'Pick every file in the song pack folder, including pack.json.' : 'That isn’t a song pack. Pick the .zip, or open the unzipped folder and pick all its files.')
   const pack = JSON.parse(strFromU8(byName['pack.json']))
   const songs = [], problems = []
   for (const s of pack.songs ?? []) {
@@ -39,8 +46,8 @@ export async function readSongPack(file) {
   return { songs, problems }
 }
 
-export async function installSongPack(code, file) {
-  const { songs, problems } = await readSongPack(file)
+export async function installSongPack(code, files) {
+  const { songs, problems } = await readSongPack(files)
   for (const s of songs) await saveStudio(code, s.title, s.rec)
   return { songs, problems }
 }

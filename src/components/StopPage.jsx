@@ -128,10 +128,10 @@ function SongList({ game }) {
   const ready = x => local[x.title] || songStatus(x, app.id).ready
   const [packMsg, setPackMsg] = useState(null)
   // One file sets up many songs: add any new titles to the list, then refresh the ticks.
-  const importPack = async file => {
+  const importPack = async files => {
     setPackMsg({ busy: true, text: 'Loading the song pack…' })
     try {
-      const { songs: got, problems } = await installSongPack(game.code, file)
+      const { songs: got, problems } = await installSongPack(game.code, files)
       const have = new Set(songs.map(x => x.title.trim().toLowerCase()))
       const list = [...songs.map(x => (got.some(g => g.title.toLowerCase() === x.title.trim().toLowerCase()) ? { ...x, studio: true } : x)),
         ...got.filter(g => !have.has(g.title.toLowerCase())).map(g => ({ title: g.title, artist: g.artist, link: '', pause: '', studio: true }))]
@@ -152,9 +152,12 @@ function SongList({ game }) {
         <strong>🎚 Best: the Studio.</strong> For each song, add two recordings of the same track, one with the singer and one with just the band (karaoke sites sell both together). Paste the lyrics, tap along to time them, and pick the line the team sings. On the TV, the lyrics light up in time, then the singer fades out and the band plays on while Figgy conducts the team. The files and lyrics stay in this browser on this laptop and are never uploaded, so <strong>set them up on the laptop that runs the TV</strong>.
       </div>
       <label className="btn gold small pack-btn">📦 Add a song pack
-        <input type="file" accept=".zip" hidden onChange={e => { const f = e.target.files[0]; e.target.value = ''; if (f) importPack(f) }} />
+        <input type="file" multiple accept=".zip,.json,.m4a,.mp3,.wav,.aac,audio/*" hidden onChange={e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) importPack(f) }} />
       </label>
-      <span className="small muted"> One file with many songs, ready to play. Or set up songs one at a time with 🎚 Studio.</span>
+      <label className="btn ghost small pack-btn">📁 Or pick the unzipped folder
+        <input type="file" webkitdirectory="" hidden onChange={e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) importPack(f) }} />
+      </label>
+      <span className="small muted"> Pick the .zip, or if your Mac already opened it into a folder, pick that folder (or all the files in it). Or set up songs one at a time with 🎚 Studio.</span>
       {packMsg && <p className={packMsg.ok ? 'song-status ready' : packMsg.busy ? 'small' : 'studio-warn'}>{packMsg.text}</p>}
       <div className="small" style={{ marginTop: 10 }}><strong>Backup for songs without Studio files</strong></div>
       <div className="music-app" role="radiogroup" aria-label="Music app">

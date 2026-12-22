@@ -544,3 +544,6 @@ input.age-missing { border-color: #e88 ; background: #fff2f2 }
 .curtain-go { font-size: 4.2vh; font-weight: 800; color: #C2185B; animation: curtain-pulse 1.6s ease-in-out infinite }
 .curtain-note { font-size: 2.2vh; opacity: .75 }
 @keyframes curtain-pulse { 50% { transform: scale(1.05) } }
+
+.studio-lyrics { display: grid; gap: 6px; margin: 10px 0 }
+.studio-lyrics textarea { font-size: 16px; border: 2px solid #E8B33A }
