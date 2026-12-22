@@ -10,7 +10,13 @@ export const online = !!import.meta.env.VITE_SUPABASE_URL
 const B = online ? remote : local
 captureHostLink()
 
-export const subscribe = fn => B.subscribe(fn)
+// Preview games (6-character codes starting PV) live only in this browser, never online,
+// so trying out a round can't touch a real village.
+export const isPreview = code => /^PV[A-Z0-9]{4}$/.test(code ?? '')
+const by = code => (isPreview(code) ? local : B)
+export const putPreview = doc => local.putGame(doc)
+
+export const subscribe = fn => { const a = B.subscribe(fn), b = B === local ? null : local.subscribe(fn); return () => { a(); b?.() } }
 export async function createGame(g) {
   const r = await B.createGame(g)
   setHostKey(r.code, r.hostKey)
@@ -19,20 +25,20 @@ export async function createGame(g) {
 }
 export const myGames = () => hostedGames()
 
-export const loadGame = code => B.loadGame(code)
-export const peek = code => (online ? remote.peek(code) : undefined)
+export const loadGame = code => by(code).loadGame(code)
+export const peek = code => (online && !isPreview(code) ? remote.peek(code) : undefined)
 export const loadByToken = token => B.loadByToken(token)
 export const peekInvite = token => (online ? remote.peekInvite(token) : undefined)
 
-export const updateGame = (...a) => B.updateGame(...a)
-export const savePlayer = (...a) => B.savePlayer(...a)
-export const removePlayer = (...a) => B.removePlayer(...a)
-export const addLink = (...a) => B.addLink(...a)
-export const removeLink = (...a) => B.removeLink(...a)
-export const saveSub = (...a) => B.saveSub(...a)
-export const removeSub = (...a) => B.removeSub(...a)
-export const setTeams = (...a) => B.setTeams(...a)
-export const startNight = (...a) => B.startNight(...a)
+export const updateGame = (code, ...a) => by(code).updateGame(code, ...a)
+export const savePlayer = (code, ...a) => by(code).savePlayer(code, ...a)
+export const removePlayer = (code, ...a) => by(code).removePlayer(code, ...a)
+export const addLink = (code, ...a) => by(code).addLink(code, ...a)
+export const removeLink = (code, ...a) => by(code).removeLink(code, ...a)
+export const saveSub = (code, ...a) => by(code).saveSub(code, ...a)
+export const removeSub = (code, ...a) => by(code).removeSub(code, ...a)
+export const setTeams = (code, ...a) => by(code).setTeams(code, ...a)
+export const startNight = (code, ...a) => by(code).startNight(code, ...a)
 
 export const meProfile = (...a) => B.meProfile(...a)
 export const meSub = (...a) => B.meSub(...a)
@@ -40,9 +46,9 @@ export const meRemoveSub = (...a) => B.meRemoveSub(...a)
 export const uploadPhoto = (...a) => B.uploadPhoto(...a)
 export const saveState = key => B.saveState(key)
 
-export const setLive = (...a) => B.setLive(...a)
-export const answer = (...a) => B.answer(...a)
-export const vote = (...a) => B.vote(...a)
-export const placeBet = (...a) => B.placeBet(...a)
-export const adjustScore = (...a) => B.adjustScore(...a)
-export const board = (...a) => B.board(...a)
+export const setLive = (code, ...a) => by(code).setLive(code, ...a)
+export const answer = (code, ...a) => by(code).answer(code, ...a)
+export const vote = (code, ...a) => by(code).vote(code, ...a)
+export const placeBet = (code, ...a) => by(code).placeBet(code, ...a)
+export const adjustScore = (code, ...a) => by(code).adjustScore(code, ...a)
+export const board = (code, ...a) => by(code).board(code, ...a)

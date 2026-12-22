@@ -47,6 +47,13 @@ export async function createGame({ family, date }) {
 }
 
 export const loadGame = async code => readAll()[code] ?? null
+// A whole game at once (round previews). Old previews are cleared out as new ones arrive.
+export function putGame(doc) {
+  const all = readAll()
+  for (const [c, g] of Object.entries(all)) if (/^PV/.test(c) && now() - (g.game.createdAt ?? 0) > 6 * 3600e3) delete all[c]
+  all[doc.game.code] = doc
+  writeAll(all)
+}
 
 export const updateGame = async (code, patch) => mutate(code, ops.updateGame(patch))
 export async function savePlayer(code, p) {

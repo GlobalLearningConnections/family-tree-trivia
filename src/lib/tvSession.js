@@ -14,7 +14,7 @@ export async function startShow() {
   started = true
   try { await unlockAudio() } catch { /* no audio */ }
   try { if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u) } } catch { /* no voice */ }
-  try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.() } catch { /* fine */ }
+  try { if (!document.fullscreenElement && window.self === window.top) await document.documentElement.requestFullscreen?.() } catch { /* fine */ }
   await keepAwake()
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (!lock || lock.released)) keepAwake() })
 }

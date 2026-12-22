@@ -436,7 +436,7 @@ function Studio(props) {
   const [doneAt, setDoneAt] = useState(null)
   useEffect(() => {
     let on = true
-    loadStudio(game.code, q.song.title).then(async r => {
+    loadStudio(game.studioCode ?? game.code, q.song.title).then(async r => {
       if (!on) return
       if (!studioStatus(r).ready) return setRec(null)
       const [v, i] = await Promise.all([decode(r.vocal), decode(r.inst)])
@@ -445,7 +445,7 @@ function Studio(props) {
       if (isHost(game.code)) setLive(game.code, { studioQ: q.id })
     }).catch(() => on && setRec(null))
     return () => { on = false }
-  }, [game.code, q.id, q.song.title])
+  }, [game.code, game.studioCode, q.id, q.song.title])
   useEffect(() => () => mix?.stop(), [mix])
   const begin = () => { if (mix && rec) { mix.play(startOf(rec), dropOf(rec), endOf(rec)); sent.current = false; setPaused(null); setDoneAt(null) } }
   // Safety net: pause and carry on from the same spot.
