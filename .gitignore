@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Song packs, audio and lyrics stay private: never commit them.
+*.zip
+*.mp3
+*.m4a
+*.wav
+*.lrc

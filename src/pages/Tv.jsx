@@ -18,6 +18,9 @@ import { singScore } from '../lib/songs.js'
 import { appOf, youtubeId, pauseSeconds } from '../lib/music.js'
 import { isHost, setLive, now as clockNow } from '../lib/store.js'
 import YouTubePlayer from '../components/YouTubePlayer.jsx'
+import Karaoke from '../components/Karaoke.jsx'
+import { loadStudio, studioStatus, startOf, dropOf, endOf } from '../lib/studio.js'
+import { decode, Mix, unlockAudio, audioOn } from '../lib/mixer.js'
 import { crierOpen, crierFib, STORY_GAP } from '../lib/crier.js'
 import '../tv.css'
 
@@ -228,7 +231,7 @@ function Question({ q, data, now, reveal }) {
             {reveal && <div className="portrait-name">{q.options.find(o => o.id === q.answer)?.label}</div>}
           </div>
         )}
-        {q.kind === 'sing' && <Lyrics q={q} team={teams.find(t => t.id === q.team)} votes={votes} reveal={reveal} singing={live.singAt != null && live.q === q.id} game={data.game} playAt={live.playAt} />}
+        {q.kind === 'sing' && <Studio key={q.id} q={q} team={teams.find(t => t.id === q.team)} votes={votes} reveal={reveal} singing={live.singAt != null && live.q === q.id} game={data.game} playAt={live.playAt} />}
         {q.globe && <SnowGlobe q={q} reveal={reveal} clue={clue} />}
         {q.kind === 'clues' && !q.globe && <ol className="clues">{q.clues.slice(0, clue + 1).map((c, i) => <li key={i}>{c}</li>)}</ol>}
         {q.kind === 'number' && reveal && <p className={`answer-big${q.stop === 'jar' ? ' jar-answer' : ''}`}>{q.answer}</p>}
@@ -405,6 +408,77 @@ function FlurryBox({ q, reveal, now, at, clue }) {
   )
 }
 
+// Cardinal Carol-oke with the Studio: both recordings of the song play in perfect
+// time on this laptop, the lyrics light up to the music, and at the team's line the
+// singer fades out while the band plays on. Songs without Studio files fall back to
+// YouTube or the music app (Lyrics below).
+function Studio(props) {
+  const { q, game, playAt, reveal, singing } = props
+  const [rec, setRec] = useState(undefined)
+  const [mix, setMix] = useState(null)
+  const [, setTick] = useState(0)
+  const sent = useRef(false)
+  useEffect(() => {
+    let on = true
+    loadStudio(game.code, q.song.title).then(async r => {
+      if (!on) return
+      if (!studioStatus(r).ready) return setRec(null)
+      const [v, i] = await Promise.all([decode(r.vocal), decode(r.inst)])
+      if (!on) return
+      setRec(r); setMix(new Mix(v, i))
+      if (isHost(game.code)) setLive(game.code, { studioQ: q.id })
+    }).catch(() => on && setRec(null))
+    return () => { on = false }
+  }, [game.code, q.id, q.song.title])
+  useEffect(() => () => mix?.stop(), [mix])
+  const begin = () => { if (mix && rec) { mix.play(startOf(rec), dropOf(rec), endOf(rec)); sent.current = false } }
+  const start = async () => { await unlockAudio(); begin(); setTick(t => t + 1) }
+  // The game master's "Play on the TV" button.
+  useEffect(() => { if (playAt && mix && rec && !reveal) unlockAudio().then(begin) }, [playAt, mix, rec]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Redraw often so the words keep time, and call for the team at the drop.
+  useEffect(() => {
+    if (!mix) return
+    const id = setInterval(() => {
+      setTick(t => t + 1)
+      const p = mix.pos()
+      if (p != null && rec && p >= dropOf(rec) && !sent.current && !singing && isHost(game.code)) { sent.current = true; setLive(game.code, { singAt: clockNow() }) }
+    }, 80)
+    return () => clearInterval(id)
+  }, [mix, rec, singing, game.code])
+  // Figgy conducts to the beat while the music plays.
+  const pos = mix?.pos()
+  const on = pos != null && rec && pos < endOf(rec) + 2
+  useEffect(() => {
+    const el = document.documentElement
+    el.style.setProperty('--beat', `${(60 / (rec?.bpm || 100)) * 2}s`)
+    el.classList.toggle('conducting', !!on)
+    return () => el.classList.remove('conducting')
+  }, [on, rec?.bpm])
+  if (rec === undefined) return <div className="lyrics"><div className="lyrics-title">🎵 {q.song.title}</div></div>
+  if (!rec) return <Lyrics {...props} />
+  return (
+    <div className="lyrics studio-tv">
+      <div className="lyrics-title">🎵 {q.song.title}</div>
+      {!reveal && <Karaoke rec={rec} pos={pos} big />}
+      {!reveal && !mix.playing() && <button className="btn gold tv-play" onClick={start}>▶ Start the music</button>}
+      {!reveal && mix.playing() && !audioOn() && <button className="btn gold tv-play" onClick={start}>🔊 Click once to let the music play</button>}
+      {singing && !reveal && <div className="star-count">Everyone else: rate them on your phone · {Object.keys(props.votes).length} in</div>}
+      {reveal && <><div style={{ opacity: .75, fontSize: "2.6vh" }}>The line was</div><Karaoke rec={rec} pos={null} answer big /><StarResult {...props} /></>}
+    </div>
+  )
+}
+
+function StarResult({ q, team, votes }) {
+  const sc = singScore(q, team, votes)
+  return (
+    <div className="star-result">
+      <span className="stars" aria-label={`${sc.avg.toFixed(1)} stars`}>{[1, 2, 3, 4, 5].map(k => <span key={k} className={k <= Math.round(sc.avg) ? 'on' : ''}>★</span>)}</span>
+      <span>{sc.count ? `${sc.avg.toFixed(1)} stars from ${sc.count} ${sc.count === 1 ? 'vote' : 'votes'}` : 'No votes, so a friendly 3 stars'}</span>
+      <strong>+{sc.points} for {team?.name ?? 'the team'}</strong>
+    </div>
+  )
+}
+
 // Cardinal Carol-oke: the music plays from the game master's music app. When they
 // pause it and press Sing, the TV calls for the next line, then shows the stars.
 function Lyrics({ q, team, votes, reveal, singing, game, playAt }) {
@@ -422,6 +496,7 @@ function Lyrics({ q, team, votes, reveal, singing, game, playAt }) {
       <div className="lyrics-title">🎵 {q.song.title}</div>
       {yt && !reveal && <YouTubePlayer key={yt} ref={player} id={yt} end={pauseSeconds(q.song.pause)} onEnded={ended} className="tv-yt" />}
       {!yt && !singing && !reveal && <div className="small" style={{ opacity: .8 }}>Music from {app.label}</div>}
+      {q.song.studio && !reveal && <div className="studio-warn tv">⚠ This song’s Studio files aren’t on this laptop, so it plays from {yt ? 'YouTube' : app.label} instead.</div>}
       {!singing && !reveal && <div className="lyric now">♪ Sing along with the music… ♪</div>}
       {singing && !reveal && <div className="lyric mystery">🎤 Sing the next line!</div>}
       {singing && !reveal && <div className="star-count">Everyone else: rate them on your phone · {n} {n === 1 ? 'rating' : 'ratings'} in</div>}

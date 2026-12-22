@@ -45,13 +45,13 @@ export default function Gm() {
               <p style={{ margin: '4px 0', fontSize: 20 }}>🎵 <strong>{q.song.title}</strong> for <strong>{teams.find(t => t.id === q.team)?.name ?? 'the team'}</strong></p>
               {q.song.pause && <p className="small" style={{ margin: '2px 0' }}>Pause at: {q.song.pause}</p>}
               <div className="row" style={{ marginTop: 6 }}>
-                {appOf(data.game.settings).id === 'youtube' && youtubeId(q.song.link)
+                {data.live.studioQ === q.id || (appOf(data.game.settings).id === 'youtube' && youtubeId(q.song.link))
                   ? <button className="btn ghost" onClick={() => setLive(code, { playAt: clockNow() })}>▶ Play on the TV</button>
                   : null}
                 <a className="btn ghost" href={songLink(q.song, appOf(data.game.settings).id)} target="_blank" rel="noreferrer">↗ Open in {appOf(data.game.settings).label}</a>
                 <button className="btn gold" disabled={data.live.singAt != null} onClick={() => setLive(code, { singAt: clockNow() })}>{data.live.singAt != null ? '🎤 They’re singing' : '⏸ Music paused: Sing!'}</button>
               </div>
-              <p className="small muted">{appOf(data.game.settings).id === 'youtube' && youtubeId(q.song.link) ? 'The TV stops the song at the pause time and calls for the next line by itself. ' : 'Opening the song keeps your place here. '}Press Sing when you pause the music. Phones then ask everyone else for 1 to 5 stars. Skip this question if a team would rather not sing.</p>
+              <p className="small muted">{data.live.studioQ === q.id ? '🎚 Studio song loaded on the TV: the singer drops out by itself and phones ask for stars. ' : q.song.studio ? '⚠ This song’s Studio files aren’t on the TV laptop, so use the backup. ' : ''}{data.live.studioQ === q.id ? '' : appOf(data.game.settings).id === 'youtube' && youtubeId(q.song.link) ? 'The TV stops the song at the pause time and calls for the next line by itself. ' : 'Opening the song keeps your place here. '}Press Sing when you pause the music. Phones then ask everyone else for 1 to 5 stars. Skip this question if a team would rather not sing.</p>
             </div>
           )}
           {step.type === 'q' && <p><strong>{left}s left</strong>{data.live.pausedLeft != null && ' (paused)'} · {Object.values(ans).filter(a => a.locked).length} of {teams.length} teams locked in</p>}
