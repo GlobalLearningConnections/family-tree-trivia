@@ -6,11 +6,11 @@ import { audioCtx, audioOn } from './mixer.js'
 import { voiceBusy } from './voice.js'
 
 const BASE = import.meta.env.BASE_URL
-const V = 1
+const V = 2 // raise it whenever a file in public/music is replaced
 const FILES = { music: 'journey', train: 'journey-train' }
 
 // Places in the journey recording, in seconds.
-export const CUES = { top: 1.5, departure: 17.6, theme: 30.1, finale: 82 }
+export const CUES = { top: 1.5, departure: 16.7, theme: 32, finale: 79.6 }
 
 export const musicOn = game => game?.settings?.music !== false
 export const DEFAULT_VOLUME = 85
