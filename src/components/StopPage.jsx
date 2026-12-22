@@ -10,7 +10,7 @@ import MagicTrain from './MagicTrain.jsx'
 // What the family sends in for each stop, in plain words.
 const ASKS = {
   letter: 'Each person sends an Unsigned Letter: a funny story or a quote only they would say.',
-  tale: 'Each person sends two true things and one tall tale about themselves.',
+  tale: 'Each person sends two true things and one fib about themselves.',
   number: 'Each person sends a question about themselves with a number answer.',
   babyPhoto: 'Each person adds a baby photo to their profile.',
   recipe: 'Each person sends clues about themselves, from hardest to easiest.',

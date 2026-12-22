@@ -194,7 +194,7 @@ function TreeTab({ data }) {
   )
 }
 
-const FACT_LABEL = { letter: 'Unsigned Letter', tale: 'Tall Tale', number: 'Candy Jar', recipe: 'Recipe for a Relative', memory: 'Snow Globe memory' }
+const FACT_LABEL = { letter: 'Unsigned Letter', tale: 'Yule Never Believe It', number: 'Candy Jar', recipe: 'Recipe for a Relative', memory: 'Snow Globe memory' }
 function showBirthday(b) {
   if (!b) return null
   const [y, m, d] = b.split('-').map(Number)
@@ -251,7 +251,7 @@ function PersonCard({ p, links, subs, nameOf, close }) {
                 <div className="fact" key={f.id}>
                   <div className="small" style={{ fontWeight: 800 }}>{FACT_LABEL[f.kind] ?? f.kind}{f.by && f.by !== p.id && <span className="muted"> · from {nameOf(f.by)}</span>}</div>
                   {f.kind === 'letter' && <div>"{f.data.text}"</div>}
-                  {f.kind === 'tale' && <ul style={{ margin: '4px 0', paddingLeft: 18 }}>{f.data.lines.map((l, i) => <li key={i}>{l}{i === f.data.fib && <strong> (tall tale)</strong>}</li>)}</ul>}
+                  {f.kind === 'tale' && <ul style={{ margin: '4px 0', paddingLeft: 18 }}>{f.data.lines.map((l, i) => <li key={i}>{l}{i === f.data.fib && <strong> (the fib)</strong>}</li>)}</ul>}
                   {f.kind === 'number' && <div>{f.data.question} <strong>{f.data.answer}</strong></div>}
                   {f.kind === 'recipe' && <div>{f.data.clues.join(' · ')}</div>}
                   {f.kind === 'memory' && <div>{f.data.caption}{f.data.photo && <img src={f.data.photo} alt="" />}</div>}
@@ -460,8 +460,8 @@ function Stops({ data }) {
   )
 }
 
-const SUB_LABEL = { letter: 'Unsigned Letter', tale: 'Tall Tale', number: 'Candy Jar number', recipe: 'Recipe for a Relative', memory: 'Snow Globe memory' }
-const SUB_PLURAL = { letter: 'Unsigned Letters', tale: 'Tall Tales', number: 'Candy Jar numbers', recipe: 'Recipes', memory: 'Snow Globe memories' }
+const SUB_LABEL = { letter: 'Unsigned Letter', tale: 'Yule Never Believe It', number: 'Candy Jar number', recipe: 'Recipe for a Relative', memory: 'Snow Globe memory' }
+const SUB_PLURAL = { letter: 'Unsigned Letters', tale: 'Yule Never Believe Its', number: 'Candy Jar numbers', recipe: 'Recipes', memory: 'Snow Globe memories' }
 
 function Questions({ data }) {
   const { game, players, subs } = data
@@ -496,7 +496,7 @@ function Questions({ data }) {
 export function SubPreview({ s }) {
   const d = s.data ?? {}
   if (s.kind === 'letter') return <p style={{ fontStyle: 'italic', margin: '6px 0' }}>"{d.text}"</p>
-  if (s.kind === 'tale') return <ol style={{ margin: '6px 0' }}>{d.lines?.map((t, i) => <li key={i}>{t} {i === d.fib && <span className="badge">tall tale</span>}</li>)}</ol>
+  if (s.kind === 'tale') return <ol style={{ margin: '6px 0' }}>{d.lines?.map((t, i) => <li key={i}>{t} {i === d.fib && <span className="badge">the fib</span>}</li>)}</ol>
   if (s.kind === 'number') return <p style={{ margin: '6px 0' }}>{d.question} <strong>{d.answer}</strong></p>
   if (s.kind === 'recipe') return <ul style={{ margin: '6px 0' }}>{d.clues?.filter(Boolean).map((t, i) => <li key={i}>{t}</li>)}</ul>
   if (s.kind === 'memory') return <div className="row" style={{ margin: '6px 0' }}>{d.photo && <img className="photo" src={d.photo} alt="" />}<span>{d.caption}</span></div>

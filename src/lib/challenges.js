@@ -25,9 +25,9 @@ export const STOPS = [
     asks: null,
   },
   {
-    id: 'tales', name: 'Tall Tales at the Market', place: 'Market Stalls', art: 'shops',
-    kind: 'tale', type: 'True or Tall Tale', defaultCount: 3,
-    what: 'Three stories about one person. Two are true, one is a tall tale. Find the fib.',
+    id: 'tales', name: 'Yule Never Believe It', place: 'Market Stalls', art: 'shops',
+    kind: 'tale', type: 'True or Fib', defaultCount: 3,
+    what: 'Three stories about one person. Two are true, and one is a fib you won’t believe. Find the fib.',
     asks: 'tale',
   },
   {

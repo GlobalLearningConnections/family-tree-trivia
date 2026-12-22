@@ -132,7 +132,7 @@ function Profile({ token, game, p, forKid }) {
 
 const KINDS = [
   { id: 'letter', title: 'Unsigned Letter', where: 'The Post Office', help: 'A funny story or a quote only you would say. The family guesses who wrote it.', example: 'I once drove two hours to the wrong airport for Thanksgiving.' },
-  { id: 'tale', title: 'Tall Tale', where: 'The Market', help: 'Two true things and one made-up thing about yourself. Tap which one is the tall tale.' },
+  { id: 'tale', title: 'Yule Never Believe It', where: 'The Market', help: 'Two true things and one made-up thing about yourself. Tap which one is the fib.' },
   { id: 'number', title: 'Candy Jar number', where: 'The Sweet Shop', help: 'A question with a number answer about you. Closest guess wins.', example: 'How many countries have I visited?' },
   { id: 'recipe', title: 'Recipe for a Relative', where: 'The Gingerbread Bakery', help: 'Clues about you, from hardest to easiest. Each is read one at a time.' },
   { id: 'memory', title: 'Snow Globe memory', where: 'The Toy Shop', help: 'A photo of a family moment, and what it is. It starts zoomed way in.' },
@@ -142,7 +142,7 @@ const KINDS = [
 function memoryKinds(name) {
   const help = {
     letter: [`Something ${name} always said`, `A saying, a joke or a quote only ${name} would say. The family guesses who said it.`, `Well, I'll be a monkey's uncle!`],
-    tale: ['Tall Tale', `Two true things and one made-up thing about ${name}. Tap which one is the tall tale.`],
+    tale: ['Yule Never Believe It', `Two true things and one made-up thing about ${name}. Tap which one is the fib.`],
     number: ['Candy Jar number', `A question about ${name} with a number answer. Closest guess wins.`, `How many grandkids did ${name} have?`],
     recipe: ['Recipe for a Relative', `Clues about ${name}, from hardest to easiest.`],
     memory: ['Snow Globe memory', `A photo of a moment with ${name}, and what it is. It starts zoomed way in.`],
@@ -226,7 +226,7 @@ function FactCard({ fid, code, kind, initial, saved, onDraft, onSave, onRemove }
     body = d.lines.map((l, i) => (
       <div key={i} className="row" style={{ marginTop: 6 }}>
         <input aria-label={`Statement ${i + 1}`} style={{ flex: 1 }} value={l} onChange={e => set('lines', d.lines.map((x, j) => (j === i ? e.target.value : x)))} placeholder={i === d.fib ? 'The made-up one' : 'Something true'} />
-        <label className="toggle small"><input type="radio" name={id} checked={d.fib === i} onChange={() => set('fib', i)} /> Tall tale</label>
+        <label className="toggle small"><input type="radio" name={id} checked={d.fib === i} onChange={() => set('fib', i)} /> The fib</label>
       </div>
     ))
   } else if (kind.id === 'number') {
