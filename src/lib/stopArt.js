@@ -9,6 +9,7 @@ export const PAINTED = {
   letters: 3,
   lightup: 3,
   trim: 3,
+  tales: 3,
 }
 
 export function stopPictures(id) {

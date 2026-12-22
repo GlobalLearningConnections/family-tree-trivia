@@ -11,6 +11,9 @@ import { STOPS, teamArt } from '../lib/challenges.js'
 import { useNow } from '../lib/useNow.js'
 import Garland from '../components/Garland.jsx'
 import Elf from '../components/Elf.jsx'
+import Crier from '../components/Crier.jsx'
+import { PAINTED } from '../lib/stopArt.js'
+import { crierOpen, crierFib, STORY_GAP } from '../lib/crier.js'
 import '../tv.css'
 
 const BASE = import.meta.env.BASE_URL
@@ -26,7 +29,8 @@ export default function Tv() {
   const stop = STOPS.find(s => s.id === step.stop)
   const teams = data.teams
   const { sum } = totals(data.deck, data.live, teams)
-  const bg = step.type === 'lobby' ? 'village' : ['rollcall', 'boarding'].includes(step.type) ? 'stops/express-2' : stop?.art ?? 'village'
+  const painted = PAINTED[step.stop] ?? 0
+  const bg = step.type === 'lobby' ? 'village' : ['rollcall', 'boarding'].includes(step.type) ? 'stops/express-2' : painted ? `stops/${step.stop}-${step.type === 'stop' || painted < 2 ? 1 : 2}` : stop?.art ?? 'village'
   return (
     <div className={`tv mode-${step.type} at-${step.stop ?? 'village'}`} style={{ backgroundImage: `url(${art(bg)})` }}>
       <div className="snow" aria-hidden="true" />
@@ -204,7 +208,7 @@ function Question({ q, data, now, reveal }) {
   const top = q.kind === 'poll' && reveal ? pollTop(q, votes) : []
   const zoom = q.zoom && !reveal ? Math.max(1, 5 - 4 * ((now - live.at) / (q.seconds * 1000))) : 1
   return (
-    <div className="tv-q">
+    <div className={`tv-q${q.stop === 'tales' ? ' with-crier' : ''}`}>
       <div className="tv-card qcard">
         {q.remembering && <div className="remembering">✦ In loving memory of {q.remembering.join(' and ')} ✦</div>}
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -216,7 +220,8 @@ function Question({ q, data, now, reveal }) {
         {q.kind === 'clues' && <ol className="clues">{q.clues.slice(0, clue + 1).map((c, i) => <li key={i}>{c}</li>)}</ol>}
         {q.kind === 'number' && reveal && <p className="answer-big">{q.answer}</p>}
         {q.kind === 'order' && <Ornaments q={q} reveal={reveal} />}
-        {['choice', 'clues', 'poll'].includes(q.kind) && (
+        {q.stop === 'tales' && <Stories q={q} reveal={reveal} now={now} at={live.at} />}
+        {['choice', 'clues', 'poll'].includes(q.kind) && q.stop !== 'tales' && (
           <div className={`options n${q.options.length}`}>
             {q.options.map((o, i) => {
               const right = reveal && (q.kind === 'poll' ? top.includes(o.id) : o.id === q.answer)
@@ -240,6 +245,49 @@ function Question({ q, data, now, reveal }) {
         })}
       </div>
       {q.stop === 'lightup' && <TownTree data={data} />}
+      {q.stop === 'tales' && <CrierBox q={q} reveal={reveal} now={now} at={live.at} />}
+    </div>
+  )
+}
+
+// Yule Never Believe It: Barnaby reads the three stories one by one, then stamps the fib.
+function Stories({ q, reveal, now, at }) {
+  const shown = reveal ? q.options.length : Math.min(q.options.length, Math.floor((now - at - 1800) / STORY_GAP) + 1)
+  return (
+    <div className="stories">
+      {q.options.map((o, i) => {
+        const fib = reveal && o.id === q.answer
+        return (
+          <div key={o.id} className={`story ${i < shown ? 'on' : ''} ${fib ? 'fib' : ''} ${reveal && !fib ? 'true' : ''}`}>
+            <span className="orn">{String.fromCharCode(65 + i)}</span>
+            <span className="story-text">{o.label}</span>
+            {fib && <span className="fib-stamp">FIB!</span>}
+            {reveal && !fib && <span className="true-tag">✓ true</span>}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function CrierBox({ q, reveal, now, at }) {
+  const [voice, setVoice] = useState(false)
+  const t = now - at
+  const n = q.options.length
+  const reading = reveal ? t < 4200 : t < 1800 + n * STORY_GAP
+  const idx = Math.floor((t - 1800) / STORY_GAP)
+  const line = reveal ? crierFib(q) : t < 1800 ? crierOpen(q) : idx < n ? `Tale number ${idx + 1}!` : 'Which one is the fib?'
+  useEffect(() => {
+    if (!voice || !('speechSynthesis' in window)) return
+    const u = new SpeechSynthesisUtterance(reveal ? line : idx >= 0 && idx < n ? `${line} ${q.options[idx].label}` : line)
+    u.rate = 1; u.pitch = 0.8
+    window.speechSynthesis.cancel(); window.speechSynthesis.speak(u)
+  }, [line, voice, reveal]) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className="crier-box">
+      <div className="crier-bubble" key={line}>{line}</div>
+      <Crier talking={reading} ringing={reveal ? t < 2400 : t < 1800} />
+      {!voice && 'speechSynthesis' in window && <button className="voice-btn" onClick={() => setVoice(true)}>🔊 Barnaby's voice</button>}
     </div>
   )
 }

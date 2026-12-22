@@ -355,3 +355,28 @@ button.next-step { width: 100%; text-align: left; border: 0; cursor: pointer; fo
 .role-training { background: #e9f8ee }
 input.age-missing { border-color: #e88 ; background: #fff2f2 }
 .pchip-noage { font-size: 11px; color: #c33; background: #ffe9e9; border-radius: 999px; padding: 0 6px }
+
+/* Yule Never Believe It: Barnaby the town crier */
+.crier { position: relative; width: 100%; aspect-ratio: 480 / 685; transform-origin: 50% 100%; animation: elf-sway 3.6s ease-in-out infinite; }
+.crier img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.crier .crier-talk { visibility: hidden; }
+.crier.talking { animation: elf-sway 3.6s ease-in-out infinite, elf-bob .4s ease-in-out infinite alternate; }
+.crier.talking .crier-talk { animation: elf-mouth .38s steps(1) infinite; }
+.crier.ringing { animation: crier-ring .22s ease-in-out infinite alternate; }
+@keyframes crier-ring { from { transform: rotate(-4deg) } to { transform: rotate(4deg) translateY(-6px) } }
+.crier-box { position: fixed; right: 1.5vw; bottom: 0; width: 19vw; z-index: 5; pointer-events: none; }
+.crier-box .voice-btn { pointer-events: auto; position: absolute; bottom: 1vh; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.crier-bubble { background: #fffaf0; border: 3px solid #2b1a10; border-radius: 22px; padding: .6em .9em; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: clamp(16px, 1.6vw, 30px); line-height: 1.15; color: #7a1020; box-shadow: 0 6px 0 rgba(0,0,0,.25); position: relative; margin-bottom: 1vh; animation: bubble-pop .35s ease-out; }
+.crier-bubble::after { content: ''; position: absolute; bottom: -16px; left: 45%; border: 10px solid transparent; border-top: 14px solid #2b1a10; }
+@keyframes bubble-pop { from { transform: scale(.6); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+.tv-q.with-crier { right: 22vw }
+.stories { display: grid; gap: 1.4vh; margin-top: 1.5vh; }
+.story { display: flex; align-items: center; gap: .8em; background: #fffaf0; border: 3px solid #d9c3a0; border-radius: 16px; padding: .7em 1em; font-size: clamp(18px, 2vw, 38px); font-weight: 700; position: relative; opacity: 0; transform: translateX(-40px) rotate(-1deg); transition: all .6s cubic-bezier(.2,1.4,.4,1); }
+.story.on { opacity: 1; transform: none; }
+.story.true { opacity: .55; }
+.story.fib { border-color: #FF1FA8; background: #fff0f8; animation: fib-shake .5s ease-in-out 2; }
+.true-tag { margin-left: auto; color: #2E9E4F; font-size: .7em; white-space: nowrap; }
+.fib-stamp { margin-left: auto; font-family: 'Berkshire Swash', serif; color: #fff; background: #D23A2E; border: 4px double #fff; outline: 3px solid #D23A2E; padding: .05em .5em; border-radius: 10px; transform: rotate(-10deg); font-size: 1.3em; animation: stamp-in .45s cubic-bezier(.2,1.6,.4,1) both .2s; }
+@keyframes stamp-in { from { transform: scale(3) rotate(-25deg); opacity: 0 } to { transform: scale(1) rotate(-10deg); opacity: 1 } }
+@keyframes fib-shake { 0%,100% { transform: none } 25% { transform: translateX(-8px) rotate(-1deg) } 75% { transform: translateX(8px) rotate(1deg) } }
+@media (prefers-reduced-motion: reduce) { .crier, .crier *, .story, .fib-stamp { animation: none !important; transition: none !important } }
