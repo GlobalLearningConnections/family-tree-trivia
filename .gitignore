@@ -29,3 +29,6 @@ dist-ssr
 *.m4a
 *.wav
 *.lrc
+# Except our own recordings: the storybook narrator and the Jingle Bells demo we made.
+!public/voice/narrator/*.mp3
+!public/demo/*.zip
