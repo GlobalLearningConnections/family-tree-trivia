@@ -6,6 +6,7 @@ import ToyShop from './ToyShop.jsx'
 import Bandstand from './Bandstand.jsx'
 import PhotoStudio from './PhotoStudio.jsx'
 import MarketStall from './MarketStall.jsx'
+import TownSquare from './TownSquare.jsx'
 
 export const SCENES = {
   letters: { Scene: PostOffice, set: 'letters-3' },
@@ -14,4 +15,5 @@ export const SCENES = {
   carols: { Scene: Bandstand, set: 'carols-3' },
   portraits: { Scene: PhotoStudio, set: 'portraits-3' },
   tales: { Scene: MarketStall, set: 'tales-3' },
+  lightup: { Scene: TownSquare, set: 'lightup-2' },
 }
