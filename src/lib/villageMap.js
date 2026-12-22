@@ -1,6 +1,8 @@
 // Where each stop's building stands in the painting (public/art/village-map.jpg),
 // measured on a 2000 x 1125 map. box: the building [left, top, width, height].
 // sign: the middle of its name sign [x, y].
+import { HOSTS } from './hosts.js'
+
 export const MAP_W = 2000, MAP_H = 1125
 export const BUILDINGS = {
   trim: { box: [70, 40, 400, 295], sign: [272, 345] },
@@ -15,6 +17,18 @@ export const BUILDINGS = {
   portraits: { box: [850, 700, 400, 330], sign: [1040, 1042] },
   globe: { box: [1275, 720, 360, 295], sign: [1455, 1036] },
   carols: { box: [1645, 675, 350, 370], sign: [1826, 1057] },
+}
+// Who stands at each stop, doing their thing. Small copies in public/art/map/<stop>.webp are
+// already lit like the painting. feet: where they stand [x, y]. tall: their height.
+// art: the size of the full drawing, which the effects in Keeper.jsx are measured on.
+// sings: has a <stop>-sing.webp open mouth. A stop with no character yet isn't listed.
+export const KEEPERS = {
+  express: { name: 'Pip', feet: [100, 974], tall: 138, art: [560, 948] },
+  tales: { name: HOSTS.tales.name, feet: [566, 946], tall: 128, art: [480, 685], sings: true },
+  jar: { name: HOSTS.jar.name, feet: [1548, 677], tall: 126, art: [455, 734] },
+  portraits: { name: HOSTS.portraits.name, feet: [1122, 1014], tall: 130, art: [500, 725] },
+  globe: { name: HOSTS.globe.name, feet: [1594, 1008], tall: 130, art: [500, 758] },
+  carols: { name: HOSTS.carols.name, feet: [1829, 988], tall: 108, art: [500, 687], sings: true },
 }
 // The gold button under the train station's sign.
 export const STATION_BUTTON = [215, 1059]
