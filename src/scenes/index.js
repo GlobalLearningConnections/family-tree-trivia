@@ -2,8 +2,10 @@
 // back to the plain card, with nothing else changed. `set` is the painting it's played in.
 import PostOffice from './PostOffice.jsx'
 import TreeFarm from './TreeFarm.jsx'
+import ToyShop from './ToyShop.jsx'
 
 export const SCENES = {
   letters: { Scene: PostOffice, set: 'letters-3' },
   trim: { Scene: TreeFarm, set: 'trim-2' },
+  globe: { Scene: ToyShop, set: 'globe-3' },
 }
