@@ -72,6 +72,7 @@ export default function Gm() {
               </>)}
             </div>
           )}
+          {step.type === 'q' && q.quote && <button className="btn gold" style={{ width: '100%', justifyContent: 'center', margin: '6px 0' }} onClick={() => setLive(code, { readAt: clockNow() })}>🔊 Read the letter again</button>}
           {step.type === 'q' && <p><strong>{left}s left</strong>{data.live.pausedLeft != null && ' (paused)'} · {Object.values(ans).filter(a => a.locked).length} of {teams.length} teams locked in</p>}
           <div className="row" style={{ marginTop: 10 }}>
             <button className="btn ghost" onClick={() => goTo(data, i - 1)} disabled={i === 0}>Back</button>

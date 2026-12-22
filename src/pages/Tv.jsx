@@ -7,7 +7,7 @@ import { useGame } from '../lib/useGame.js'
 import { current, goTo, skipIndex } from '../lib/night.js'
 import { timeLeft, clueIndex } from '../lib/steps.js'
 import { clockHeld } from '../lib/clock.js'
-import { totals, trainOrder, scoreQuestion, pollTop, awards } from '../lib/score.js'
+import { totals, trainOrder, scoreQuestion, winnersOf, pollTop, awards } from '../lib/score.js'
 import { STOPS, teamArt } from '../lib/challenges.js'
 import { useNow } from '../lib/useNow.js'
 import Garland from '../components/Garland.jsx'
@@ -27,6 +27,7 @@ import { crierOpen, crierFib, storyTimes, taleLine, ASK } from '../lib/crier.js'
 import { narrate, lineFor, narratorOn, stopNarrator } from '../lib/narrator.js'
 import { hostSay, hushHost } from '../lib/hostVoice.js'
 import { rollLines, useCastLive } from '../lib/castLive.js'
+import { letterParts } from '../lib/letter.js'
 import { timeline, startedBy } from '../lib/pace.js'
 import Soundtrack from '../components/Soundtrack.jsx'
 import { fetchMusic, musicOn, musicVolume, OVERTURE } from '../lib/soundtrack.js'
@@ -111,6 +112,19 @@ function useHostVoice(who, line, turn) {
   useEffect(() => { if (voice && key) hostSay(who, line, turn) }, [key, voice]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => hushHost(), [])
   return [voice, setVoice]
+}
+
+// Father Christmas reads the letter once, and again whenever the game master asks.
+function LetterVoice({ quote, readAt }) {
+  const parts = letterParts(quote)
+  const heard = useRef(readAt)
+  useHostVoice('letters', parts, 'queue')
+  useEffect(() => {
+    if (!readAt || readAt === heard.current) return
+    heard.current = readAt
+    hostSay('letters', parts, 'now')
+  }, [readAt]) // eslint-disable-line react-hooks/exhaustive-deps
+  return null
 }
 
 const crewOf = (data, t) => t.members.filter(id => id !== t.captain).map(id => data.players.find(p => p.id === id)?.name).filter(Boolean)
@@ -264,6 +278,7 @@ function Question({ q, data, now, reveal }) {
           {!reveal && q.kind !== 'sing' && <Timer left={left} total={q.seconds} />}
         </div>
         {q.quote && <blockquote className="letter">"{q.quote}"</blockquote>}
+        {q.quote && !reveal && <LetterVoice key={q.id} quote={q.quote} readAt={live.readAt} />}
         {q.img && !['portraits', 'globe'].includes(q.stop) && <div className="qimg"><img src={q.img} alt="" style={{ transform: `scale(${zoom})` }} /></div>}
         {q.stop === 'portraits' && (
           <div className={`portrait-frame${reveal ? ' revealed' : ''}`}>
@@ -302,7 +317,7 @@ function Question({ q, data, now, reveal }) {
       </div>
       {q.stop === 'lightup' && <TownTree data={data} />}
       {q.stop === 'tales' && <CrierBox q={q} reveal={reveal} now={now} at={live.at} />}
-      {q.stop === 'jar' && <PuffBox q={q} reveal={reveal} now={now} at={live.at} winners={reveal ? teams.filter(t => pts[t.id] > 0 && pts[t.id] === Math.max(...Object.values(pts))).map(t => t.name) : []} lastLock={Math.max(0, ...Object.values(ans).filter(a => a.locked).map(a => a.at ?? 0))} />}
+      {q.stop === 'jar' && <PuffBox q={q} reveal={reveal} now={now} at={live.at} winners={reveal ? winnersOf(q, ans, teams, live.votes[q.id], live.bets) : []} lastLock={Math.max(0, ...Object.values(ans).filter(a => a.locked).map(a => a.at ?? 0))} />}
       {q.stop === 'jar' && reveal && !q.remembering && <CandyShower />}
       {q.stop === 'carols' && <FiggyBox q={q} team={teams.find(t => t.id === q.team)} votes={votes} reveal={reveal} now={now} singAt={live.q === q.id ? live.singAt : null} at={live.at} />}
       {q.stop === 'globe' && <FlurryBox q={q} reveal={reveal} now={now} at={live.at} clue={clue} />}

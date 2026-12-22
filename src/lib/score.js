@@ -1,6 +1,13 @@
 // Scoring is worked out from the answers every time, so a score can never drift.
 import { singScore } from './songs.js'
 
+// The teams with the most points on a question, by name.
+export function winnersOf(q, ans, teams, votes, bets) {
+  const pts = scoreQuestion(q, ans, teams, votes, bets)
+  const best = Math.max(...Object.values(pts))
+  return teams.filter(t => pts[t.id] > 0 && pts[t.id] === best).map(t => t.name)
+}
+
 export function scoreQuestion(q, ans = {}, teams = [], votes = {}, bets = {}) {
   const pts = {}
   teams.forEach(t => (pts[t.id] = 0))

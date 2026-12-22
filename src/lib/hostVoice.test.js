@@ -1,8 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { pickVoice, CAST, hostSay, hushHost, setLiveVoice } from './hostVoice.js'
 import { readdirSync } from 'node:fs'
-import { sayable, clipId, clipFor, LINES, RECORDED } from './castClips.js'
-import { makeAsker, comingUp, rollLines } from './castLive.js'
+import { sayable, clipId, clipFor, clipParts, LINES, PRETEND, RECORDED } from './castClips.js'
+import { makeAsker, comingUp, rollLines, familyLines } from './castLive.js'
+import { letterParts } from './letter.js'
+import { puffReveal } from './hosts.js'
 import { sayJoe, stopJoe } from './narrator.js'
 
 const v = (name, lang = 'en-US') => ({ name, lang })
@@ -91,7 +93,7 @@ describe('taking turns', () => {
   it('uses the browser’s voice if the recording takes too long', async () => {
     setLiveVoice(() => new Promise(() => {}))
     hostSay('globe', 'It’s Max!', 'now')
-    await vi.advanceTimersByTimeAsync(4000)
+    await vi.advanceTimersByTimeAsync(8000)
     expect(said()).toEqual([])
     await vi.advanceTimersByTimeAsync(1500)
     expect(said()).toEqual(['It’s Max!'])
@@ -113,7 +115,7 @@ describe('recordings', () => {
   it('has a recording for every ready-made line, and no leftovers', () => {
     const files = readdirSync('public/voice/cast').map(f => f.replace(/\.mp3$/, ''))
     expect(files.sort()).toEqual([...RECORDED].sort())
-    const ids = Object.entries(LINES).flatMap(([who, ls]) => ls.map(l => clipId(who, l)))
+    const ids = [LINES, PRETEND].flatMap(set => Object.entries(set).flatMap(([who, ls]) => ls.map(l => clipId(who, l))))
     expect(ids.sort()).toEqual([...RECORDED].sort())
   })
   it('gives every ready-made line its own file, and finds it from the words on screen', () => {
@@ -135,6 +137,55 @@ describe('recordings', () => {
     expect(await none('pip', 'A')).toBe(null)
     expect(none('pip', 'B')).toBe(null)
     expect(n).toBe(1)
+  })
+  it('tries again after a hiccup', async () => {
+    let n = 0
+    const ask = makeAsker(async () => (++n < 3 ? { error: 'server' } : { url: 'u' }), async u => u, 1)
+    expect(await ask('pip', 'A')).toBe('u')
+    expect(n).toBe(3)
+  })
+  it('has a recording for every line in every run-through', async () => {
+    const m = new Map()
+    vi.stubGlobal('localStorage', { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) })
+    vi.stubGlobal('fetch', async () => ({ blob: async () => new Blob(['x']) }))
+    vi.doMock('./songPack.js', () => ({ installSongPack: async () => {} }))
+    vi.doMock('./studio.js', () => ({ loadStudio: async () => ({ ready: m.has('mine') }), studioStatus: s => ({ ready: s.ready }) }))
+    const { makePreview } = await import('./preview.js')
+    const missing = []
+    const check = (who, text) => { if (!clipParts(who, text).every(p => clipFor(who, p))) missing.push(`${who}: ${text}`) }
+    for (const stop of ['express', 'letters', 'tales', 'jar', 'portraits', 'globe', 'carols', 'carols mine']) {
+      if (stop === 'carols mine') m.set('mine', '1')
+      const songs = [{ title: 'It’s Beginning to Look a Lot Like Christmas' }]
+      const id = stop.split(' ')[0]
+      const code = await makePreview({ game: { code: 'AAAAA', family: 'X', settings: { songs } } }, id)
+      const d = JSON.parse(m.get('ftt:games'))[code]
+      if (id === 'express') rollLines(d).flat().forEach(l => check('pip', l))
+      const qs = d.deck.filter(q => q.stop === id)
+      if (id !== 'express') expect(qs.length, stop).toBeGreaterThan(0)
+      const [a, b] = d.teams.map(t => t.name)
+      for (const q of qs) {
+        familyLines(q, d.teams).forEach(l => check(...l))
+        if (id === 'jar') for (const [w, guessed] of [[[a], true], [[b], true], [[a, b], true], [[], true], [[], false]]) check('jar', puffReveal(q, w, guessed))
+      }
+    }
+    vi.unstubAllGlobals(); vi.doUnmock('./songPack.js'); vi.doUnmock('./studio.js')
+    expect(missing).toEqual([])
+  })
+  it('asks for Miss Puff’s answer once every team has locked in', () => {
+    const teams = [{ id: 'a', name: 'Owls' }, { id: 'b', name: 'Yetis' }]
+    const deck = [{ id: 'jar-0', stop: 'jar', kind: 'number', answer: 10, points: 2, seconds: 60 }]
+    const at = answers => comingUp({ teams, players: [], deck, live: { step: 5, answers: { 'jar-0': answers }, endsAt: Date.now() + 60000 } }).filter(l => l[0] === 'jar')
+    expect(at({ a: { value: 9, locked: true } })).toEqual([])
+    expect(at({ a: { value: 9, locked: true }, b: { value: 20, locked: true } })).toEqual([['jar', "It's 10! Sweets for Owls!"]])
+  })
+  it('reads a letter as written, and a very long one in parts', () => {
+    expect(letterParts(' Pass the gravy\nplease. ')).toEqual(['Pass the gravy please.'])
+    const long = 'I once drove two hours to the wrong airport. '.repeat(20).trim()
+    const parts = letterParts(long)
+    expect(parts.length).toBeGreaterThan(1)
+    for (const p of [...parts, ...letterParts('word '.repeat(300))]) expect(p.length).toBeLessThanOrEqual(380)
+    expect(parts.join(' ')).toBe(long)
+    expect(letterParts('')).toEqual([])
   })
   it('gets the roll call and the next stories ready ahead of time', () => {
     const players = [{ id: 'a', name: 'Ann' }, { id: 'b', name: 'Bo' }, { id: 'c', name: 'Cy' }]
