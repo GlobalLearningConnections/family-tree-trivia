@@ -8,6 +8,7 @@ import { timeLeft } from '../lib/steps.js'
 import { totals, trainOrder, scoreQuestion } from '../lib/score.js'
 import { STOPS } from '../lib/challenges.js'
 import { useNow } from '../lib/useNow.js'
+import MusicControls from '../components/MusicControls.jsx'
 
 const STEP_LABEL = { lobby: 'Lobby: everyone joins', rollcall: 'Roll call: Pip the elf reads out the captains', boarding: 'Captains board: team photos and names', intro: 'Christmas Eve Express: how to play', stop: 'Arrive at a new stop', q: 'Question open', reveal: 'Answer revealed', train: 'All aboard: the train leaderboard', mailbox: 'The Enchanted Mailbox reads the scrolls', key: 'The Golden Key', northpole: 'Welcome to the North Pole', awards: 'Opening the presents' }
 
@@ -118,6 +119,7 @@ export default function Gm() {
             <span><strong>📖 Storybook narrator</strong><br /><span className="small muted">Reads each new screen aloud on the TV. Turn off for quiet.</span></span>
           </label>
         </div>}
+        {drive && <div className="paper"><MusicControls code={code} game={data.game} /></div>}
         {main && <div className="paper">
           <label className="row" style={{ gap: 10, alignItems: 'center' }}>
             <input type="checkbox" checked={!!data.game.settings?.helperControls} onChange={e => updateGame(code, { settings: { helperControls: e.target.checked } })} style={{ width: 22, height: 22 }} />

@@ -31,4 +31,5 @@ dist-ssr
 *.lrc
 # Except our own recordings: the storybook narrator and the Jingle Bells demo we made.
 !public/voice/narrator/*.mp3
+!public/music/*.mp3
 !public/demo/*.zip

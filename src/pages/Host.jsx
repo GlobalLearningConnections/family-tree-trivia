@@ -1,3 +1,4 @@
+import MusicControls from '../components/MusicControls.jsx'
 import { useState, useRef, Fragment } from 'react'
 import { useParams, NavLink, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom'
 import { useGame, inviteUrl } from '../lib/useGame.js'
@@ -547,6 +548,7 @@ function CoHost({ code, game }) {
         <input type="checkbox" checked={game?.settings?.narrator !== false} onChange={e => updateGame(code, { settings: { narrator: e.target.checked } })} style={{ width: 22, height: 22 }} />
         <span><strong>📖 Storybook narrator</strong> <span className="small muted">(a warm, old-fashioned British storyteller reads each new screen aloud on the TV)</span></span>
       </label>
+      <div style={{ marginTop: 10 }}><MusicControls code={code} game={game} /></div>
       <label className="row" style={{ gap: 10, alignItems: 'center', marginTop: 10 }}>
         <input type="checkbox" checked={!!game?.settings?.helperControls} onChange={e => updateGame(code, { settings: { helperControls: e.target.checked } })} style={{ width: 22, height: 22 }} />
         <span><strong>Let the second game master drive</strong> <span className="small muted">(off: they can watch the answers and scores, but only your phone moves the game)</span></span>

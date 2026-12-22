@@ -24,6 +24,7 @@ import { decode, Mix, unlockAudio, audioOn } from '../lib/mixer.js'
 import { showStarted, startShow } from '../lib/tvSession.js'
 import { crierOpen, crierFib, STORY_GAP } from '../lib/crier.js'
 import { narrate, lineFor, narratorOn, hostSay, stopNarrator } from '../lib/narrator.js'
+import Soundtrack from '../components/Soundtrack.jsx'
 import '../tv.css'
 
 const BASE = import.meta.env.BASE_URL
@@ -58,6 +59,7 @@ export default function Tv() {
       <div className="snow" aria-hidden="true" />
       <Garland />
       <NarratorCue on={narratorOn(data.game)} line={lineFor(step, q)} id={`${data.game.code}:${data.live.step}:${data.live.at}`} />
+      <Soundtrack game={data.game} step={step} q={q} id={`${data.live.step}:${data.live.at}`} />
       {step.type === 'lobby' && <Lobby data={data} />}
       {step.type === 'rollcall' && <RollCall data={data} now={now} />}
       {step.type === 'boarding' && <Boarding data={data} now={now} />}
