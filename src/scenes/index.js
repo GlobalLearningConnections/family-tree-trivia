@@ -4,10 +4,12 @@ import PostOffice from './PostOffice.jsx'
 import TreeFarm from './TreeFarm.jsx'
 import ToyShop from './ToyShop.jsx'
 import Bandstand from './Bandstand.jsx'
+import PhotoStudio from './PhotoStudio.jsx'
 
 export const SCENES = {
   letters: { Scene: PostOffice, set: 'letters-3' },
   trim: { Scene: TreeFarm, set: 'trim-2' },
   globe: { Scene: ToyShop, set: 'globe-3' },
   carols: { Scene: Bandstand, set: 'carols-3' },
+  portraits: { Scene: PhotoStudio, set: 'portraits-3' },
 }
