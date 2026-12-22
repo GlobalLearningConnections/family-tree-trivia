@@ -7,6 +7,7 @@ import { ops, liveOps, uid, newPlayer, newSub, freshLive } from './ops.js'
 import { now, syncClock } from './clock.js'
 import { hostKey, setHostKey, rememberGame } from './keys.js'
 import { teamOf } from './teams.js'
+import { asMe } from './account.js'
 
 let client
 const sb = () => (client ??= createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_KEY, {
@@ -27,6 +28,11 @@ async function rpc(name, args) {
   if (data && typeof data === 'object' && 'now' in data) syncClock(data.now, t0, Date.now())
   return data
 }
+// The page a person fills in, opened by an invite link's token or, for somebody logged in,
+// by "my:CODE". Both reach the same database functions.
+const page = (token, invite, mine, args) => (token.startsWith('my:')
+  ? asMe(mine, { p_code: token.slice(3), ...args }) : rpc(invite, { p_token: token, ...args }))
+const loadPage = token => page(token, 'ftt_by_token', 'ftt_my_page')
 const clone = x => (x == null ? x : structuredClone(x))
 
 // ---- Realtime pings between screens ----
@@ -288,7 +294,7 @@ function inviteView(token) {
 async function refreshInvite(token) {
   const st = inviteState(token)
   try {
-    st.server = await rpc('ftt_by_token', { p_token: token })
+    st.server = await loadPage(token)
     if (st.server) channel(st.server.game.code)
   } catch (e) { console.warn('Could not refresh', e) }
   notify()
@@ -324,16 +330,16 @@ async function sendInvite(token) {
     while (st.out.length) {
       const r = st.out[0]
       const before = JSON.stringify(r)
-      if (r.op === 'profile') await rpc('ftt_me_profile', { p_token: token, p_player: r.pid, p_patch: r.patch })
-      else if (r.op === 'sub') await rpc('ftt_me_sub', { p_token: token, p_sub: r.sub })
-      else if (r.op === 'removeSub') await rpc('ftt_me_remove_sub', { p_token: token, p_id: r.id })
+      if (r.op === 'profile') await page(token, 'ftt_me_profile', 'ftt_my_profile', { p_player: r.pid, p_patch: r.patch })
+      else if (r.op === 'sub') await page(token, 'ftt_me_sub', 'ftt_my_sub', { p_sub: r.sub })
+      else if (r.op === 'removeSub') await page(token, 'ftt_me_remove_sub', 'ftt_my_remove_sub', { p_id: r.id })
       r.sent = true
       if (JSON.stringify({ ...r, sent: undefined }) === before) st.out = st.out.filter(x => x !== r)
       else { delete r.sent; break } // edited while sending: send the newer version next
       writeOut('invite:' + token, st.out)
     }
     st.failed = false
-    try { st.server = await rpc('ftt_by_token', { p_token: token }) } catch { /* keep */ }
+    try { st.server = await loadPage(token) } catch { /* keep */ }
     if (st.server) ping(st.server.game.code)
   } catch (e) {
     st.failed = true

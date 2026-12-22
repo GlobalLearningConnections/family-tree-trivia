@@ -1,6 +1,7 @@
 import MusicControls from '../components/MusicControls.jsx'
 import { useState, useRef, useEffect, Fragment } from 'react'
 import { useAccount, openedGroup, canLogIn } from '../lib/account.js'
+import FamilyLogins from '../components/FamilyLogins.jsx'
 import { GroupSwitcher, GroupSettings } from '../components/Groups.jsx'
 import { useParams, NavLink, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom'
 import { useGame, inviteUrl } from '../lib/useGame.js'
@@ -362,6 +363,7 @@ function Invites({ data }) {
   return (
     <div className="paper">
       <Titled how="invites">Send invites</Titled>
+      {online && <p className="small"><Link to="../settings" relative="path">Or send everyone one link and a family password</Link></p>}
       {people.length > 0 && (
         <p className="small" style={{ margin: '6px 0 10px' }}>
           <span className="invite-key in">Sent facts</span> <span className="invite-key waiting">Nothing sent yet</span>
@@ -520,6 +522,7 @@ function Settings({ data }) {
   return (
     <>
     <GroupSettings game={game} />
+    {online && <FamilyLogins game={game} players={data.players} />}
     <div className="paper">
       <h2>Settings for {game.family}</h2>
       <div className="grid2">

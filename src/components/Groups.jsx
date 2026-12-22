@@ -7,8 +7,8 @@ import { showDay } from '../lib/dates.js'
 
 const about = g => [g.people != null && `${g.people} ${g.people === 1 ? 'person' : 'people'}`, g.date && showDay(g.date)].filter(Boolean).join(' · ')
 
-export function LoginForm({ onStart, onDone }) {
-  const [mode, setMode] = useState('in')
+export function LoginForm({ start = 'in', onStart, onDone }) {
+  const [mode, setMode] = useState(start)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
@@ -18,26 +18,26 @@ export function LoginForm({ onStart, onDone }) {
   const [skip, setSkip] = useState([])
   async function go(e) {
     e.preventDefault()
-    setBusy(true); setErr(''); onStart()
+    setBusy(true); setErr(''); onStart?.()
     try {
       await (mode === 'new' ? signUp : logIn)(email, password)
     } catch (x) { setErr(x.message); setBusy(false); return }
     // Logged in. If saving a village fails, Settings still offers it.
     const codes = here.map(g => g.code).filter(c => !skip.includes(c)).reverse() // the one used last is saved last, so it opens first
     try { if (codes.length) await saveToAccount(codes) } catch (x) { console.warn(x) }
-    onDone()
+    onDone?.()
   }
   return (
     <form className="paper login" onSubmit={go} noValidate>
       <div className="login-tabs" role="group" aria-label="Log in or make a login">
         {[['in', 'Log in'], ['new', 'Make a login']].map(([m, l]) => <button key={m} type="button" className={mode === m ? 'on' : ''} aria-pressed={mode === m} onClick={() => { setMode(m); setErr('') }}>{l}</button>)}
       </div>
-      <label htmlFor="le">Email</label>
-      <input id="le" type="email" autoComplete="username" value={email} onChange={e => { setEmail(e.target.value); setErr('') }} />
-      <label htmlFor="lp">Password</label>
+      <label htmlFor="le">Your name or email</label>
+      <input id="le" autoComplete="username" autoCapitalize="words" value={email} onChange={e => { setEmail(e.target.value); setErr('') }} />
+      <label htmlFor="lp">Your own password</label>
       <div className="row" style={{ flexWrap: 'nowrap' }}>
         <input id="lp" type={show ? 'text' : 'password'} autoComplete={mode === 'new' ? 'new-password' : 'current-password'} value={password} onChange={e => { setPassword(e.target.value); setErr('') }} placeholder={mode === 'new' ? 'At least 8 characters' : ''} />
-        <button type="button" className="btn ghost small" aria-pressed={show} onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</button>
+        <button type="button" className="btn ghost small" style={{ flex: 'none' }} aria-pressed={show} onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</button>
       </div>
       {here.length > 0 && (
         <fieldset className="login-save">
@@ -81,11 +81,11 @@ export function GroupList({ using }) {
 }
 
 export function LogOut() {
-  const { email } = useAccount()
+  const { who } = useAccount()
   const [err, setErr] = useState('')
   return (
     <div className="row group-out">
-      <span className="small">Logged in as <strong>{email}</strong></span>
+      <span className="small">Logged in as <strong>{who}</strong></span>
       <button type="button" className="btn ghost small" onClick={() => logOut().catch(e => setErr(e.message))}>Log out</button>
       {err && <p role="alert" className="form-err">{err}</p>}
     </div>
