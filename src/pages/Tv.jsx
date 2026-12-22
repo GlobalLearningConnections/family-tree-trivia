@@ -13,7 +13,7 @@ import Garland from '../components/Garland.jsx'
 import Elf from '../components/Elf.jsx'
 import Crier from '../components/Crier.jsx'
 import { PAINTED } from '../lib/stopArt.js'
-import { HOSTS, puffDuring, puffReveal, flashOpen, flashDuring, flashReveal, flurryOpen, flurryDuring, flurryReveal, figgyOpen, figgyYourTurn, figgyDuring, figgyReveal } from '../lib/hosts.js'
+import { HOSTS, PUFF_OPEN, PUFF_GASP, puffDuring, puffReveal, flashOpen, flashDuring, flashReveal, flurryOpen, flurryDuring, flurryReveal, figgyOpen, figgyYourTurn, figgyDuring, figgyReveal } from '../lib/hosts.js'
 import { singScore } from '../lib/songs.js'
 import { appOf, youtubeId, pauseSeconds } from '../lib/music.js'
 import { isHost, setLive, now as clockNow } from '../lib/store.js'
@@ -22,9 +22,10 @@ import Karaoke from '../components/Karaoke.jsx'
 import { loadStudio, studioStatus, startOf, dropOf, endOf } from '../lib/studio.js'
 import { decode, Mix, unlockAudio, audioOn } from '../lib/mixer.js'
 import { showStarted, startShow } from '../lib/tvSession.js'
-import { crierOpen, crierFib, storyTimes, taleLine } from '../lib/crier.js'
+import { crierOpen, crierFib, storyTimes, taleLine, ASK } from '../lib/crier.js'
 import { narrate, lineFor, narratorOn, stopNarrator } from '../lib/narrator.js'
 import { hostSay, hushHost } from '../lib/hostVoice.js'
+import { rollLines, useCastLive } from '../lib/castLive.js'
 import { timeline, startedBy } from '../lib/pace.js'
 import Soundtrack from '../components/Soundtrack.jsx'
 import JoeCue from '../components/JoeCue.jsx'
@@ -38,6 +39,7 @@ export default function Tv() {
   const data = useGame(code)
   const now = useNow(250)
   const [go, setGo] = useState(showStarted)
+  useCastLive(data, go)
   // One click on the laptop starts the show: sound, voices, full screen, stays awake.
   if (!go) return (
     <button className="tv show-curtain" style={{ backgroundImage: `url(${art('village')})` }} onClick={() => { startShow(); setGo(true) }}>
@@ -102,20 +104,20 @@ function Lobby({ data }) {
 // A character says each new line once, and stops when they leave the screen.
 function useHostVoice(who, line, turn) {
   const [voice, setVoice] = useState(showStarted)
-  useEffect(() => { if (voice && line) hostSay(who, line, turn) }, [line, voice]) // eslint-disable-line react-hooks/exhaustive-deps
+  const key = [line].flat().join(' ')
+  useEffect(() => { if (voice && key) hostSay(who, line, turn) }, [key, voice]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => hushHost(), [])
   return [voice, setVoice]
 }
 
 const crewOf = (data, t) => t.members.filter(id => id !== t.captain).map(id => data.players.find(p => p.id === id)?.name).filter(Boolean)
 const nameOfP = (data, id) => data.players.find(p => p.id === id)?.name ?? ''
-const listNames = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`)
 
 // Pip the elf unrolls the magic scroll and reads each captain and their crew.
 function RollCall({ data, now }) {
   const teams = data.teams
-  const lines = teams.map((t, i) => `${i === 0 ? 'Hear ye, hear ye! Roll call for the Christmas Eve Express! ' : ''}Captain ${nameOfP(data, t.captain)}, with ${listNames(crewOf(data, t))}!`)
-  const { starts, end } = timeline(lines, 2500, 5200)
+  const lines = rollLines(data)
+  const { starts, end } = timeline(lines.map(l => l.join(' ')), 2500, 5200)
   const t = now - data.live.at
   const shown = startedBy(starts, t)
   const reading = shown > 0 && t < end - 900
@@ -327,7 +329,7 @@ function CrierBox({ q, reveal, now, at }) {
   const { starts, end } = storyTimes(q)
   const told = startedBy(starts, t)
   const reading = reveal ? t < 4200 : t < end
-  const line = reveal ? crierFib(q) : told < 1 ? crierOpen(q) : t < end ? `Tale number ${told}!` : 'Which one is the fib?'
+  const line = reveal ? crierFib(q) : told < 1 ? crierOpen(q) : t < end ? `Tale number ${told}!` : ASK
   const story = !reveal && told > 0 && t < end ? taleLine(q.options[told - 1], told - 1) : line
   const [voice, setVoice] = useHostVoice('tales', story, reveal ? 'now' : 'queue')
   return (
@@ -345,7 +347,7 @@ function PuffBox({ q, reveal, now, at, winners, lastLock }) {
   const t = now - at
   const H = HOSTS.jar
   const gasping = !reveal && lastLock > 0 && now - lastLock < 4500
-  const line = reveal ? puffReveal(q, winners, lastLock > 0) : gasping ? 'Ooh! A team has locked in! How exciting!' : t < 7000 ? 'Welcome to my sweet shop, dears! Time for Peppermint Predictions!' : puffDuring(q, Math.floor(t / 7000))
+  const line = reveal ? puffReveal(q, winners, lastLock > 0) : gasping ? PUFF_GASP : t < 7000 ? PUFF_OPEN : puffDuring(q, Math.floor(t / 7000))
   const [voice, setVoice] = useHostVoice('jar', line, reveal ? 'now' : 'chat')
   const talking = reveal ? t < 4500 : gasping || (t % 7000) < 2600
   return (

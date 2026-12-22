@@ -1,10 +1,20 @@
-// Grandfather Joe says a typed line. Only the village's game master can ask, only for a
+// Grandfather Joe says a typed line, or a character (`who`) says one with the family in it. Only the village's game master can ask, only for a
 // village with a credit allowance (ftt_joe_budget), and a repeated line is free.
 // Needs the secret ELEVENLABS_API_KEY. Deployed with verify_jwt off: the site has no
 // sign-in, so the game master's key is checked in ftt_joe_start instead.
 import { createClient } from 'npm:@supabase/supabase-js@2.120.1'
 
-const VOICE = '0lp4RIz96WD1RUtvEu3Q'
+const JOE = '0lp4RIz96WD1RUtvEu3Q'
+// The characters, by their key in src/lib/hostVoice.js, and how each one speaks. Calm
+// directions keep their pitch down.
+const CAST: Record<string, { voice: string; how: string }> = {
+  pip: { voice: 'bIHbv24MWmeRgasZH58o', how: '[warm, friendly]' },
+  tales: { voice: 'onwK4e9ZLuTAKqWW03F9', how: '[jolly]' },
+  jar: { voice: 'jVMsZEw3hfmEAe9OUUtS', how: '[warmly]' },
+  portraits: { voice: 'kiw9hkUW1gcPQwsQSs4e', how: '[charming]' },
+  globe: { voice: 'pqHfZKP75CvOlQylNhV4', how: '[warm, delighted]' },
+  carols: { voice: 'vsxj8mTkgBSaMoGnPGc9', how: '[warm, proud]' },
+}
 const MODEL = 'eleven_v4'
 const MAX = 400
 const LINK_SECONDS = 6 * 3600
@@ -27,11 +37,11 @@ async function sha(s: string) {
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('')
 }
 
-function speak(text: string, key: string) {
+function speak(text: string, voice: string, key: string) {
   return fetch('https://api.elevenlabs.io/v1/text-to-dialogue?output_format=mp3_44100_128', {
     method: 'POST',
     headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model_id: MODEL, inputs: [{ text, voice_id: VOICE }] }),
+    body: JSON.stringify({ model_id: MODEL, inputs: [{ text, voice_id: voice }] }),
     signal: AbortSignal.timeout(25000),
   })
 }
@@ -42,7 +52,11 @@ Deno.serve(async req => {
   let body: Record<string, unknown>
   try { body = await req.json() } catch { return reply({ error: 'bad_request' }, 400) }
   const code = String(body?.code ?? ''), hostKey = String(body?.key ?? '')
-  const text = String(body?.text ?? '').replace(/\s+/g, ' ').trim()
+  const said = String(body?.text ?? '').replace(/\s+/g, ' ').trim()
+  const who = body?.who == null ? null : String(body.who)
+  if (who !== null && !Object.hasOwn(CAST, who)) return reply({ error: 'bad_request' }, 400)
+  const VOICE = who === null ? JOE : CAST[who].voice
+  const text = who === null || !said ? said : `${CAST[who].how} ${said}`
   if (!/^[A-Z0-9]{5}$/.test(code) || hostKey.length < 16) return reply({ error: 'not_host' })
   const eleven = Deno.env.get('ELEVENLABS_API_KEY')?.trim()
 
@@ -72,7 +86,7 @@ Deno.serve(async req => {
   let credits = 0
   try {
     if (!eleven) { await finish(0, null); return reply({ error: 'no_key' }) }
-    const res = await speak(text, eleven)
+    const res = await speak(text, VOICE, eleven)
     if (!res.ok) {
       const why = (await res.text()).slice(0, 400)
       console.error('elevenlabs', res.status, why)
