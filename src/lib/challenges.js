@@ -19,7 +19,7 @@ export const STOPS = [
     asks: null,
   },
   {
-    id: 'trim', name: 'Trim the Perfect Tree', place: 'The Magical Christmas Tree Forest', art: 'farm',
+    id: 'trim', name: 'The Perfect Tree', place: 'The Magical Christmas Tree Forest', art: 'farm',
     kind: 'order', type: 'Put in Order', defaultCount: 3,
     what: 'Put four things in order. Then the trees glide into line, spin and show the answer on big ornaments.',
     asks: null,

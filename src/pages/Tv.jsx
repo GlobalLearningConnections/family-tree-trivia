@@ -244,7 +244,7 @@ function Question({ q, data, now, reveal }) {
   )
 }
 
-// Trim the Perfect Tree: ornaments glide into the right order and spin on the reveal.
+// The Perfect Tree: ornaments glide into the right order and spin on the reveal.
 function Ornaments({ q, reveal }) {
   const order = reveal ? q.answer : q.options.map(o => o.id)
   const cols = ['#FF1FA8', '#FFB23A', '#22D3F5', '#2EE08A']
