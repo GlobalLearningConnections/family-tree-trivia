@@ -23,6 +23,7 @@ import { loadStudio, studioStatus, startOf, dropOf, endOf } from '../lib/studio.
 import { decode, Mix, unlockAudio, audioOn } from '../lib/mixer.js'
 import { showStarted, startShow } from '../lib/tvSession.js'
 import { crierOpen, crierFib, STORY_GAP } from '../lib/crier.js'
+import { narrate, lineFor, narratorOn, hostSay, stopNarrator } from '../lib/narrator.js'
 import '../tv.css'
 
 const BASE = import.meta.env.BASE_URL
@@ -56,6 +57,7 @@ export default function Tv() {
     <div className={`tv mode-${step.type} at-${step.stop ?? 'village'}`} style={{ backgroundImage: `url(${art(bg)})` }}>
       <div className="snow" aria-hidden="true" />
       <Garland />
+      <NarratorCue on={narratorOn(data.game)} line={lineFor(step, q)} id={`${data.game.code}:${data.live.step}:${data.live.at}`} />
       {step.type === 'lobby' && <Lobby data={data} />}
       {step.type === 'rollcall' && <RollCall data={data} now={now} />}
       {step.type === 'boarding' && <Boarding data={data} now={now} />}
@@ -108,7 +110,7 @@ function RollCall({ data, now }) {
     const line = shown === 1 ? `Hear ye, hear ye! Roll call for the Christmas Eve Express! Captain ${nameOfP(data, t.captain)}, with ${listNames(crewOf(data, t))}!` : `Captain ${nameOfP(data, t.captain)}, with ${listNames(crewOf(data, t))}!`
     const u = new SpeechSynthesisUtterance(line)
     u.rate = 1.02; u.pitch = 1.5
-    window.speechSynthesis.cancel(); window.speechSynthesis.speak(u)
+    hostSay(u)
   }, [shown, voice]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="rollcall">
@@ -201,13 +203,20 @@ function StopCard({ stop, data }) {
         <p className="kicker">Next stop</p>
         <h1>{stop.name}</h1>
         <p className="big">{stop.place}</p>
-        <p>{stop.what}</p>
+        <p className="what">{stop.what}</p>
         {stop.id === 'snowball' && data.game.settings.bet && <p className="big">Place your bet on your phones: up to 5 points. Win it or lose it!</p>}
       </div>
     </div>
   )
 }
 
+// The storybook narrator reads each new screen aloud once.
+function NarratorCue({ on, line, id }) {
+  useEffect(() => { if (on && line) narrate(line, id) }, [on, line, id])
+  useEffect(() => () => stopNarrator(), [])
+  useEffect(() => { if (!on) stopNarrator() }, [on])
+  return null
+}
 function Timer({ left, total }) {
   const pct = total ? left / total : 0
   return (
@@ -316,7 +325,7 @@ function CrierBox({ q, reveal, now, at }) {
     if (!voice || !('speechSynthesis' in window)) return
     const u = new SpeechSynthesisUtterance(reveal ? line : idx >= 0 && idx < n ? `${line} ${q.options[idx].label}` : line)
     u.rate = 1; u.pitch = 0.8
-    window.speechSynthesis.cancel(); window.speechSynthesis.speak(u)
+    hostSay(u)
   }, [line, voice, reveal]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="crier-box">
@@ -338,7 +347,7 @@ function PuffBox({ q, reveal, now, at, winners, lastLock }) {
   useEffect(() => {
     if (!voice || !('speechSynthesis' in window)) return
     const u = new SpeechSynthesisUtterance(line); u.rate = 1.05; u.pitch = 1.6
-    window.speechSynthesis.cancel(); window.speechSynthesis.speak(u)
+    hostSay(u)
   }, [line, voice])
   const talking = reveal ? t < 4500 : gasping || (t % 7000) < 2600
   return (
@@ -364,7 +373,7 @@ function FlashBox({ q, reveal, now, at }) {
   useEffect(() => {
     if (!voice || !('speechSynthesis' in window)) return
     const u = new SpeechSynthesisUtterance(line); u.rate = 1; u.pitch = 1.2
-    window.speechSynthesis.cancel(); window.speechSynthesis.speak(u)
+    hostSay(u)
   }, [line, voice])
   const talking = reveal ? t < 3800 : (t % 6500) < 2600
   return (
@@ -406,7 +415,7 @@ function FlurryBox({ q, reveal, now, at, clue }) {
   useEffect(() => {
     if (!voice || !('speechSynthesis' in window)) return
     const u = new SpeechSynthesisUtterance(line); u.rate = 0.95; u.pitch = 1.3
-    window.speechSynthesis.cancel(); window.speechSynthesis.speak(u)
+    hostSay(u)
   }, [line, voice])
   const talking = reveal ? t < 3800 : (t % 6000) < 2600
   return (
@@ -585,7 +594,7 @@ function FiggyBox({ q, team, votes, reveal, now, at, singAt }) {
   useEffect(() => {
     if (!voice || !('speechSynthesis' in window)) return
     const u = new SpeechSynthesisUtterance(line.replace(/♪/g, '')); u.rate = 0.95; u.pitch = 1.8
-    window.speechSynthesis.cancel(); window.speechSynthesis.speak(u)
+    hostSay(u)
   }, [line, voice])
   const talking = reveal ? t < 3800 : t % 7000 < 2600
   return (
