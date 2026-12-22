@@ -43,12 +43,6 @@ export const STOPS = [
     asks: 'babyPhoto',
   },
   {
-    id: 'recipe', name: 'Recipe for a Relative', place: 'The Gingerbread Bakery', art: 'ginger',
-    kind: 'clues', type: 'Clue by clue Guess Who', defaultCount: 2,
-    what: 'The baker reads a secret recipe one ingredient at a time. Guess early for more points.',
-    asks: 'recipe',
-  },
-  {
     id: 'globe', name: 'Snow Globe Memories', place: 'The Toy Shop window', art: 'lamp',
     kind: 'photo', type: 'Zoomed-in Photo', defaultCount: 2,
     what: 'A family photo starts zoomed way in and slowly zooms out. Name the moment first.',

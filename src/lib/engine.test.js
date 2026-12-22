@@ -35,7 +35,7 @@ describe('deck', () => {
   it('builds questions for every chosen stop without reusing a fact', () => {
     const d = buildDeck({ game, players, subs })
     const stops = new Set(d.map(q => q.stop))
-    for (const s of ['letters', 'lightup', 'trim', 'tales', 'jar', 'portraits', 'recipe', 'carols', 'likely', 'ice', 'snowball']) expect(stops.has(s)).toBe(true)
+    for (const s of ['letters', 'lightup', 'trim', 'tales', 'jar', 'portraits', 'carols', 'likely', 'ice', 'snowball']) expect(stops.has(s)).toBe(true)
     const quotes = d.filter(q => q.quote).map(q => q.quote)
     expect(new Set(quotes).size).toBe(quotes.length)
     expect(d.filter(q => q.stop === 'letters')).toHaveLength(3)
