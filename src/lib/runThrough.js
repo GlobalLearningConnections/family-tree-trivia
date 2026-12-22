@@ -14,14 +14,15 @@ const SHOW = { lobby: 9000, boarding: 24000, intro: 12000, stop: 7000, reveal: 7
 // Some browsers never notice a voice has finished, so an answer doesn't wait long for one.
 const longestWait = step => (step.type === 'reveal' ? 8000 : 40000)
 export const showFor = (step, q, teams) => step.type === 'rollcall' ? 2500 + teams * 8000 + 1500
-  : step.type === 'reveal' && q?.kind === 'sing' ? 14500 : step.type === 'reveal' && q?.seconds <= 10 ? 5000 : SHOW[step.type] ?? 8000
+  : step.type === 'reveal' && q?.kind === 'sing' ? 14500 : step.type === 'reveal' && q?.stop === 'lightup' ? 5000 : SHOW[step.type] ?? 8000
 
 // Nobody answers until Barnaby has read all three stories.
 const afterStories = end => ({ them: [end + 2500, end + 4500], us: [end + 4000, end + 7000], reveal: end + 9500 })
 
 // When each team picks and locks in, and when the answer is revealed, in ms.
 export function pace(q) {
-  const p = q.seconds <= 10 ? { them: [3000, 4000], us: [4500, 6200], reveal: 8000 }
+  const p = q.stop === 'lightup' ? { them: [6500, 7500], us: [7500, 9200], reveal: 11000 }
+    : q.seconds <= 10 ? { them: [3000, 4000], us: [4500, 6200], reveal: 8000 }
     : q.stop === 'tales' ? afterStories(storyTimes(q).end)
     : q.kind === 'clues' ? { them: [31500, 33000], us: [13000, 16000], reveal: 36000 }
     : q.kind === 'order' ? { them: [12000, 14000], us: [9000, 15500], reveal: 19000 }

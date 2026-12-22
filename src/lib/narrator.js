@@ -19,6 +19,9 @@ export const LINES = new Set(['lobby', 'boarding', 'intro', 'reveal', 'mailbox',
 
 export const narratorOn = game => game?.settings?.narrator !== false
 
+// The stops whose own character asks the question.
+const ASKS_ITSELF = new Set(['tales', 'jar', 'portraits', 'globe'])
+
 // "And our Conductors are... The Penguins! Great job, Conductors! Now, lead us to our next
 // stop!" Put together from short clips. A team name we have no recording of is left for the
 // screen to show. How the cars line up is explained once, in the how-to-play line.
@@ -36,7 +39,7 @@ export function lineFor(step, q, leaders) {
   if (step.type === 'train') return trainLine(leaders)
   if (step.type === 'stop') return 'stop-' + step.stop
   if (step.type === 'q') {
-    if (!q || q.kind === 'sing') return null
+    if (!q || q.kind === 'sing' || ASKS_ITSELF.has(q.stop)) return null
     if (q.stop === 'letters' && q.remembering?.length) return 'q-letters-mem'
     return 'q-' + q.stop
   }
