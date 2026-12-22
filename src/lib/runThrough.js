@@ -2,6 +2,7 @@
 // tap and lock in, and the game master's phone presses its own buttons. It reads how long
 // the screen has been up from the game clock, so pausing or speeding that up just works.
 import { answer, vote, setLive, placeBet, board } from './store.js'
+import { ARRIVE_MS } from './sweetShop.js'
 import { goTo } from './night.js'
 import { now } from './clock.js'
 import { storyTimes } from './crier.js'
@@ -15,6 +16,7 @@ const longestWait = step => (step.type === 'reveal' ? 8000 : 40000)
 export const boardGap = teams => Math.min(7000, 42000 / teams)
 export const showFor = (step, q, teams) => step.type === 'rollcall' ? 2500 + teams * 8000 + 1500
   : step.type === 'boarding' ? Math.max(SHOW.boarding, 10000 + teams * boardGap(teams))
+  : step.type === 'stop' && step.stop === 'jar' ? ARRIVE_MS + 1500
   : step.type === 'reveal' && q?.kind === 'sing' ? 14500 : step.type === 'reveal' && q?.stop === 'lightup' ? 5000 : SHOW[step.type] ?? 8000
 
 // Nobody answers until Barnaby has read all three stories.

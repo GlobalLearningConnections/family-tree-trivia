@@ -1,0 +1,155 @@
+/* Peppermint Predictions, played inside the painted sweet shop. Everything sits in one
+   set, so when the camera moves, the sign, jars and Miss Puff move with the room. */
+.shop { --u: max(1vw, 1.7778vh); position: absolute; inset: 0; z-index: 2; overflow: hidden }
+.shop-camera { position: absolute; inset: 0; transform-origin: 50% 0 }
+/* The room is wider than the screen; its counter top always sits at the same height. */
+.shop-room { position: absolute; left: 50%; width: calc(114 * var(--u)); height: calc(64.13 * var(--u)); top: calc(78vh - 43.88 * var(--u)); margin-left: calc(-57 * var(--u)); background-size: 100% 100% }
+.shop-room .lamp { position: absolute; width: 26%; aspect-ratio: 1; margin: -13% 0 0 -13%; border-radius: 50%; background: radial-gradient(circle, rgba(255,214,130,.5), rgba(255,180,80,.16) 40%, transparent 68%); mix-blend-mode: screen; animation: lamp 4.2s ease-in-out infinite }
+.shop-room .lamp.two { animation-delay: -1.7s }
+@keyframes lamp { 0%,100% { opacity: .8 } 40% { opacity: 1 } 55% { opacity: .86 } 70% { opacity: .97 } }
+
+.shop-sign { position: absolute; left: 3vw; top: 5vh; width: 54vw; height: 44vh; container-type: size; transform-origin: 50% -20%; animation: sign-sway 7s ease-in-out infinite }
+.shop-sign.medium { width: 62vw; height: 48vh }
+.shop-sign.long { width: 73vw; height: 52vh }
+@keyframes sign-sway { 0%,100% { transform: rotate(-.22deg) } 50% { transform: rotate(.22deg) } }
+.shop-sign > img { position: absolute; inset: 0; width: 100%; height: 100% }
+.shop-sign .chain { position: absolute; bottom: 85%; height: 40vh; width: 1.1vw; margin-left: -.55vw; background: radial-gradient(ellipse 50% 50% at 50% 50%, transparent 42%, #FFE09A 46%, #A56B1E 78%, #3a1c06 88%, transparent 92%) 0 100% / 100% 2vw }
+.shop-name { position: absolute; left: 27.5%; right: 27.5%; top: 3.6%; height: 16.4%; display: grid; place-items: center; white-space: nowrap; font-family: 'Berkshire Swash', serif; font-size: min(4.2cqw, 9.2cqh); color: #A8152A; text-shadow: 0 .12vw 0 #fff3 }
+
+.magic-sign { position: absolute; left: 6.6%; right: 6.6%; top: 25.5%; bottom: 11.5% }
+.ms-board { position: absolute; inset: 0 }
+.ms-l, .ms-word { display: inline-block }
+.ms-word { white-space: nowrap }
+.ms-before { position: absolute; inset: 0; transition: opacity .3s 1.3s }
+.turned .ms-before { opacity: 0 }
+.ms-words { position: absolute; inset: 0; margin: 0; display: flex; flex-direction: column; justify-content: center; text-align: center; line-height: 1.12; font-family: 'Baloo 2', sans-serif; font-weight: 800; color: #FFF6E0; text-shadow: 0 .06em .12em rgba(0,0,0,.55); text-wrap: balance; opacity: 0; transform-origin: 50% 0; transition: transform .7s cubic-bezier(.4,0,.2,1) }
+.ms-words .ms-text { overflow-wrap: anywhere }
+.turned .ms-words { opacity: 1 }
+.ms-kicker { font-family: 'Berkshire Swash', serif; font-weight: 400; font-size: .62em; color: #FFCF5C; margin-bottom: .1em }
+/* The question moves up to make room for the answer. */
+.answered .ms-words { transform: scale(.6) }
+.ms-answer { position: absolute; left: 0; right: 0; bottom: 0; height: 38%; margin: 0; display: grid; place-items: center; font-weight: 800; font-size: min(17cqw, 31cqh); line-height: .8; color: #FFD34F; text-shadow: 0 .04em 0 #A8152A, 0 .08em 0 #6d0c1a, 0 0 .35em rgba(255,200,90,.75); animation: answer-in .7s .12s cubic-bezier(.2,1.7,.4,1) both }
+@keyframes answer-in { from { transform: scale(.1) rotate(-12deg); opacity: 0 } }
+
+.prices { height: 100%; box-sizing: border-box; padding: 0 2%; display: grid; grid-template-columns: 1fr 1fr; column-gap: 6%; align-content: space-evenly; font-family: 'Berkshire Swash', serif; font-size: min(4.2cqw, 9.6cqh); color: #FFF6E0; text-shadow: 0 .06em .12em rgba(0,0,0,.55) }
+.prices > div { display: flex; align-items: baseline; gap: .3em; white-space: nowrap }
+.prices .ms-dots { flex: 1; border-bottom: .12em dotted #FFF6E088 }
+.prices b { font-weight: 400; color: #FFCF5C }
+
+.mint-clock { position: absolute; right: -3%; top: 0; width: min(7.6vw, 13.5vh); aspect-ratio: 1; filter: drop-shadow(0 .5vh .7vh rgba(0,0,0,.5)) }
+.mint-clock svg { width: 100%; display: block }
+.mint-clock span { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; font-size: min(2.4vw, 4.3vh); line-height: 1; color: #A8152A }
+.mint-swirl { animation: mint-turn 14s linear infinite }
+@keyframes mint-turn { to { transform: rotate(360deg) } }
+.mint-ring { transition: stroke-dasharray .3s linear }
+.mint-clock.hurry { animation: mint-beat .5s ease-in-out infinite }
+@keyframes mint-beat { 50% { transform: scale(1.12) } }
+
+/* The teams' jars stand on the counter, with their names along the front of it. */
+.jars { position: absolute; left: 9vw; width: 68vw; top: 60vh; display: flex; justify-content: center; align-items: flex-start }
+.jar { --w: min(calc(68vw / var(--n)), 13vw); width: var(--w); display: flex; flex-direction: column; align-items: center; animation: jar-in .6s calc(.3s + var(--i) * .09s) cubic-bezier(.2,1.5,.4,1) backwards }
+@keyframes jar-in { from { transform: translateY(6vh) scale(.7); opacity: 0 } }
+.jar-glass { position: relative; width: min(calc(var(--w) * .92), 14.6vh); font-size: min(3.1vw, 5.5vh, calc(var(--w) * .37)) }
+.jar-glass svg { width: 100%; display: block; overflow: visible }
+.sweet { transform: translateY(-130px); opacity: 0; transition: transform .5s cubic-bezier(.5,0,.7,1.25), opacity .15s; transition-delay: calc(var(--k) * 18ms) }
+.sweet.in { transform: none; opacity: 1 }
+.lid { transform: translate(14px, -9px) rotate(16deg); transform-origin: 80px 24px; transition: transform .4s .75s cubic-bezier(.3,1.7,.5,1) }
+.locked .lid, .told .lid { transform: none }
+.jar.thinking .jar-glass { animation: jar-jiggle 1.4s ease-in-out infinite }
+@keyframes jar-jiggle { 0%,70%,100% { transform: none } 78% { transform: rotate(-3deg) } 88% { transform: rotate(3deg) } }
+.jar.locked .jar-glass { filter: drop-shadow(0 0 1.1vh rgba(255,214,110,.9)) }
+.jar-label, .jar-guess { position: absolute; left: 50%; top: 61%; background: #FFF6E0; border: .28vw solid var(--team); box-shadow: 0 .3vh .5vh rgba(0,0,0,.45); transition: transform .3s calc(.45s + var(--i) * .1s) }
+.jar-label { width: 58%; aspect-ratio: 1; margin: -29% 0 0 -29%; border-radius: 50%; overflow: hidden }
+.jar-label img { width: 100%; height: 100%; object-fit: contain }
+.jar-guess { width: auto; min-width: 1.9em; translate: -50% -50%; border-radius: .3em; padding: .12em .2em .02em; text-align: center; line-height: 1; color: #2A1A33; transform: scaleX(0) }
+.jar-guess b { font-weight: 800 }
+.told .jar-label { transform: scaleX(0) }
+.told .jar-guess { transform: none; transition-delay: calc(.75s + var(--i) * .1s) }
+.jar-points { position: absolute; right: -10%; top: -4%; z-index: 2; padding: .1em .32em 0; border-radius: 99px; font-weight: 800; font-size: .95em; line-height: 1.15; background: #2E9E4F; color: #fff; border: .22vw solid #FFF6E0; animation: answer-in .5s 1.7s cubic-bezier(.2,1.7,.4,1) both }
+.jar.won .jar-glass { animation: jar-hop .62s 1.6s ease-in-out 5; filter: drop-shadow(0 0 1.8vh #FFD34F) drop-shadow(0 0 3vh rgba(255,200,80,.7)) }
+@keyframes jar-hop { 0%,100% { transform: none } 30% { transform: translateY(-2.6vh) rotate(-4deg) } 65% { transform: translateY(0) scale(1.05,.95) } }
+.jar.told:not(.won) .jar-glass { filter: brightness(.86) }
+.jar-name { box-sizing: border-box; margin-top: .9vh; padding: .22em .5em .06em; white-space: nowrap; font-weight: 800; line-height: 1.05; font-size: min(1.8vw, 3.2vh, calc((var(--w) * var(--room) - 2vw) / var(--long) / .56)); color: #FFF6E0; background: rgba(34,12,20,.9); border: .2vw solid var(--team); border-radius: .5em; position: relative; max-width: calc(var(--w) * var(--room)) }
+.jar-name.wordy { white-space: normal; text-align: center; text-wrap: balance }
+/* With lots of teams the names take turns, high and low, so each one can be big. */
+.jars.many .jar:nth-child(even) .jar-name { margin-top: 6vh }
+.jar.locked .jar-name { background: #17603A }
+
+.sparks { position: absolute; inset: 0; pointer-events: none; z-index: 6 }
+.sparks i { position: absolute; left: 83vw; top: 58vh; width: var(--s); aspect-ratio: 1; background: radial-gradient(circle, #fff 0 18%, #FFD34F 32%, transparent 68%); clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); opacity: 0; animation: spark 1.5s var(--d) cubic-bezier(.2,.6,.3,1) both }
+@keyframes spark { 0% { opacity: 0; transform: scale(.3) } 15% { opacity: 1 } 60% { left: var(--x); top: var(--y); opacity: 1; transform: scale(2) rotate(120deg) } 100% { left: var(--x); top: calc(var(--y) + 4vh); opacity: 0; transform: scale(.2) rotate(220deg) } }
+
+/* Miss Puff stands on the shop floor beside her sign. */
+.shop .crier-box { position: absolute; right: -.4vw; bottom: -3vh; width: min(20vw, 35.5vh) }
+.shop .crier-box::after { content: ''; position: absolute; left: 8%; right: 8%; bottom: -1.2vh; height: 5vh; border-radius: 50%; background: radial-gradient(closest-side, rgba(20,4,0,.7), transparent); z-index: -1 }
+.shop .host-char { filter: sepia(.1) brightness(.97) }
+.shop .candy-shower { position: absolute; z-index: auto }
+.shop .crier-bubble { transition: opacity .3s; margin: 0 1.4vw 1.4vh 0 }
+.shop .hush .crier-bubble { opacity: 0 }
+/* She turns to the sign while she reads it. */
+.shop .crier-box { transition: transform .9s ease-in-out; transform-origin: 50% 100% }
+.shop .crier-box.reading { transform: translateX(-.7vw) rotate(-2.2deg) }
+/* Arriving: up to the shop, through the door, a look around, find Miss Puff, and over to the
+   sign. Times match lib/sweetShop.js. */
+.shop-through { position: absolute; inset: 0; animation: through-door 7s linear both }
+.shop-front { position: absolute; left: 50%; top: 50%; width: calc(100 * var(--u)); height: calc(56.25 * var(--u)); margin: calc(-28.125 * var(--u)) 0 0 calc(-50 * var(--u)); transform-origin: 79% 68%; perspective: calc(30 * var(--u)); perspective-origin: 79% 68%; animation: to-door 7s linear both, gone 0s 7s forwards }
+.shop-front .shop-wall { position: absolute; inset: 0; width: 100%; height: 100% }
+.shop-front .shop-door { position: absolute; left: 77.27%; top: 56.94%; width: 3.67%; height: 22.22%; transform-origin: 100% 50%; animation: door-open 1.5s 4s cubic-bezier(.4,0,.3,1) both }
+@keyframes door-open { from { transform: none; filter: none } to { transform: rotateY(82deg); filter: brightness(.6) } }
+@keyframes gone { to { visibility: hidden } }
+@keyframes to-door { 0% { transform: scale(1) }
+  48.57% { transform: translate(calc(-0.00 * var(--u)), calc(-0.00 * var(--u))) scale(1.04); opacity: 1.00 }
+  52.86% { transform: translate(calc(-0.17 * var(--u)), calc(-0.06 * var(--u))) scale(1.030); opacity: 1.00 }
+  57.14% { transform: translate(calc(-0.69 * var(--u)), calc(-0.24 * var(--u))) scale(1.121); opacity: 1.00 }
+  61.43% { transform: translate(calc(-1.69 * var(--u)), calc(-0.59 * var(--u))) scale(1.279); opacity: 1.00 }
+  65.71% { transform: translate(calc(-3.39 * var(--u)), calc(-1.18 * var(--u))) scale(1.517); opacity: 1.00 }
+  70.00% { transform: translate(calc(-6.14 * var(--u)), calc(-2.14 * var(--u))) scale(1.857); opacity: 1.00 }
+  74.29% { transform: translate(calc(-10.41 * var(--u)), calc(-3.63 * var(--u))) scale(2.326); opacity: 1.00 }
+  78.57% { transform: translate(calc(-16.54 * var(--u)), calc(-5.76 * var(--u))) scale(2.960); opacity: 1.00 }
+  82.86% { transform: translate(calc(-24.15 * var(--u)), calc(-8.41 * var(--u))) scale(3.797); opacity: 1.00 }
+  87.14% { transform: translate(calc(-29.00 * var(--u)), calc(-10.10 * var(--u))) scale(4.869); opacity: 0.88 }
+  91.43% { transform: translate(calc(-29.00 * var(--u)), calc(-10.10 * var(--u))) scale(6.196); opacity: 0.55 }
+  95.71% { transform: translate(calc(-29.00 * var(--u)), calc(-10.10 * var(--u))) scale(7.763); opacity: 0.16 }
+  100.00% { transform: translate(calc(-29.00 * var(--u)), calc(-10.10 * var(--u))) scale(9.500); opacity: 0.00 } }
+@keyframes through-door {
+  0% { transform: translate(calc(29 * var(--u)), calc(10.1 * var(--u))) scale(.5) }
+  48.57% { transform: translate(calc(29.00 * var(--u)), calc(10.10 * var(--u))) scale(0.500) }
+  52.86% { transform: translate(calc(28.83 * var(--u)), calc(10.04 * var(--u))) scale(0.503) }
+  57.14% { transform: translate(calc(28.31 * var(--u)), calc(9.86 * var(--u))) scale(0.512) }
+  61.43% { transform: translate(calc(27.31 * var(--u)), calc(9.51 * var(--u))) scale(0.529) }
+  65.71% { transform: translate(calc(25.61 * var(--u)), calc(8.92 * var(--u))) scale(0.558) }
+  70.00% { transform: translate(calc(22.86 * var(--u)), calc(7.96 * var(--u))) scale(0.606) }
+  74.29% { transform: translate(calc(18.59 * var(--u)), calc(6.47 * var(--u))) scale(0.679) }
+  78.57% { transform: translate(calc(12.46 * var(--u)), calc(4.34 * var(--u))) scale(0.785) }
+  82.86% { transform: translate(calc(4.85 * var(--u)), calc(1.69 * var(--u))) scale(0.916) }
+  87.14% { transform: translate(calc(0.00 * var(--u)), calc(0.00 * var(--u))) scale(1.000) }
+  91.43% { transform: translate(calc(0.00 * var(--u)), calc(0.00 * var(--u))) scale(1.000) }
+  95.71% { transform: translate(calc(0.00 * var(--u)), calc(0.00 * var(--u))) scale(1.000) }
+  100.00% { transform: translate(calc(0.00 * var(--u)), calc(0.00 * var(--u))) scale(1.000) } }
+.shop-glow { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle, rgba(255,236,190,.95), rgba(255,196,96,.7) 45%, rgba(255,170,70,.25)); animation: glow-by 2.6s 5.3s ease-in-out both }
+@keyframes glow-by { 0%, 100% { opacity: 0 } 50% { opacity: .75 } }
+.shop-title { position: absolute; left: 5vw; top: 15vh; display: grid; font-family: 'Berkshire Swash', serif; line-height: 1.05; color: #FFE9A8; text-shadow: 0 .04em 0 #A8152A, 0 .08em .5em rgba(20,0,30,.85); animation: title-by 4.2s both }
+.shop-title span { font-size: min(3vw, 5.4vh) } .shop-title strong { font-weight: 400; font-size: min(6.6vw, 11.8vh); max-width: 9em }
+@keyframes title-by { 0% { opacity: 0; transform: translateY(3vh) } 14%, 80% { opacity: 1; transform: none } 100% { opacity: 0; transform: translateX(-4vw) scale(1.06) } }
+.shop-rules { position: absolute; left: 50%; bottom: 3vh; width: max-content; max-width: 76vw; margin: 0; translate: -50% 0; padding: .35em .9em .25em; box-sizing: border-box; text-align: center; text-wrap: balance; font-weight: 700; font-size: min(2.3vw, 4.1vh); line-height: 1.2; color: #FFF6E0; background: rgba(34,12,20,.82); border-radius: .7em; animation: rules-by 21.5s linear both }
+/* Read along with Father Christmas, then again beside the sign until the question. */
+@keyframes rules-by { 0%, 19% { opacity: 0 } 21%, 55% { opacity: 1; left: 50% } 57% { opacity: 0; left: 50% } 57.1%, 96% { opacity: 0; left: 40.5% } 100% { opacity: 1; left: 40.5% } }
+.arriving .shop-camera { transform-origin: 0 0; animation: shop-shots 21.5s both }
+@keyframes shop-shots {
+  0%, 30% { transform: translate(-3vw, -2vh) scale(1.06); animation-timing-function: ease-in-out }
+  45% { transform: translate(-32vw, -12vh) scale(1.32); animation-timing-function: ease-in-out }
+  55% { transform: translate(-5vw, -39vh) scale(1.4); animation-timing-function: linear }
+  80% { transform: translate(-5.5vw, -41vh) scale(1.42); animation-timing-function: ease-in-out }
+  94%, 100% { transform: none }
+}
+.arriving .shop-sign { animation: sign-down 1.5s 19.7s cubic-bezier(.3,1.35,.5,1) both }
+@keyframes sign-down { from { transform: translateY(-62vh) } to { transform: rotate(-.22deg) } }
+.arriving .crier-box { animation: puff-walk 21.5s linear both; transition: none }
+@keyframes puff-walk { 0%, 50% { transform: translate(-60vw, 66vh); animation-timing-function: cubic-bezier(.2,.8,.4,1) } 54.5% { transform: translate(-60vw, -2.4vh); animation-timing-function: ease-in-out } 56.5%, 81% { transform: translate(-60vw, 0); animation-timing-function: cubic-bezier(.4,0,.5,1) } 93%, 100% { transform: none } }
+/* She pops up from behind the gumdrops, and later faces the way she's going, with a little bustle in her step. */
+.arriving .crier-bubble { width: 30vw; margin: 0 0 1.4vh -4vw; font-size: min(1.4vw, 2.5vh); text-align: center; text-wrap: balance; box-sizing: border-box }
+.arriving .puff-steps { transform-origin: 50% 100%; animation: puff-turn 21.5s both, puff-bustle .36s 17.4s ease-in-out 7 }
+@keyframes puff-turn { 0%, 80.4% { transform: none } 81.4%, 92.4% { transform: scaleX(-1) } 93.4%, 100% { transform: none } }
+@keyframes puff-bustle { 0%, 100% { translate: 0 0; rotate: 0deg } 25% { translate: 0 -1.6vh; rotate: 3deg } 50% { translate: 0 0; rotate: 0deg } 75% { translate: 0 -1.6vh; rotate: -3deg } }
+@media (prefers-reduced-motion: reduce) { .shop-front, .shop-glow, .shop-title { display: none } }
+@media (prefers-reduced-motion: reduce) { .sparks { display: none } }
