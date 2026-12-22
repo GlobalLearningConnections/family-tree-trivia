@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { STOPS } from '../lib/challenges.js'
-import { stopPictures, stationTrack } from '../lib/stopArt.js'
+import { stopPictures, stationTrack, PAINTED } from '../lib/stopArt.js'
 import { updateGame } from '../lib/store.js'
 import { TEAM_NAMES } from '../lib/challenges.js'
 import { TEAM_COLOURS } from '../lib/teams.js'
@@ -78,6 +78,9 @@ export default function StopPage({ data }) {
       <div className="paper stop-about">
         {s.type && <div className="badge" style={{ marginBottom: 8 }}>{s.type}</div>}
         <p style={{ fontSize: 20 }}>{s.what}</p>
+        {(PAINTED[s.id] || s.id === 'carols') && (
+          <Link className="btn gold preview-btn" to={`/preview/${game.code}/${s.id}`}>▶ Preview this round: TV, your phone and a player’s phone</Link>
+        )}
         {s.asks && ASKS[s.asks] && <p><strong>What the family sends in:</strong> {ASKS[s.asks]}</p>}
         {s.asks === null && <p><strong>What the family sends in:</strong> nothing. The game makes these questions from ages, profiles and favourites.</p>}
         {s.defaultCount ? (
