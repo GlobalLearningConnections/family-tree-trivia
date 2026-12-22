@@ -10,6 +10,7 @@ export const PAINTED = {
   lightup: 3,
   trim: 3,
   tales: 3,
+  jar: 3,
 }
 
 export function stopPictures(id) {

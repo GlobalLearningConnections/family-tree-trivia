@@ -194,7 +194,7 @@ function TreeTab({ data }) {
   )
 }
 
-const FACT_LABEL = { letter: 'Unsigned Letter', tale: 'Yule Never Believe It', number: 'Candy Jar', recipe: 'Recipe for a Relative', memory: 'Snow Globe memory' }
+const FACT_LABEL = { letter: 'Unsigned Letter', tale: 'Yule Never Believe It', number: 'Peppermint Prediction', recipe: 'Recipe for a Relative', memory: 'Snow Globe memory' }
 function showBirthday(b) {
   if (!b) return null
   const [y, m, d] = b.split('-').map(Number)
@@ -460,8 +460,8 @@ function Stops({ data }) {
   )
 }
 
-const SUB_LABEL = { letter: 'Unsigned Letter', tale: 'Yule Never Believe It', number: 'Candy Jar number', recipe: 'Recipe for a Relative', memory: 'Snow Globe memory' }
-const SUB_PLURAL = { letter: 'Unsigned Letters', tale: 'Yule Never Believe Its', number: 'Candy Jar numbers', recipe: 'Recipes', memory: 'Snow Globe memories' }
+const SUB_LABEL = { letter: 'Unsigned Letter', tale: 'Yule Never Believe It', number: 'Peppermint Prediction', recipe: 'Recipe for a Relative', memory: 'Snow Globe memory' }
+const SUB_PLURAL = { letter: 'Unsigned Letters', tale: 'Yule Never Believe Its', number: 'Peppermint Predictions', recipe: 'Recipes', memory: 'Snow Globe memories' }
 
 function Questions({ data }) {
   const { game, players, subs } = data

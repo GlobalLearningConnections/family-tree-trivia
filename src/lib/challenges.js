@@ -31,9 +31,9 @@ export const STOPS = [
     asks: 'tale',
   },
   {
-    id: 'jar', name: 'The Great Candy Jar', place: 'The Sweet Shop', art: 'pink',
+    id: 'jar', name: 'Peppermint Predictions', place: 'The Sweet Shop', art: 'pink',
     kind: 'number', type: 'Closest Number', defaultCount: 3,
-    what: 'Guess the number like guessing the candy jar. Closest team wins, exact gets a bonus.',
+    what: 'Predict the number, like guessing how many sweets are in the jar. Closest team wins, exact gets a bonus.',
     asks: 'number',
   },
   {
