@@ -59,3 +59,16 @@ describe('generations', () => {
     expect([g.get('gma'), g.get('gpa'), g.get('mom'), g.get('dad'), g.get('kid'), g.get('inlaw'), g.get('loner')]).toEqual([1, 1, 2, 2, 3, 3, null])
   })
 })
+
+describe('roles', () => {
+  it('lets the host override the age rule and keeps game masters off teams', () => {
+    const ps = [...players.map(p => ({ ...p })), P('gm1', 40, { role: 'gm' }), P('fun40', 40, { role: 'fun' })]
+    ps.find(p => p.id === 'nan').role = 'player'
+    expect(bonusKind(ps.find(p => p.id === 'nan'))).toBe(null)
+    expect(bonusKind(ps.find(p => p.id === 'fun40'))).toBe('fun')
+    const t = makeTeams(ps, links, 4, 3)
+    expect(t.flatMap(x => x.members)).not.toContain('gm1')
+    expect(t.flatMap(x => x.members)).toContain('fun40')
+    expect(suggestCaptains(ps, links, 4, 1)).not.toContain('gm1')
+  })
+})
