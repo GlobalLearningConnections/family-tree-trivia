@@ -17,7 +17,7 @@ import { mascotsFor } from './mascots.js'
 
 const art = f => `${import.meta.env.BASE_URL}art/mascots/${f}.png`
 const FAMILY = [
-  ['Grandma Rose', 74, 'gingerbread', 'girl'], ['Grandpa Joe', 77, 'polarbear', 'boy'], ['Aunt Lily', 46, 'sugarplum', 'girl'], ['Uncle Sam', 49, 'nutcracker', 'boy'],
+  ['Grandma Rose', 74, 'gingerbread', 'girl'], ['Grandpa Walter', 77, 'polarbear', 'boy'], ['Aunt Lily', 46, 'sugarplum', 'girl'], ['Uncle Sam', 49, 'nutcracker', 'boy'],
   ['Mom', 41, 'reindeer', 'girl'], ['Dad', 43, 'yeti', 'boy'], ['Ellie', 15, 'penguin', 'girl'], ['Max', 12, 'snowman', 'boy'],
 ]
 const FAVS = [['Home Alone', 'Jingle Bell Rock', 'shortbread'], ['It’s a Wonderful Life', 'Silent Night', 'turkey'], ['Elf', 'Last Christmas', 'gingerbread'], ['The Polar Express', 'Feliz Navidad', 'stuffing'],

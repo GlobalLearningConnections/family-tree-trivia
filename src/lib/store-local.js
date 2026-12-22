@@ -83,9 +83,10 @@ export const meSub = async (token, sub) => mutate(codeOf(token), ops.saveSub(sub
 export const meRemoveSub = async (token, id) => mutate(codeOf(token), ops.removeSub(id))
 export const uploadPhoto = async (code, dataUrl) => dataUrl
 
-// Grandfather Joe's sound board. No server here, so typed lines use the browser's voice.
+// Father Christmas's sound board. No server here, so typed lines use the browser's voice.
 export const say = async (code, line) => { mutate(code, g => { g.say = { ...line, at: now() } }); return true }
 export const recordJoe = async () => ({ error: 'preview' })
+export const recordCast = async () => ({ error: 'preview' })
 export const joeStatus = async () => ({ error: 'preview' })
 
 // Game night

@@ -238,7 +238,7 @@ export const board = (code, teamId, patch) => liveChange(code, liveOps.board(tea
 export const adjustScore = (code, team, points, reason) => liveChange(code, liveOps.adjust({ team, points, reason, at: now() }),
   () => rpc('ftt_adjust', { p_code: code, p_key: hostKey(code), p_entry: { team, points, reason } }))
 
-// Grandfather Joe's sound board: tell the TV what to say. Kept apart from `live`, so it
+// Father Christmas's sound board: tell the TV what to say. Kept apart from `live`, so it
 // works before the game starts.
 export async function say(code, line) {
   try {
@@ -253,8 +253,10 @@ async function joe(body) {
     return error ? { error: 'server' } : data
   } catch { return { error: 'server' } }
 }
-// Record a new line in Joe's voice: { url } or { error }. A line he's said before is free.
+// Record a new line in his voice: { url } or { error }. A line he's said before is free.
 export const recordJoe = (code, text) => joe({ code, key: hostKey(code), text })
+// The same for a character: `who` is their key in hostVoice.js.
+export const recordCast = (code, who, text) => joe({ code, key: hostKey(code), who, text })
 export const joeStatus = code => joe({ code, key: hostKey(code), status: true })
 
 // ---- Invite links ----

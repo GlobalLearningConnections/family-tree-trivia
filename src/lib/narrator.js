@@ -8,6 +8,7 @@ const V = 2
 let audio = null
 let last = ''
 let joe = null // the sound board line being said now
+let hush = () => {} // stops the character who is talking, so Joe can step in
 let queued = null // a screen's line, waiting for it to finish
 
 export const LINES = new Set(['lobby', 'boarding', 'intro', 'reveal', 'train', 'mailbox', 'key', 'northpole', 'awards',
@@ -52,9 +53,10 @@ export function stopNarrator() {
 }
 export const narratorBusy = () => !!joe || (!!audio && !audio.paused && !audio.ended)
 
-// ---- Grandfather Joe's sound board ----
+// ---- Father Christmas's sound board ----
 // Says a line right now, over whatever the narrator or a host was saying. A new screen's
 // line waits until he's done. If the recording won't play, the browser's voice says it.
+export const onJoe = fn => { hush = fn }
 export function sayJoe({ src, text }) {
   const next = queued
   stopJoe()
@@ -62,6 +64,7 @@ export function sayJoe({ src, text }) {
   queued = next
   if ('speechSynthesis' in window) window.speechSynthesis.cancel()
   const me = joe = { timer: null }
+  hush()
   const done = () => {
     if (joe !== me) return
     clearTimeout(me.timer)

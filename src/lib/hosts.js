@@ -10,13 +10,15 @@ export const HOSTS = {
 
 // Miss Puff's lines for Peppermint Predictions. She teases the guesses and the jar,
 // never the person, and a question about someone we're remembering gets a gentle line.
-const SNEAK = [
+export const SNEAK = [
   'One for the jar… and one for me!',
   'Ooh, I do love a good guess!',
   'Take your time, dears. I am definitely not eating the evidence.',
   'Shh! Nobody tell the jar I had one.',
 ]
 const pick = (list, n) => list[Math.abs(n) % list.length]
+export const PUFF_OPEN = 'Welcome to my sweet shop, dears! Time for Peppermint Predictions!'
+export const PUFF_GASP = 'Ooh! A team has locked in! How exciting!'
 export const puffDuring = (q, i) => pick(SNEAK, i)
 export function puffReveal(q, winners, guessed = true) {
   if (q.remembering) return `Sweet memories of ${q.remembering.join(' and ')}. The answer is ${q.answer}.`
@@ -24,24 +26,24 @@ export function puffReveal(q, winners, guessed = true) {
   return `It's ${q.answer}! Sweets for ${winners.join(' and ')}!`
 }
 
-// Monsieur Flashbulb's lines for Baby, It's Cold Outside. Every baby is magnifique,
+// Monsieur Flashbulb's lines for Baby, It's Cold Outside. Every baby is magnificent,
 // and a portrait of someone we're remembering gets a gentle line and no flash.
-const POSE = [
-  'Hold still, mon petit… say “cheese”!',
-  'Zis little face! Magnifique!',
-  'Under ze cloth I go… who could it be?',
+export const POSE = [
+  'Hold still, little one… say “cheese”!',
+  'Oh, look at this little face! Simply magnificent!',
+  'Under the cloth I go… who could it be?',
   'Such cheeks! Such drama! I adore it!',
 ]
-export const flashOpen = () => 'Bonjour! Welcome to ze Old Photo Studio! Who is zis adorable bébé?'
+export const flashOpen = () => 'Welcome to the Old Photo Studio! Now, who is this adorable baby?'
 export const flashDuring = (q, i) => pick(POSE, i)
 export function flashReveal(q, name) {
   if (q.remembering) return `Ah… ${name}. A treasured portrait, kept with love.`
-  return `It is ${name}! Magnifique!`
+  return `It is ${name}! Magnificent!`
 }
 
 // Professor Flurry's lines for Snow Globe Memories. He's forgetful and gets far too
 // close to everything; someone we're remembering gets a gentle line.
-const PEER = [
+export const PEER = [
   'Hmm… is that a nose? Or a snowflake? Let me get closer…',
   'Oh! The snow is settling! I can almost see who it is!',
   'Now where did I put my… oh, they’re on my face.',
@@ -56,7 +58,7 @@ export function flurryReveal(q, name) {
 
 // Maestro Figgy's lines for Cardinal Carol-oke. He conducts every song with great
 // drama; his jokes are about the singing, and always cheer the team on.
-const CHEER = [
+export const CHEER = [
   'Everyone else: rate them 1 to 5 stars on your phone!',
   'Bravo! Now, audience… how many stars?',
   'My baton is trembling! Stars, please!',

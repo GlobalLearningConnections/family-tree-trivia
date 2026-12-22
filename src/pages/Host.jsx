@@ -546,7 +546,7 @@ function CoHost({ code, game }) {
       </div>
       <label className="row" style={{ gap: 10, alignItems: 'center', marginTop: 10 }}>
         <input type="checkbox" checked={game?.settings?.narrator !== false} onChange={e => updateGame(code, { settings: { narrator: e.target.checked } })} style={{ width: 22, height: 22 }} />
-        <span><strong>📖 Storybook narrator</strong> <span className="small muted">(a warm, old-fashioned British storyteller reads each new screen aloud on the TV)</span></span>
+        <span><strong>📖 Father Christmas, the storyteller</strong> <span className="small muted">(in a warm, old-fashioned British voice, he reads each new screen aloud on the TV)</span></span>
       </label>
       <div style={{ marginTop: 10 }}><MusicControls code={code} game={game} /></div>
       <label className="row" style={{ gap: 10, alignItems: 'center', marginTop: 10 }}>

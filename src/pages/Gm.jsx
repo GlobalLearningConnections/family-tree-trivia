@@ -20,7 +20,7 @@ export default function Gm() {
   const [fix, setFix] = useState({ team: '', points: 1, reason: '' })
   if (data === undefined) return <div className="scene" />
   if (!data || !isHost(code)) return <div className="scene"><div className="wrap"><div className="paper">Only the game masters can open this. <Link to="/">Home</Link></div></div></div>
-  if (!data.live) return <div className="scene"><div className="wrap"><div className="paper">The game hasn't started. Start it from <Link to={`/host/${code}/teams`}>Teams</Link>. Grandfather Joe can already talk on the TV.</div>{canDrive(code, data.game.settings) && <SoundBoard data={data} open />}</div></div>
+  if (!data.live) return <div className="scene"><div className="wrap"><div className="paper">The game hasn't started. Start it from <Link to={`/host/${code}/teams`}>Teams</Link>. Father Christmas can already talk on the TV.</div>{canDrive(code, data.game.settings) && <SoundBoard data={data} open />}</div></div>
   const { steps, step, q } = current(data)
   const teams = data.teams
   const { sum } = totals(data.deck, data.live, teams)
@@ -118,7 +118,7 @@ export default function Gm() {
         {drive && <div className="paper">
           <label className="row" style={{ gap: 10, alignItems: 'center' }}>
             <input type="checkbox" checked={data.game.settings?.narrator !== false} onChange={e => updateGame(code, { settings: { narrator: e.target.checked } })} style={{ width: 22, height: 22 }} />
-            <span><strong>📖 Storybook narrator</strong><br /><span className="small muted">Reads each new screen aloud on the TV. Turn off for quiet.</span></span>
+            <span><strong>📖 Father Christmas, the storyteller</strong><br /><span className="small muted">Reads each new screen aloud on the TV. Turn off for quiet.</span></span>
           </label>
         </div>}
         {drive && <div className="paper"><MusicControls code={code} game={data.game} /></div>}
