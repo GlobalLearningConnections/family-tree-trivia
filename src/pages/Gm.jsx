@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom'
 import { useGame } from '../lib/useGame.js'
 import { isHost, setLive, adjustScore, board, now as clockNow } from '../lib/store.js'
 import { current, goTo, skipIndex } from '../lib/night.js'
+import { appOf, songLink, youtubeId } from '../lib/music.js'
 import { timeLeft } from '../lib/steps.js'
 import { totals, trainOrder, scoreQuestion } from '../lib/score.js'
 import { STOPS } from '../lib/challenges.js'
@@ -24,7 +25,7 @@ export default function Gm() {
   const left = timeLeft(data.live, now)
   const stop = STOPS.find(s => s.id === step.stop)
   const ans = q ? data.live.answers[q.id] ?? {} : {}
-  const answerLabel = q ? (q.kind === 'number' ? q.answer : q.kind === 'order' ? q.answer.map(id => q.options.find(o => o.id === id)?.label).join(', ') : q.kind === 'poll' ? 'Family vote' : q.options.find(o => o.id === q.answer)?.label) : null
+  const answerLabel = q ? (q.kind === 'number' ? q.answer : q.kind === 'order' ? q.answer.map(id => q.options.find(o => o.id === id)?.label).join(', ') : q.kind === 'poll' ? 'Family vote' : q.kind === 'sing' ? 'Audience stars' : q.options?.find(o => o.id === q.answer)?.label) : null
   const pts = q && step.type === 'reveal' ? scoreQuestion(q, ans, teams, data.live.votes[q.id], data.live.bets) : null
   const i = data.live.step
   return (
@@ -38,7 +39,21 @@ export default function Gm() {
           <div className="small muted">Step {i + 1} of {steps.length}{stop ? ` · ${stop.name}` : ''}</div>
           <h3>{STEP_LABEL[step.type]}</h3>
           {q && <p style={{ fontSize: 20, margin: '4px 0' }}>{q.prompt}{q.quote && <em> "{q.quote}"</em>}</p>}
-          {q && <p style={{ margin: '4px 0' }}><strong>Answer:</strong> {answerLabel}</p>}
+          {q && q.kind !== 'sing' && <p style={{ margin: '4px 0' }}><strong>Answer:</strong> {answerLabel}</p>}
+          {q?.kind === 'sing' && step.type === 'q' && (
+            <div className="sing-gm">
+              <p style={{ margin: '4px 0', fontSize: 20 }}>🎵 <strong>{q.song.title}</strong> for <strong>{teams.find(t => t.id === q.team)?.name ?? 'the team'}</strong></p>
+              {q.song.pause && <p className="small" style={{ margin: '2px 0' }}>Pause at: {q.song.pause}</p>}
+              <div className="row" style={{ marginTop: 6 }}>
+                {appOf(data.game.settings).id === 'youtube' && youtubeId(q.song.link)
+                  ? <button className="btn ghost" onClick={() => setLive(code, { playAt: clockNow() })}>▶ Play on the TV</button>
+                  : null}
+                <a className="btn ghost" href={songLink(q.song, appOf(data.game.settings).id)} target="_blank" rel="noreferrer">↗ Open in {appOf(data.game.settings).label}</a>
+                <button className="btn gold" disabled={data.live.singAt != null} onClick={() => setLive(code, { singAt: clockNow() })}>{data.live.singAt != null ? '🎤 They’re singing' : '⏸ Music paused: Sing!'}</button>
+              </div>
+              <p className="small muted">{appOf(data.game.settings).id === 'youtube' && youtubeId(q.song.link) ? 'The TV stops the song at the pause time and calls for the next line by itself. ' : 'Opening the song keeps your place here. '}Press Sing when you pause the music. Phones then ask everyone else for 1 to 5 stars. Skip this question if a team would rather not sing.</p>
+            </div>
+          )}
           {step.type === 'q' && <p><strong>{left}s left</strong>{data.live.pausedLeft != null && ' (paused)'} · {Object.values(ans).filter(a => a.locked).length} of {teams.length} teams locked in</p>}
           <div className="row" style={{ marginTop: 10 }}>
             <button className="btn ghost" onClick={() => goTo(data, i - 1)} disabled={i === 0}>Back</button>

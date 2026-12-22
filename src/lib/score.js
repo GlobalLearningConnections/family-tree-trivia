@@ -1,4 +1,5 @@
 // Scoring is worked out from the answers every time, so a score can never drift.
+import { singScore } from './songs.js'
 
 export function scoreQuestion(q, ans = {}, teams = [], votes = {}, bets = {}) {
   const pts = {}
@@ -18,6 +19,9 @@ export function scoreQuestion(q, ans = {}, teams = [], votes = {}, bets = {}) {
       const v = got(t)
       if (Array.isArray(v)) pts[t.id] = v.filter((id, i) => id === q.answer[i]).length * q.points
     }
+  } else if (q.kind === 'sing') {
+    const t = teams.find(t => t.id === q.team)
+    if (t) pts[t.id] = singScore(q, t, votes).points
   } else if (q.kind === 'poll') {
     const top = pollTop(q, votes)
     for (const t of teams) pts[t.id] = t.members.filter(m => top.includes(votes[m])).length > 0

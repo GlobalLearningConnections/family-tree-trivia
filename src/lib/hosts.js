@@ -5,6 +5,7 @@ export const HOSTS = {
   jar: { name: 'Miss Peppermint Puff', short: 'Miss Puff' },
   portraits: { name: 'Monsieur Flashbulb', short: 'Flashbulb' },
   globe: { name: 'Professor Flurry', short: 'Flurry' },
+  carols: { name: 'Maestro Figgy', short: 'Figgy' },
 }
 
 // Miss Puff's lines for Peppermint Predictions. She teases the guesses and the jar,
@@ -51,4 +52,21 @@ export const flurryDuring = (q, stage) => PEER[Math.min(PEER.length - 1, stage)]
 export function flurryReveal(q, name) {
   if (q.remembering) return `Ah… it’s ${name}. A memory we keep safe, right here in the globe.`
   return `Hoo! It’s ${name}! I knew it all along… probably!`
+}
+
+// Maestro Figgy's lines for Cardinal Carol-oke. He conducts every song with great
+// drama; his jokes are about the singing, and always cheer the team on.
+const CHEER = [
+  'Everyone else: rate them 1 to 5 stars on your phone!',
+  'Bravo! Now, audience… how many stars?',
+  'My baton is trembling! Stars, please!',
+]
+export const figgyOpen = (q, teamName) => `♪ Ahem! ${teamName}, your song is “${q.song.title}”! Music, please… ♪`
+export const figgyYourTurn = teamName => `♪ Now YOU, ${teamName}! Sing the next line! ♪`
+export const figgyDuring = (q, i) => CHEER[i % CHEER.length]
+export function figgyReveal(points) {
+  if (points >= 5) return '♪ BRAVISSIMO! Five stars! I may weep! ♪'
+  if (points >= 4) return '♪ Magnifico! What a choir! ♪'
+  if (points >= 3) return '♪ Lovely! The village is humming along! ♪'
+  return '♪ Ah, a brave and bold performance! Bravo for trying! ♪'
 }

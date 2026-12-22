@@ -16,7 +16,7 @@ export async function goTo(data, idx) {
   const i = Math.max(0, Math.min(steps.length - 1, idx))
   const st = steps[i]
   const t = now()
-  const patch = { step: i, at: t, endsAt: null, pausedLeft: null, q: st.type === 'q' ? st.q : null }
+  const patch = { step: i, at: t, endsAt: null, pausedLeft: null, singAt: null, playAt: null, q: st.type === 'q' ? st.q : null }
   if (st.type === 'q') {
     const q = data.deck.find(x => x.id === st.q)
     patch.endsAt = t + q.seconds * 1000
