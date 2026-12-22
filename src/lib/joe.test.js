@@ -4,7 +4,7 @@ import { READY, CHEEKY, joeName, joePeople, welcomes, spoken, linesLeft, MAX_LIN
 
 const people = (...names) => names.map((name, i) => ({ id: 'p' + i, name }))
 
-describe('Grandfather Joe’s sound board', () => {
+describe('Father Christmas’s sound board', () => {
   it('has a recording for every ready-made line', () => {
     for (const l of READY) expect(existsSync(`public/voice/joe/${l.id}.mp3`), l.id).toBe(true)
   })
