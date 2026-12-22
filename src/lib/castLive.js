@@ -11,7 +11,7 @@ import { flashReveal, flurryReveal, figgyOpen, figgyYourTurn, puffReveal } from 
 import { winnersOf } from './score.js'
 import { timeLeft } from './steps.js'
 import { ROLL_OPEN } from './pace.js'
-import { letterParts } from './letter.js'
+import { readingOf } from './reading.js'
 
 const listNames = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`)
 // Pip's roll call: one line per team, the first with a welcome in front.
@@ -27,8 +27,11 @@ export function rollLines({ teams, players }) {
 // The family lines in one question. Miss Puff's answer names the winners, so hers waits
 // until every team has locked in or the time is up (puffAhead).
 export function familyLines(q, teams) {
+  const r = readingOf(q)
+  return [...(r?.parts.map(p => [r.who, p]) ?? []), ...replies(q, teams)]
+}
+function replies(q, teams) {
   const name = q.options?.find(o => o.id === q.answer)?.label ?? ''
-  if (q.stop === 'letters') return letterParts(q.quote).map(p => ['letters', p])
   if (q.stop === 'tales') return q.options.map(o => ['tales', o.label])
   if (q.stop === 'portraits') return [['portraits', flashReveal(q, name)]]
   if (q.stop === 'globe') return [['globe', flurryReveal(q, name)]]
@@ -99,7 +102,7 @@ export function useCastLive(data, on) {
   // Before the screen's own effects, so a line on the very first screen can use it too.
   useLayoutEffect(() => {
     if (!ready) return
-    const ask = makeAsker((who, text) => (who === 'letters' ? recordJoe(code, text) : recordCast(code, who, text)), download)
+    const ask = makeAsker((who, text) => (who === 'father' ? recordJoe(code, text) : recordCast(code, who, text)), download)
     asker = ask
     setLiveVoice(ask)
     return () => { asker = null; setLiveVoice(null) }

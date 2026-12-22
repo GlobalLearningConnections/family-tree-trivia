@@ -2,27 +2,44 @@
 // on the TV. The lines are recorded ahead of time (public/voice/narrator), so they
 // sound the same on every laptop. One line plays at a time.
 import { duckFor } from './voice.js'
+import { MASCOTS } from './mascots.js'
 
 const BASE = import.meta.env.BASE_URL
-const V = 2
+const V = 3
 let audio = null
 let last = ''
 let joe = null // the sound board line being said now
 let hush = () => {} // stops the character who is talking, so Joe can step in
 let queued = null // a screen's line, waiting for it to finish
 
-export const LINES = new Set(['lobby', 'boarding', 'intro', 'reveal', 'train', 'mailbox', 'key', 'northpole', 'awards',
+export const LINES = new Set(['lobby', 'boarding', 'intro', 'reveal', 'mailbox', 'key', 'northpole', 'awards',
   'stop-letters', 'stop-lightup', 'stop-trim', 'stop-tales', 'stop-jar', 'stop-portraits', 'stop-globe', 'stop-carols', 'stop-likely', 'stop-ice', 'stop-snowball',
-  'q-letters', 'q-letters-mem', 'q-lightup', 'q-trim', 'q-tales', 'q-jar', 'q-portraits', 'q-globe', 'q-likely', 'q-ice', 'q-snowball'])
+  'q-letters', 'q-letters-mem', 'q-lightup', 'q-trim', 'q-tales', 'q-jar', 'q-portraits', 'q-globe', 'q-likely', 'q-ice', 'q-snowball',
+  'train-lead', 'train-tie', 'train-go', ...MASCOTS.map(m => 'team-' + m.id)])
 
 export const narratorOn = game => game?.settings?.narrator !== false
 
-// Which line goes with a TV screen. Carol-oke questions have music instead.
-export function lineFor(step, q) {
+// The stops whose own character asks the question.
+const ASKS_ITSELF = new Set(['tales', 'jar', 'portraits', 'globe'])
+
+// "And our Conductors are... The Penguins! Great job, Conductors! Now, lead us to our next
+// stop!" Put together from short clips. A team name we have no recording of is left for the
+// screen to show. How the cars line up is explained once, in the how-to-play line.
+export function trainLine(leaders = []) {
+  const names = leaders.map(t => MASCOTS.find(m => m.name.toLowerCase() === (t.name ?? '').trim().toLowerCase()))
+  const said = names.length <= 3 && names.every(Boolean) ? names.map(m => 'team-' + m.id) : []
+  const open = leaders.length > 1 ? ['train-tie'] : said.length ? ['train-lead'] : []
+  return [...open, ...said, 'train-go'].join('+')
+}
+
+// Which line goes with a TV screen. Carol-oke questions have music instead. A line can be
+// several clips joined with "+", played one after another.
+export function lineFor(step, q, leaders) {
   if (!step) return null
+  if (step.type === 'train') return trainLine(leaders)
   if (step.type === 'stop') return 'stop-' + step.stop
   if (step.type === 'q') {
-    if (!q || q.kind === 'sing') return null
+    if (!q || q.kind === 'sing' || ASKS_ITSELF.has(q.stop)) return null
     if (q.stop === 'letters' && q.remembering?.length) return 'q-letters-mem'
     return 'q-' + q.stop
   }
@@ -32,7 +49,7 @@ export function lineFor(step, q) {
 
 // Play a line once for this screen. `id` keeps a refresh or re-render from repeating it.
 export function narrate(key, id) {
-  if (!key || !LINES.has(key) || id === last) return
+  if (!key || !key.split('+').every(k => LINES.has(k)) || id === last) return
   last = id
   if (joe) { queued = key; return }
   playLine(key)
@@ -40,10 +57,21 @@ export function narrate(key, id) {
 
 function playLine(key) {
   stopNarrator()
-  audio = new Audio(`${BASE}voice/narrator/${key}.mp3?v=${V}`)
-  audio.volume = 1
-  duckFor(audio)
-  audio.play().catch(() => { /* sound not unlocked yet */ })
+  const clips = key.split('+').map(k => {
+    const a = new Audio(`${BASE}voice/narrator/${k}.mp3?v=${V}`)
+    a.preload = 'auto'
+    return a
+  })
+  const play = i => {
+    const a = audio = clips[i]
+    duckFor(a)
+    const next = () => { if (audio === a && clips[i + 1]) play(i + 1) }
+    a.addEventListener('ended', next, { once: true })
+    a.addEventListener('error', next, { once: true })
+    // A clip that won't load is skipped. If the sound isn't unlocked yet, none of them play.
+    a.play().catch(e => { if (e?.name === 'NotSupportedError') next() })
+  }
+  play(0)
 }
 
 export function stopNarrator() {

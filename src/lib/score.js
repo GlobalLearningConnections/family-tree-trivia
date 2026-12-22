@@ -73,6 +73,20 @@ export function trainOrder(sum, teams) {
   return [...teams].sort((a, b) => (sum[b.id] ?? 0) - (sum[a.id] ?? 0) || (a.boardedAt ?? Infinity) - (b.boardedAt ?? Infinity) || a.name.localeCompare(b.name))
 }
 
+// Everyone level at the top. A tie means more than one team of Conductors.
+export function leadersOf(sum, teams) {
+  const best = Math.max(...teams.map(t => sum[t.id] ?? 0))
+  return trainOrder(sum, teams).filter(t => (sum[t.id] ?? 0) === best)
+}
+
+// Each car's label. Nobody level on points with the team ahead is called the Caboose.
+export function trainRole(sum, order, i) {
+  const pts = k => sum[order[k].id] ?? 0
+  if (order.length < 2) return null
+  if (pts(i) === pts(0)) return 'Conductor'
+  return i === order.length - 1 && pts(i) < pts(i - 1) ? 'Caboose' : null
+}
+
 // Prizes opened as presents at the end.
 export function awards(deck, live, teams) {
   const { sum, byStop } = totals(deck, live, teams)

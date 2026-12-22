@@ -4,7 +4,7 @@ import { useGame } from '../lib/useGame.js'
 import { answer, vote, placeBet } from '../lib/store.js'
 import { current } from '../lib/night.js'
 import { timeLeft, clueIndex } from '../lib/steps.js'
-import { totals, trainOrder, scoreQuestion } from '../lib/score.js'
+import { totals, trainOrder, trainRole, scoreQuestion } from '../lib/score.js'
 import { teamOf } from '../lib/teams.js'
 import { STOPS } from '../lib/challenges.js'
 import { useNow } from '../lib/useNow.js'
@@ -67,11 +67,12 @@ function Live({ data, me, team, now }) {
   if ((step.type === 'q' || step.type === 'reveal') && q) return <Answer key={q.id} data={data} q={q} me={me} team={team} now={now} reveal={step.type === 'reveal'} />
   const order = trainOrder(sum, data.teams)
   const place = order.findIndex(t => t.id === team.id)
+  const role = trainRole(sum, order, place)
   return (
     <div className="paper" style={{ marginTop: 12, textAlign: 'center' }}>
       {stop && <><div className="small muted">{stop.place}</div><h2>{stop.name}</h2></>}
       {step.type === 'lobby' && <h2>You're in! Watch the TV.</h2>}
-      <p style={{ fontSize: 20 }}>Your team has <strong>{sum[team.id]}</strong> points{place === 0 ? ' and is the Conductor!' : place === order.length - 1 ? ' and is riding the Caboose.' : `, car ${place + 1} on the train.`}</p>
+      <p style={{ fontSize: 20 }}>Your team has <strong>{sum[team.id]}</strong> points{role === 'Conductor' ? ' and is the Conductor!' : role === 'Caboose' ? ' and is riding the Caboose.' : `, car ${place + 1} on the train.`}</p>
       <p className="muted">Eyes on the TV!</p>
     </div>
   )

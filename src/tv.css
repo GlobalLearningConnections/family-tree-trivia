@@ -12,6 +12,9 @@
 .tv-card h2 { color: var(--red); font-size: clamp(26px, 2.8vw, 48px) }
 .tv-card.wide { width: 100% }
 .tv-card.train-card { max-width: none; width: 96vw; box-sizing: border-box; padding: 1.6vw 1.4vw; justify-self: center; margin: 0 -2vw }
+.train-card h1 { font-size: clamp(30px, 3.6vw, 68px); margin: 0 }
+.train-go, .train-tip { margin: .1em 0 .3em; font-size: 1.15em; font-weight: 700; line-height: 1.3 }
+.train-tip { padding: .3em .7em; background: #FFF4D6; border: 3px solid #E8B33A; border-radius: 14px; animation: pop .5s }
 .big { font-size: 1.35em }
 .kicker { text-transform: none; color: var(--soft); font-weight: 700; margin: 0 }
 .mono { font-family: ui-monospace, monospace; font-size: .9em; color: var(--soft) }
@@ -131,7 +134,8 @@
 .jingles { font-size: 1.25em; line-height: 1.35 }
 .board-qr p { font-size: 1.3em }
 .tv-split .tv-card h1 { font-size: clamp(30px, 3.4vw, 64px) }
-.jingles { font-size: min(1.25em, 3.3vh) }
+.jingles { font-size: min(1.15em, 2.75vh) }
+.jingles li { margin: .35em 0 }
 .team-row .small { font-size: .85em }
 /* The timer never drops under a long question. In the photo rounds it sits beside the
    picture, and the picture gives way so every answer and team fits on the screen. */

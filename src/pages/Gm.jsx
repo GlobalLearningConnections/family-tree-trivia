@@ -1,3 +1,4 @@
+import { readingOf } from '../lib/reading.js'
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useGame } from '../lib/useGame.js'
@@ -5,7 +6,7 @@ import { isHost, setLive, adjustScore, board, now as clockNow, gmRole, canDrive,
 import { current, goTo, skipIndex } from '../lib/night.js'
 import { appOf, songLink, youtubeId } from '../lib/music.js'
 import { timeLeft } from '../lib/steps.js'
-import { totals, trainOrder, scoreQuestion } from '../lib/score.js'
+import { totals, trainOrder, trainRole, scoreQuestion } from '../lib/score.js'
 import { STOPS } from '../lib/challenges.js'
 import { useNow } from '../lib/useNow.js'
 import MusicControls from '../components/MusicControls.jsx'
@@ -72,7 +73,7 @@ export default function Gm() {
               </>)}
             </div>
           )}
-          {step.type === 'q' && q.quote && <button className="btn gold" style={{ width: '100%', justifyContent: 'center', margin: '6px 0' }} onClick={() => setLive(code, { readAt: clockNow() })}>🔊 Read the letter again</button>}
+          {step.type === 'q' && readingOf(q) && <button className="btn gold" style={{ width: '100%', justifyContent: 'center', margin: '6px 0' }} onClick={() => setLive(code, { readAt: clockNow() })}>🔊 Read it again</button>}
           {step.type === 'q' && <p><strong>{left}s left</strong>{data.live.pausedLeft != null && ' (paused)'} · {Object.values(ans).filter(a => a.locked).length} of {teams.length} teams locked in</p>}
           <div className="row" style={{ marginTop: 10 }}>
             <button className="btn ghost" onClick={() => goTo(data, i - 1)} disabled={i === 0}>Back</button>
@@ -85,6 +86,11 @@ export default function Gm() {
                 ? <button className="btn ghost small" onClick={() => setLive(code, { pausedLeft: left })}>Pause</button>
                 : <button className="btn ghost small" onClick={() => setLive(code, { endsAt: clockNow() + data.live.pausedLeft * 1000, pausedLeft: null })}>Resume</button>}
               <button className="btn ghost small" onClick={() => goTo(data, skipIndex(data))}>Skip this question</button>
+            </div>
+          )}
+          {step.type === 'train' && (
+            <div className="row" style={{ marginTop: 10 }}>
+              <button className="btn ghost small" aria-pressed={!!data.live.trainTip} onClick={() => setLive(code, { trainTip: !data.live.trainTip })}>🚂 {data.live.trainTip ? 'Hide the train order from the TV' : 'Explain the train order on the TV'}</button>
             </div>
           )}
           {step.type === 'boarding' && (
@@ -106,7 +112,7 @@ export default function Gm() {
         {drive && <SoundBoard data={data} open={step.type === 'lobby'} />}
         <div className="paper">
           <h3>Scores</h3>
-          {trainOrder(sum, teams).map((t, k) => <div key={t.id} className="row" style={{ justifyContent: 'space-between' }}><span><span style={{ display: 'inline-block', width: 14, height: 14, borderRadius: 99, background: t.colour, marginRight: 8 }} />{t.name}{k === 0 ? ' (Conductor)' : k === teams.length - 1 ? ' (Caboose)' : ''}</span><strong>{sum[t.id]}</strong></div>)}
+          {trainOrder(sum, teams).map((t, k, order) => <div key={t.id} className="row" style={{ justifyContent: 'space-between' }}><span><span style={{ display: 'inline-block', width: 14, height: 14, borderRadius: 99, background: t.colour, marginRight: 8 }} />{t.name}{trainRole(sum, order, k) ? ` (${trainRole(sum, order, k)})` : ''}</span><strong>{sum[t.id]}</strong></div>)}
           <form className="row" style={{ marginTop: 12 }} onSubmit={e => { e.preventDefault(); if (fix.team && fix.reason.trim()) { adjustScore(code, fix.team, Number(fix.points), fix.reason.trim()); setFix({ team: '', points: 1, reason: '' }) } }}>
             <select aria-label="Team" value={fix.team} onChange={e => setFix({ ...fix, team: e.target.value })} style={{ width: 'auto' }}><option value="">Give points to…</option>{teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
             <input aria-label="Points" type="number" min="1" max="10" value={fix.points} onChange={e => setFix({ ...fix, points: e.target.value })} style={{ width: 70 }} />
