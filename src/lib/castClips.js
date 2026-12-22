@@ -43,7 +43,7 @@ export const RECORDED = new Set([
   'pip-hear-ye-hear-ye-roll-call-for-the-christmas-eve-express',
   'portraits-hold-still-little-one-say-cheese',
   'portraits-such-cheeks-such-drama-i-adore-it',
-  'portraits-this-little-face-magnificent',
+  'portraits-oh-look-at-this-little-face-simply-magnificent',
   'portraits-under-the-cloth-i-go-who-could-it-be',
   'portraits-welcome-to-the-old-photo-studio-now-who-is-this-adorable-bab',
   'tales-ding-ding-the-fib-has-been-found',

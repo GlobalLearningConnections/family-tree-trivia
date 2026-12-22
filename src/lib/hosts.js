@@ -30,7 +30,7 @@ export function puffReveal(q, winners, guessed = true) {
 // and a portrait of someone we're remembering gets a gentle line and no flash.
 export const POSE = [
   'Hold still, little one… say “cheese”!',
-  'This little face! Magnificent!',
+  'Oh, look at this little face! Simply magnificent!',
   'Under the cloth I go… who could it be?',
   'Such cheeks! Such drama! I adore it!',
 ]
