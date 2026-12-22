@@ -72,7 +72,7 @@ function view(code) {
   for (const r of st.pending) applyHost(r, doc)
   const live = clone(st.server.live)
   if (live) for (const f of st.live) f(live)
-  return { ...doc, live }
+  return { ...doc, live, say: st.server.say ?? null }
 }
 
 async function fetchGame(code) {
@@ -237,6 +237,25 @@ export const board = (code, teamId, patch) => liveChange(code, liveOps.board(tea
   () => rpc('ftt_board', { p_code: code, p_team: teamId, p_photo: patch.photo ?? null, p_name: patch.name ?? null, p_aboard: !!patch.aboard }))
 export const adjustScore = (code, team, points, reason) => liveChange(code, liveOps.adjust({ team, points, reason, at: now() }),
   () => rpc('ftt_adjust', { p_code: code, p_key: hostKey(code), p_entry: { team, points, reason } }))
+
+// Grandfather Joe's sound board: tell the TV what to say. Kept apart from `live`, so it
+// works before the game starts.
+export async function say(code, line) {
+  try {
+    const ok = await rpc('ftt_say', { p_code: code, p_key: hostKey(code), p_say: line })
+    if (ok) ping(code)
+    return !!ok
+  } catch (e) { console.warn(e); return false }
+}
+async function joe(body) {
+  try {
+    const { data, error } = await sb().functions.invoke('joe', { body })
+    return error ? { error: 'server' } : data
+  } catch { return { error: 'server' } }
+}
+// Record a new line in Joe's voice: { url } or { error }. A line he's said before is free.
+export const recordJoe = (code, text) => joe({ code, key: hostKey(code), text })
+export const joeStatus = code => joe({ code, key: hostKey(code), status: true })
 
 // ---- Invite links ----
 // Each invite keeps an outbox of changes: profile edits and facts. Repeated edits to
