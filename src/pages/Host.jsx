@@ -7,7 +7,7 @@ import { useDraft } from '../lib/useDraft.js'
 import SaveStatus from '../components/SaveStatus.jsx'
 import FamilyTree from '../components/FamilyTree.jsx'
 import StopPage from '../components/StopPage.jsx'
-import { makeTeams, TEAM_COLOURS } from '../lib/teams.js'
+import { makeTeams, TEAM_COLOURS, bonusKind, BONUS_LABEL, suggestCaptains, resizeTeams, teamLabel } from '../lib/teams.js'
 import { buildDeck } from '../lib/deck.js'
 import { useNavigate } from 'react-router-dom'
 import { STOPS, RELATIONS } from '../lib/challenges.js'
@@ -537,85 +537,205 @@ function CoHost({ code }) {
 }
 
 // The captain gets a text with their boarding link on game night.
-function Captain({ data, team, onPick }) {
+// The text a captain gets with their boarding link.
+function CaptainText({ data, team }) {
   const { players, game } = data
   const cap = players.find(p => p.id === team.captain)
-  const can = team.members.map(id => players.find(p => p.id === id)).filter(p => p && !p.noPhone)
+  if (!cap) return null
   const link = `${location.origin}${location.pathname}#/board/${game.code}/${team.id}`
-  const text = `${cap?.name?.split(' ')[0] ?? 'Hi'}, you're a team captain for the ${game.family} Christmas Village! When Pip the elf calls your name at the train station, tap this link, snap a photo of your crew and pick your team name. Fastest crew rides up front! ${link}`
-  const phone = (cap?.phone ?? '').replace(/[^0-9+]/g, '')
+  const text = `${cap.name.split(' ')[0]}, you're a team captain for the ${game.family} Christmas Village! When Pip the elf calls your name at the train station, tap this link, pick your team mascot and snap a photo of your crew. Fastest crew rides up front! ${link}`
+  const phone = (cap.phone ?? '').replace(/[^0-9+]/g, '')
   return (
-    <div className="captain-box">
-      <label className="small">⭐ Captain{' '}
-        <select aria-label={`Captain of ${team.name}`} value={team.captain ?? ''} onChange={e => onPick(e.target.value || null)} style={{ width: 'auto', padding: '2px 6px' }}>
-          <option value="">Pick a captain…</option>
-          {can.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
-      </label>
-      {cap && (
-        <div className="row" style={{ gap: 6, marginTop: 6 }}>
-          {phone ? <a className="btn small" href={`sms:${phone}?&body=${encodeURIComponent(text)}`}>💬 Text {cap.name.split(' ')[0]}</a> : <span className="small" style={{ color: 'var(--red)' }}>Add {cap.name.split(' ')[0]}'s phone in People to text them</span>}
-          <button type="button" className="btn ghost small" onClick={() => navigator.clipboard?.writeText(text)}>Copy text</button>
-        </div>
+    <div className="row" style={{ gap: 6 }}>
+      {phone ? <a className="btn small" href={`sms:${phone}?&body=${encodeURIComponent(text)}`}>💬 Text {cap.name.split(' ')[0]}</a> : <span className="small" style={{ color: 'var(--red)' }}>Add {cap.name.split(' ')[0]}'s phone in People to text them</span>}
+      <button type="button" className="btn ghost small" onClick={() => navigator.clipboard?.writeText(text)}>Copy text</button>
+    </div>
+  )
+}
+
+const TEAM_STEPS = ['How many teams', 'Mascots to pick from', 'Captains', 'People', 'Start']
+
+// Teams and start: five steps, done before game night.
+function Teams({ data }) {
+  const { game, players, teams: saved } = data
+  const [step, setStep] = useDraft('teamsStep:' + game.code, 0)
+  const regulars = players.filter(p => !p.memorial && !bonusKind(p))
+  const bonus = players.filter(p => !p.memorial && bonusKind(p))
+  const count = saved?.length || game.settings?.teamCount || Math.max(2, Math.min(12, Math.round(regulars.length / 4)))
+  const teams = saved?.length ? saved : resizeTeams([], count)
+  const save = t => setTeams(game.code, t)
+  const go = i => { setStep(i); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  return (
+    <>
+      <div className="paper team-steps-head">
+        <h2>Teams and start</h2>
+        <ol className="team-steps">
+          {TEAM_STEPS.map((l, i) => <li key={l}><button className={step === i ? 'on' : i < step ? 'done' : ''} onClick={() => go(i)}><span>{i + 1}</span>{l}</button></li>)}
+        </ol>
+      </div>
+      {step === 0 && <TeamCount data={data} teams={teams} count={count} regulars={regulars} bonus={bonus} save={save} />}
+      {step === 1 && <MascotChoices data={data} count={count} />}
+      {step === 2 && <Captains data={data} teams={teams} save={save} />}
+      {step === 3 && <TeamPeople data={data} teams={teams} save={save} />}
+      {step === 4 && <StartNight data={data} />}
+      {step < 4 && (
+        <button className="next-step" onClick={() => go(step + 1)}>
+          <span className="next-label">Next: {TEAM_STEPS[step + 1]} <span aria-hidden="true">→</span></span>
+          <span className="next-why">{['Choose which mascots captains can pick from on game night.', 'Pick one captain for each team.', 'Put everyone on a team, with bonus players spread out.', 'Start game night when everyone is here.'][step]}</span>
+        </button>
+      )}
+    </>
+  )
+}
+
+function TeamCount({ data, teams, count, regulars, bonus, save }) {
+  const { game } = data
+  const set = n => { n = Math.max(2, Math.min(12, n)); updateGame(game.code, { settings: { teamCount: n } }); save(resizeTeams(teams, n)) }
+  const per = regulars.length / count
+  return (
+    <div className="paper">
+      <h3>How many teams?</h3>
+      <div className="big-count">
+        <button className="btn ghost" aria-label="One fewer team" disabled={count <= 2} onClick={() => set(count - 1)}>−</button>
+        <strong>{count}</strong>
+        <button className="btn ghost" aria-label="One more team" disabled={count >= 12} onClick={() => set(count + 1)}>+</button>
+      </div>
+      <p className="muted" style={{ textAlign: 'center' }}>{regulars.length} players, so about <strong>{Math.floor(per)}{per % 1 ? `–${Math.ceil(per)}` : ''}</strong> on each team{bonus.length > 0 && <>, plus {bonus.length} bonus {bonus.length === 1 ? 'player' : 'players'} spread across the teams</>}.</p>
+      {bonus.length > 0 && (
+        <p className="small muted" style={{ textAlign: 'center' }}>✨ Bonus players are everyone under 10 or 65 and up: {bonus.map(p => p.name).join(', ')}. They're shared out evenly on top of each team, and babies go with a parent.</p>
       )}
     </div>
   )
 }
 
-function Teams({ data }) {
-  const { game, players, links, teams, live } = data
-  const nav = useNavigate()
-  const [count, setCount] = useState(() => teams?.length || Math.max(2, Math.round(players.filter(p => !p.memorial).length / 4)))
+function MascotChoices({ data, count }) {
+  const { game } = data
+  const off = game.settings?.mascotsOff ?? []
+  const list = mascotsFor(game)
+  const on = list.filter(m => !off.includes(m.id)).length
+  const toggle = id => updateGame(game.code, { settings: { mascotsOff: off.includes(id) ? off.filter(x => x !== id) : [...off, id] } })
+  return (
+    <div className="paper">
+      <h3>Which mascots can captains pick?</h3>
+      <p className="muted">On game night each captain picks one of these for their team. Once a team has a mascot, the others can't pick it. Tap to include or leave one out.</p>
+      <p className={on < count ? 'warn-line' : 'small muted'}>{on} of {list.length} included{on < count ? `, but you have ${count} teams. Include at least ${count}.` : ` for ${count} teams.`}</p>
+      <div className="mascot-picks">
+        {list.map(m => (
+          <button key={m.id} className={`mascot-pick${off.includes(m.id) ? '' : ' on'}`} aria-pressed={!off.includes(m.id)} onClick={() => toggle(m.id)}>
+            <img src={mascotArt(m)} alt="" /><span>{m.name}</span><em>{off.includes(m.id) ? 'Left out' : '✓ Included'}</em>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Captains({ data, teams, save }) {
+  const { players, links } = data
   const [seed, setSeed] = useState(1)
-  const [confirmStart, setConfirmStart] = useState(false)
+  const can = players.filter(p => !p.memorial && !p.noPhone && (ageOf(p) ?? 30) >= 10)
+  const pick = (i, id) => save(teams.map((t, k) => {
+    const members = t.members.filter(m => m !== id)
+    if (k === i) return { ...t, captain: id || null, members: id ? [id, ...members.filter(m => m !== t.captain)] : members.filter(m => m !== t.captain) }
+    return { ...t, captain: t.captain === id ? null : t.captain, members }
+  }))
+  const suggest = () => {
+    const caps = suggestCaptains(players, links, teams.length, seed); setSeed(seed + 1)
+    save(teams.map((t, i) => ({ ...t, captain: caps[i] ?? null, members: caps[i] ? [caps[i], ...t.members.filter(m => m !== t.captain && !caps.includes(m))] : t.members.filter(m => m !== t.captain) })))
+  }
+  return (
+    <div className="paper">
+      <h3>Team captains</h3>
+      <p className="muted">Pip reads out the captains at the train station, and each captain gets a text to board their team. Captains need a phone, so people marked 📵 aren't listed.</p>
+      <button className="btn" onClick={suggest}>{teams.some(t => t.captain) ? '✨ Suggest different captains' : '✨ Suggest captains'}</button>
+      <div className="captain-list">
+        {teams.map((t, i) => (
+          <div key={t.id} className="captain-row" style={{ borderLeftColor: t.colour ?? TEAM_COLOURS[i] }}>
+            <strong>{teamLabel(t, i)}</strong>
+            <select aria-label={`Captain of ${teamLabel(t, i)}`} value={t.captain ?? ''} onChange={e => pick(i, e.target.value)}>
+              <option value="">Pick a captain…</option>
+              {can.filter(p => p.id === t.captain || !teams.some(x => x.captain === p.id)).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+            <CaptainText data={data} team={t} />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function TeamPeople({ data, teams, save }) {
+  const { players, links } = data
+  const [seed, setSeed] = useState(1)
   const nameOf = id => players.find(p => p.id === id)?.name ?? '?'
-  const make = s => setTeams(game.code, makeTeams(players, links, count, s))
-  const move = (id, to) => setTeams(game.code, teams.map((t, i) => ({ ...t, members: i === to ? [...t.members.filter(m => m !== id), id] : t.members.filter(m => m !== id) })))
-  const rename = (i, name) => setTeams(game.code, teams.map((t, k) => (k === i ? { ...t, name } : t)))
+  const kindOf = id => bonusKind(players.find(p => p.id === id))
+  const live = players.filter(p => !p.memorial)
+  const placed = new Set(teams.flatMap(t => t.members))
+  const loose = live.filter(p => !placed.has(p.id))
+  const suggest = () => {
+    const pinned = Object.fromEntries(teams.map((t, i) => [t.captain, i]).filter(([id]) => id))
+    const made = makeTeams(players, links, teams.length, seed, pinned); setSeed(seed + 1)
+    save(teams.map((t, i) => ({ ...t, members: made[i].members, captain: t.captain ?? made[i].captain })))
+  }
+  const move = (id, to) => save(teams.map((t, i) => ({ ...t, members: i === to ? [...t.members.filter(m => m !== id), id] : t.members.filter(m => m !== id), captain: i !== to && t.captain === id ? null : t.captain })))
+  const Row = ({ id, at }) => (
+    <li className="people-row">
+      <span>{id === teams[at]?.captain && <span title="Captain">⭐ </span>}{nameOf(id)}{kindOf(id) && <span className="bonus-tag">✨ {BONUS_LABEL[kindOf(id)]}</span>}{players.find(p => p.id === id)?.noPhone && <span title="No phone"> 📵</span>}</span>
+      <select aria-label={`Team for ${nameOf(id)}`} value={at ?? ''} onChange={e => e.target.value !== '' && move(id, Number(e.target.value))}>
+        {at == null && <option value="">Not on a team</option>}
+        {teams.map((x, k) => <option key={x.id} value={k}>{teamLabel(x, k)}</option>)}
+      </select>
+    </li>
+  )
+  return (
+    <>
+      <div className="paper">
+        <h3>Who's on each team</h3>
+        <p className="muted">Suggest teams spreads ages evenly, splits up couples and households, keeps each captain on their team, and shares out the ✨ bonus players: babies with a parent, kids 5 to 9 on different teams, and the 65+ crowd evenly. Move anyone with the drop-down.</p>
+        <button className="btn" onClick={suggest} disabled={live.length < 2}>{teams.some(t => t.members.some(m => m !== t.captain)) ? '✨ Suggest again' : '✨ Suggest teams'}</button>
+        {loose.length > 0 && (
+          <div className="loose"><strong>Not on a team yet ({loose.length})</strong><ul>{loose.map(p => <Row key={p.id} id={p.id} at={null} />)}</ul></div>
+        )}
+      </div>
+      <div className="stops" style={{ marginTop: 16 }}>
+        {teams.map((t, i) => {
+          const reg = t.members.filter(m => !kindOf(m)), bon = t.members.filter(m => kindOf(m))
+          return (
+            <div key={t.id} className="paper" style={{ borderTop: `8px solid ${t.colour ?? TEAM_COLOURS[i]}`, marginTop: 0 }}>
+              <h3 style={{ margin: 0 }}>{teamLabel(t, i)}</h3>
+              <div className="small muted">{reg.length} players{bon.length > 0 && ` + ${bon.length} bonus`} · 📱 {t.members.filter(id => !players.find(p => p.id === id)?.noPhone).length} with phones</div>
+              <ul className="people-list">{[...reg, ...bon].map(id => <Row key={id} id={id} at={i} />)}</ul>
+            </div>
+          )
+        })}
+      </div>
+    </>
+  )
+}
+
+function StartNight({ data }) {
+  const { game, teams, live } = data
+  const nav = useNavigate()
+  const [confirmStart, setConfirmStart] = useState(false)
   const deckSize = buildDeck(data).length
+  const missing = (teams ?? []).filter(t => !t.captain).length
+  const empty = (teams ?? []).filter(t => !t.members.length).length
   async function start() {
     if (live && !confirmStart) { setConfirmStart(true); return }
     await startNight(game.code, buildDeck(data, Date.now() % 100000))
     nav(`/gm/${game.code}`)
   }
   return (
-    <>
-      <div className="paper">
-        <h2>Fair teams</h2>
-        <p className="muted">Teams spread ages evenly and split up couples and households, so nobody's team is full of the people who know their facts. People marked 📵 No phone in People are spread out too, so every team has phones to answer on.</p>
-        <div className="row">
-          <label className="toggle" htmlFor="tc">Number of teams</label>
-          <input id="tc" type="number" min="2" max="12" value={count} onChange={e => setCount(Number(e.target.value))} style={{ width: 80 }} />
-          <button className="btn" onClick={() => { setSeed(seed + 1); make(seed + 1) }} disabled={players.length < 2}>{teams?.length ? 'Shuffle again' : 'Make teams'}</button>
-        </div>
+    <div className="paper">
+      <h2>Start game night</h2>
+      <p>{deckSize} questions are ready from what the family sent in and their profiles.</p>
+      {missing > 0 && <p className="warn-line">{missing} {missing === 1 ? 'team has' : 'teams have'} no captain yet.</p>}
+      {empty > 0 && <p className="warn-line">{empty} {empty === 1 ? 'team has' : 'teams have'} nobody on it yet.</p>}
+      <div className="row">
+        <button className="btn gold" onClick={start} disabled={!teams?.length || !deckSize || empty > 0}>{live ? (confirmStart ? 'Yes, restart from the beginning' : 'Restart game night') : 'Start game night'}</button>
+        {live && <a className="btn" href={`#/gm/${game.code}`}>Back to the game master panel</a>}
       </div>
-      {teams?.length > 0 && (
-        <div className="stops" style={{ marginTop: 16 }}>
-          {teams.map((t, i) => (
-            <div key={t.id} className="paper" style={{ borderTop: `8px solid ${t.colour ?? TEAM_COLOURS[i]}`, marginTop: 0 }}>
-              <input aria-label="Team name" value={t.name} onChange={e => rename(i, e.target.value)} style={{ fontWeight: 800 }} />
-              <Captain data={data} team={t} onPick={id => setTeams(game.code, teams.map((x, k) => (k === i ? { ...x, captain: id } : x)))} />
-              <div className="small muted">📱 {t.members.filter(id => !players.find(p => p.id === id)?.noPhone).length} with phones{t.members.some(id => players.find(p => p.id === id)?.noPhone) && ` · 📵 ${t.members.filter(id => players.find(p => p.id === id)?.noPhone).length} without`}</div>
-              <ul style={{ paddingLeft: 18 }}>
-                {t.members.map(id => (
-                  <li key={id} className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap', gap: 8 }}><span style={{ minWidth: 0 }}>{nameOf(id)}{players.find(p => p.id === id)?.noPhone && <span title="No phone" aria-label="no phone"> 📵</span>}</span>
-                    <select aria-label={`Move ${nameOf(id)}`} value={i} onChange={e => move(id, Number(e.target.value))} style={{ width: 'auto', maxWidth: '55%', padding: '2px 6px', flex: 'none' }}>{teams.map((x, k) => <option key={x.id} value={k}>{x.name}</option>)}</select>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      )}
-      <div className="paper">
-        <h2>Start game night</h2>
-        <p>{deckSize} questions are ready from what the family sent in and their profiles.</p>
-        <div className="row">
-          <button className="btn gold" onClick={start} disabled={!teams?.length || !deckSize}>{live ? (confirmStart ? 'Yes, restart from the beginning' : 'Restart game night') : 'Start game night'}</button>
-          {live && <a className="btn" href={`#/gm/${game.code}`}>Back to the game master panel</a>}
-        </div>
-        <p className="small muted">The TV is at <strong>#/tv/{game.code}</strong> and phones join by scanning the code on the TV.</p>
-      </div>
-    </>
+      <p className="small muted">The TV is at <strong>#/tv/{game.code}</strong> and phones join by scanning the code on the TV.</p>
+    </div>
   )
 }

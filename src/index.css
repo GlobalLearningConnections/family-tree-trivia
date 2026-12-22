@@ -290,3 +290,30 @@ input[type=date]::-webkit-calendar-picker-indicator { opacity: .8; cursor: point
 .mascot-count .btn { width: 46px; height: 46px; font-size: 26px; padding: 0; line-height: 1 }
 .mascot-grid > .paper.mascot-card { margin: 0 }
 .mascot-count .btn { display: inline-flex; align-items: center; justify-content: center }
+
+/* Teams steps */
+.team-steps { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 8px }
+.team-steps button { display: flex; align-items: center; gap: 8px; border: 2px solid #e3d3b8; background: #fff; border-radius: 999px; padding: 6px 14px 6px 6px; font: 700 15px 'Baloo 2', system-ui, sans-serif; cursor: pointer; color: #3a2430 }
+.team-steps button span { width: 28px; height: 28px; border-radius: 50%; background: #efe3cf; display: inline-flex; align-items: center; justify-content: center }
+.team-steps button.on { border-color: var(--red, #C8102E); background: #fff4f2 }
+.team-steps button.on span { background: var(--red, #C8102E); color: #fff }
+.team-steps button.done span { background: #2E9E4F; color: #fff }
+button.next-step { width: 100%; text-align: left; border: 0; cursor: pointer; font: inherit }
+.big-count { display: flex; align-items: center; justify-content: center; gap: 28px; margin: 8px 0 }
+.big-count strong { font: 800 76px/1 'Berkshire Swash', serif; min-width: 90px; text-align: center; color: var(--red, #C8102E) }
+.big-count .btn { width: 64px; height: 64px; font-size: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center }
+.warn-line { color: var(--red, #C8102E); font-weight: 700 }
+.mascot-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 10px }
+.mascot-pick { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px; border-radius: 16px; border: 3px solid #e3d3b8; background: #f3eee6; cursor: pointer; font: 700 15px 'Baloo 2', system-ui, sans-serif; filter: grayscale(.85); opacity: .6 }
+.mascot-pick img { height: 110px }
+.mascot-pick em { font-style: normal; font-size: 13px; color: #8a7a6a }
+.mascot-pick.on { filter: none; opacity: 1; border-color: #2E9E4F; background: #fff }
+.mascot-pick.on em { color: #2E9E4F }
+.captain-list { display: grid; gap: 10px; margin-top: 14px }
+.captain-row { display: grid; grid-template-columns: 110px minmax(180px, 280px) 1fr; gap: 12px; align-items: center; padding: 10px 12px; border-left: 8px solid; border-radius: 12px; background: #fff }
+@media (max-width: 760px) { .captain-row { grid-template-columns: 1fr } }
+.people-list, .loose ul { list-style: none; padding: 0; margin: 8px 0 0 }
+.people-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px dashed #eadfcb }
+.people-row select { width: auto; max-width: 52%; padding: 2px 6px; flex: none }
+.bonus-tag { margin-left: 6px; font-size: 12px; background: #fff1c2; color: #8a5a00; border-radius: 999px; padding: 1px 8px; white-space: nowrap }
+.loose { margin-top: 12px; padding: 10px 12px; background: #fff4f2; border-radius: 12px }

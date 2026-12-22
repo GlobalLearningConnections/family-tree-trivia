@@ -1,0 +1,48 @@
+import { describe, it, expect } from 'vitest'
+import { makeTeams, bonusKind, suggestCaptains, resizeTeams } from './teams.js'
+
+const yr = new Date().getFullYear()
+const P = (id, age, extra = {}) => ({ id, name: id, birthday: `${yr - age}-01-01`, phone: '555', ...extra })
+const players = [
+  ...Array.from({ length: 16 }, (_, i) => P('a' + i, 25 + i * 2)),
+  P('quinn', 7), P('nova', 6), P('baby1', 1), P('baby2', 2), P('gma', 80), P('gpa', 82), P('nan', 70),
+]
+const links = [
+  { type: 'married', a: 'a0', b: 'a1' }, { type: 'parent', a: 'a0', b: 'baby1' }, { type: 'parent', a: 'a1', b: 'baby1' },
+  { type: 'parent', a: 'a5', b: 'baby2' }, { type: 'parent', a: 'a2', b: 'quinn' }, { type: 'parent', a: 'a2', b: 'nova' },
+]
+
+describe('bonus players', () => {
+  it('knows who is a bonus player', () => {
+    expect(bonusKind(P('x', 3))).toBe('baby')
+    expect(bonusKind(P('x', 8))).toBe('mini')
+    expect(bonusKind(P('x', 66))).toBe('elder')
+    expect(bonusKind(P('x', 30))).toBe(null)
+    expect(bonusKind({ id: 'x' })).toBe(null)
+  })
+  for (const seed of [1, 2, 3, 4, 5]) it(`spreads them fairly (seed ${seed})`, () => {
+    const t = makeTeams(players, links, 4, seed)
+    const teamOf = id => t.findIndex(x => x.members.includes(id))
+    expect(teamOf('quinn')).not.toBe(teamOf('nova'))
+    expect([teamOf('a0'), teamOf('a1')]).toContain(teamOf('baby1'))
+    expect(teamOf('baby2')).toBe(teamOf('a5'))
+    const regular = t.map(x => x.members.filter(m => !bonusKind(players.find(p => p.id === m))).length)
+    expect(Math.max(...regular) - Math.min(...regular)).toBeLessThanOrEqual(1)
+    const bonus = t.map(x => x.members.filter(m => bonusKind(players.find(p => p.id === m))).length)
+    expect(Math.max(...bonus) - Math.min(...bonus)).toBeLessThanOrEqual(2)
+    expect(t.flatMap(x => x.members).length).toBe(players.length)
+  })
+  it('keeps chosen captains on their team', () => {
+    const caps = suggestCaptains(players, links, 4, 2)
+    expect(new Set(caps).size).toBe(4)
+    expect(caps).not.toContain('gma')
+    const pinned = Object.fromEntries(caps.map((id, i) => [id, i]))
+    const t = makeTeams(players, links, 4, 2, pinned)
+    caps.forEach((id, i) => { expect(t[i].members).toContain(id); expect(t[i].captain).toBe(id) })
+  })
+  it('resizes teams', () => {
+    const t = resizeTeams([{ id: 't0', name: 'Team 1', members: ['a'] }], 3)
+    expect(t.length).toBe(3); expect(t[0].members).toEqual(['a'])
+    expect(resizeTeams(t, 2).length).toBe(2)
+  })
+})

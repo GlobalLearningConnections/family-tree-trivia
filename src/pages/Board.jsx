@@ -70,7 +70,7 @@ export default function Board() {
       {!mine?.name && <div className="badge">Step 1 of 2</div>}
       <h2>Pick your team name</h2>
       <div className="name-picks">
-        {mascotsFor(data.game).filter(m => !(data.game.settings?.mascotsOff ?? []).includes(m.id)).map(m => (
+        {mascotsFor(data.game).filter(m => !(data.game.settings?.mascotsOff ?? []).includes(m.id) && !Object.entries(data.live?.boarded ?? {}).some(([id, v]) => id !== team.id && (v.name ?? '').trim().toLowerCase() === m.name.toLowerCase())).map(m => (
           <button type="button" key={m.id} className={`name-pick${name === m.name ? ' on' : ''}`} onClick={() => setName(m.name)}>
             <img src={mascotArt(m)} alt="" /><span>{m.name}</span>
           </button>
