@@ -35,7 +35,9 @@
 .vmap-keeper .vmap-shade { transform-origin: 50% 98%; transform: skewX(var(--lean, 24deg)) scaleY(-.2); filter: brightness(0) blur(2px); opacity: .38 }
 .vmap-keeper:is(.portraits, .globe) { --lean: -24deg }
 .vmap-keeper.carols { --lean: 0deg }
-.vmap-body { position: absolute; inset: 0; transform-origin: 50% 98%; animation: vmap-idle var(--t) ease-in-out var(--d) infinite }
+.vmap-keeper .vmap-stand { inset: auto; left: 50%; width: auto; max-width: none; transform: translateX(-50%); filter: drop-shadow(0 3px 3px rgba(38,14,70,.55)) }
+.vmap-keeper:has(.vmap-stand)::before { z-index: 1 }
+.vmap-body { z-index: 1; position: absolute; inset: 0; transform-origin: 50% 98%; animation: vmap-idle var(--t) ease-in-out var(--d) infinite }
 @keyframes vmap-idle { 0%, 100% { transform: rotate(-1.4deg) } 25%, 75% { transform: scale(.992, 1.018) } 50% { transform: rotate(1.4deg) } }
 /* a pool of lantern light behind them and a bright edge, so they stand out from the painting */
 .vmap-body::before { content: ''; position: absolute; inset: -14% -30% -6%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,226,150,.75), rgba(255,190,90,.35) 60%, transparent) }

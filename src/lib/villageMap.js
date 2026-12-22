@@ -22,10 +22,11 @@ export const BUILDINGS = {
 // already lit like the painting. feet: where they stand [x, y]. tall: their height,
 // always less than door, the height of the door there (or the nearest thing to one).
 // art: the size of the full drawing, which the effects in Keeper.jsx are measured on.
+// stand: what they stand on, <stop>-stand.webp [width, height, how far its floor is below its top].
 // sings: has a <stop>-sing.webp open mouth. A stop with no character yet isn't listed.
 export const KEEPERS = {
   express: { name: 'Pip', feet: [126, 960], tall: 58, door: 59, art: [560, 948] },
-  tales: { name: HOSTS.tales.name, feet: [522, 955], tall: 63, door: 64, art: [480, 685], sings: true },
+  tales: { name: HOSTS.tales.name, feet: [526, 933], tall: 63, door: 64, art: [480, 685], sings: true, stand: [96, 27, 8] },
   jar: { name: HOSTS.jar.name, feet: [1564, 675], tall: 66, door: 67, art: [455, 734] },
   portraits: { name: HOSTS.portraits.name, feet: [1099, 1009], tall: 90, door: 100, art: [500, 725] },
   globe: { name: HOSTS.globe.name, feet: [1598, 1006], tall: 76, door: 77, art: [500, 758] },
