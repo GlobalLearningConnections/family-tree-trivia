@@ -213,7 +213,7 @@ input[type=date]::-webkit-calendar-picker-indicator { opacity: .8; cursor: point
 /* Magical train: engine + one car per team */
 .magic-train { width: 100%; }
 .magic-train svg { width: 100%; height: auto; display: block; overflow: visible; }
-.magic-train .mt-name { font: 800 15px 'Baloo 2', system-ui, sans-serif; fill: #3B1F2B; }
+.magic-train .mt-name { font: 800 16px 'Baloo 2', system-ui, sans-serif; fill: #FFF6E0; paint-order: stroke; stroke: rgba(40,15,30,.55); stroke-width: 2.5px; }
 .magic-train .mt-role { font: 800 13px 'Baloo 2', system-ui, sans-serif; fill: #3B1F2B; }
 .magic-train .mt-pts { font: 800 16px 'Baloo 2', system-ui, sans-serif; fill: #3B1F2B; }
 .magic-train .mt-glow { filter: drop-shadow(0 0 4px rgba(255, 220, 140, .9)); }
@@ -255,3 +255,12 @@ input[type=date]::-webkit-calendar-picker-indicator { opacity: .8; cursor: point
 .magic-train .mt-spark { transform-box: fill-box; transform-origin: center; animation: mt-spark 1.9s ease-in-out infinite; }
 @keyframes mt-twinkle { from { opacity: .25 } to { opacity: .9 } }
 @keyframes mt-spark { 0%, 100% { opacity: 0; scale: .3 } 50% { opacity: 1; scale: 1 } }
+
+/* Team name picks on the captain's phone */
+.name-picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 10px }
+.name-pick { display: grid; gap: 4px; padding: 6px; border-radius: 12px; border: 2px solid transparent; background: #fff8ea; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); cursor: pointer; text-align: center }
+.name-pick img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 9px }
+.name-pick.on { border-color: var(--red); background: #ffe9d2 }
+.team-chip { display: flex; align-items: center; gap: 10px; margin-bottom: 10px }
+.team-chip img { width: 52px; height: 52px; border-radius: 10px; object-fit: cover }
+.team-chip strong { flex: 1; font-size: 18px }

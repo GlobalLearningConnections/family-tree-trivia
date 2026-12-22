@@ -1,4 +1,5 @@
-import MagicTrain, { trainWidth } from '../components/MagicTrain.jsx'
+import MagicTrain from '../components/MagicTrain.jsx'
+import { trainWidth } from '../lib/trainSize.js'
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import QRCode from 'qrcode'
@@ -6,7 +7,7 @@ import { useGame } from '../lib/useGame.js'
 import { current } from '../lib/night.js'
 import { timeLeft, clueIndex } from '../lib/steps.js'
 import { totals, trainOrder, scoreQuestion, pollTop, awards } from '../lib/score.js'
-import { STOPS } from '../lib/challenges.js'
+import { STOPS, teamArt } from '../lib/challenges.js'
 import { useNow } from '../lib/useNow.js'
 import Garland from '../components/Garland.jsx'
 import Elf from '../components/Elf.jsx'
@@ -115,18 +116,18 @@ function Boarding({ data, now }) {
   const [qr, setQr] = useState('')
   useEffect(() => { QRCode.toDataURL(url, { margin: 1, width: 240, color: { dark: '#2A1A33', light: '#FFF6E0' } }).then(setQr) }, [url])
   const b = data.live.boarded ?? {}
-  const aboard = data.teams.filter(t => b[t.id]).sort((x, y) => b[x.id].at - b[y.id].at)
+  const aboard = data.teams.filter(t => b[t.id]?.at != null).sort((x, y) => b[x.id].at - b[y.id].at)
   const latest = [...aboard].reverse().find(t => b[t.id].photo)
-  const fresh = latest && now - (b[latest.id].photoAt ?? b[latest.id].at) < 9000
+  const fresh = latest && now - (b[latest.id].photoAt ?? b[latest.id].at ?? 0) < 9000
   return (
     <div className="boarding">
       <div className="station-sign">
         <h2>Roll Call</h2>
         {data.teams.map(t => (
-          <div key={t.id} className={`sign-row${b[t.id] ? ' aboard' : ''}`}>
-            {b[t.id]?.photo ? <img src={b[t.id].photo} alt="" /> : <span className="sign-dot" style={{ background: t.colour }} />}
-            <span><strong>{nameOfP(data, t.captain) || t.name}</strong>{b[t.id] ? <em> · {t.name}</em> : <em> · waiting…</em>}</span>
-            {b[t.id] && <span className="tick">✓</span>}
+          <div key={t.id} className={`sign-row${b[t.id]?.at != null ? ' aboard' : ''}`} style={{ '--team': t.colour }}>
+            {b[t.id]?.photo ? <img src={b[t.id].photo} alt="" /> : b[t.id]?.name ? <img src={teamArt(t.name)} alt="" onError={e => { e.currentTarget.style.visibility = 'hidden' }} /> : <span className="sign-dot" style={{ background: t.colour }} />}
+            <span><strong>{nameOfP(data, t.captain) || t.name}</strong>{b[t.id]?.at != null ? <em> · {t.name}</em> : b[t.id]?.name ? <em> · {t.name}, taking photo…</em> : <em> · waiting…</em>}</span>
+            {b[t.id]?.at != null && <span className="tick">✓</span>}
           </div>
         ))}
       </div>

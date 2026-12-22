@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useGame, shrinkPhoto } from '../lib/useGame.js'
 import { board, uploadPhoto } from '../lib/store.js'
-import { TEAM_NAMES } from '../lib/challenges.js'
+import { TEAM_NAMES, teamArt } from '../lib/challenges.js'
 import Garland from '../components/Garland.jsx'
 
-// The captain's boarding pass: a team photo, then a team name. Teams join the train
-// in the order their photos arrive, so the last crew aboard rides the Caboose.
+// The captain's boarding pass: pick a team name, then send the crew photo. Teams join
+// the train in the order their photos arrive, so the last crew aboard rides the Caboose.
 export default function Board() {
   const { code, team: teamParam } = useParams()
   const data = useGame(code)
@@ -37,7 +37,7 @@ export default function Board() {
   }
   const crew = team.members.map(nameOf).filter(Boolean)
   const mine = data.live?.boarded?.[team.id]
-  const order = Object.entries(data.live?.boarded ?? {}).sort((a, b) => a[1].at - b[1].at).map(([id]) => id)
+  const order = Object.entries(data.live?.boarded ?? {}).filter(([, v]) => v.at != null).sort((a, b) => a[1].at - b[1].at).map(([id]) => id)
   const place = order.indexOf(team.id)
   const head = (
     <div className="paper board-head" style={{ borderTop: `8px solid ${team.colour}` }}>
@@ -45,7 +45,7 @@ export default function Board() {
       <div><strong>Your crew:</strong> {crew.join(', ')}</div>
     </div>
   )
-  if (!data.live) return <Shell>{head}<div className="paper"><h2>The train hasn't pulled in yet</h2><p>Keep this page open. When the elf calls your name at the station, you'll take your crew's photo here.</p></div></Shell>
+  if (!data.live) return <Shell>{head}<div className="paper"><h2>The train hasn't pulled in yet</h2><p>Keep this page open. When the elf calls your name at the station, you'll pick your team name and take your crew's photo here.</p></div></Shell>
 
   async function sendPhoto() {
     setBusy(true); setErr('')
@@ -64,12 +64,32 @@ export default function Board() {
     try { await board(code, team.id, { name: n }); setRenaming(false) } finally { setBusy(false) }
   }
 
-  if (!mine) {
+  const nameForm = (
+    <form onSubmit={saveName}>
+      {!mine?.name && <div className="badge">Step 1 of 2</div>}
+      <h2>Pick your team name</h2>
+      <div className="name-picks">
+        {TEAM_NAMES.map(n => (
+          <button type="button" key={n} className={`name-pick${name === n ? ' on' : ''}`} onClick={() => setName(n)}>
+            <img src={teamArt(n)} alt="" onError={e => { e.currentTarget.style.display = 'none' }} /><span>{n}</span>
+          </button>
+        ))}
+      </div>
+      <input aria-label="Team name" maxLength={30} placeholder="Or type your own" value={name ?? ''} onChange={e => setName(e.target.value)} />
+      <button className="btn big-btn" disabled={busy || !(name ?? '').trim()}>{mine?.name ? 'Save new name' : 'Next: our crew photo'}</button>
+    </form>
+  )
+  if (!mine?.name || renaming) return <Shell>{head}<div className="paper board-step">{nameForm}</div></Shell>
+
+  if (mine.at == null || !mine.photo) {
     return (
       <Shell>
         {head}
         <div className="paper board-step">
-          <div className="badge">Step 1 of 2</div>
+          <div className="team-chip"><img src={teamArt(mine.name)} alt="" onError={e => { e.currentTarget.style.display = 'none' }} /><strong>{mine.name}</strong>
+            <button className="btn ghost small" onClick={() => { setName(mine.name); setRenaming(true) }}>Change</button></div>
+          {mine.at != null && <p className="small muted">A game master put you on the train as car {place + 1}. Add your photo any time.</p>}
+          <div className="badge">Step 2 of 2</div>
           <h2>Take a picture of your group to begin</h2>
           <p className="muted">Squeeze everyone in! The faster your photo arrives, the closer your car rides to the engine.</p>
           {shot && <img className="board-shot" src={shot} alt="Your crew photo" />}
@@ -84,31 +104,16 @@ export default function Board() {
       </Shell>
     )
   }
-  const named = !!data.live.boarded[team.id].name && !renaming
   return (
     <Shell>
       {head}
-      <div className="paper board-step">
-        {mine.photo && <img className="board-shot" src={mine.photo} alt="Your crew photo" />}
-        <p className="big" style={{ textAlign: 'center', margin: '6px 0' }}>You're aboard! Car {place + 1} of {teams.length}{place === 0 ? ', right behind the engine!' : ''}</p>
-        {!named ? (
-          <form onSubmit={saveName}>
-            <div className="badge">Step 2 of 2</div>
-            <h2>Pick your team name</h2>
-            <input aria-label="Team name" maxLength={30} placeholder="Like The Snow Angels" value={name ?? ''} onChange={e => setName(e.target.value)} autoFocus />
-            <div className="row" style={{ marginTop: 8, gap: 6 }}>
-              {TEAM_NAMES.slice(0, 6).map(n => <button type="button" key={n} className="btn ghost small" onClick={() => setName('The ' + n)}>The {n}</button>)}
-            </div>
-            <button className="btn big-btn" disabled={busy || !(name ?? '').trim()}>Put our name on the train</button>
-          </form>
-        ) : (
-          <div style={{ textAlign: 'center' }}>
-            <h2>{team.name}</h2>
-            <p>Your name is on the train. Eyes on the TV!</p>
-            <button className="btn ghost small" onClick={() => { setName(team.name); setRenaming(true) }}>Change name</button>
-            <p className="small muted" style={{ marginTop: 12 }}>Everyone can answer questions from <Link to={`/play/${code}`}>the game page</Link>.</p>
-          </div>
-        )}
+      <div className="paper board-step" style={{ textAlign: 'center' }}>
+        <img className="board-shot" src={mine.photo} alt="Your crew photo" />
+        <h2>{mine.name}</h2>
+        <p className="big" style={{ margin: '6px 0' }}>You're aboard! Car {place + 1} of {teams.length}{place === 0 ? ', right behind the engine!' : ''}</p>
+        <p>Eyes on the TV!</p>
+        <button className="btn ghost small" onClick={() => { setName(mine.name); setRenaming(true) }}>Change name</button>
+        <p className="small muted" style={{ marginTop: 12 }}>Everyone can answer questions from <Link to={`/play/${code}`}>the game page</Link>.</p>
       </div>
     </Shell>
   )
