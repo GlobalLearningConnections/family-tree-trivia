@@ -532,3 +532,15 @@ input.age-missing { border-color: #e88 ; background: #fff2f2 }
 @keyframes figgy-conduct { 0%, 100% { transform: rotate(-4deg) translateY(0) } 25% { transform: rotate(0) translateY(-1.2vh) } 50% { transform: rotate(4deg) translateY(0) } 75% { transform: rotate(0) translateY(-1.2vh) } }
 @media (prefers-reduced-motion: reduce) { .conducting .host-char.figgy img, .k-line.turn, .k-line.now { animation: none } }
 .pack-btn { cursor: pointer; display: inline-flex }
+
+.vote-count { font-family: 'Berkshire Swash', serif; font-size: 5vh; color: #C2185B; margin: 1vh 0 }
+.tv-safety { display: flex; gap: 8px; justify-content: center; margin-top: 1.2vh; opacity: .55 }
+.tv-safety:hover { opacity: 1 }
+.tv-safety .btn { font-size: 1.6vh; min-height: 0; padding: 4px 10px }
+
+.show-curtain { border: 0; width: 100vw; height: 100vh; cursor: pointer; display: grid; place-items: center; background-size: cover; background-position: center; font: inherit }
+.curtain-card { display: grid; gap: 2vh; padding: 5vh 6vw; text-align: center; max-width: 70vw }
+.curtain-title { font-family: 'Berkshire Swash', serif; font-size: 6vh; color: #9a4a10 }
+.curtain-go { font-size: 4.2vh; font-weight: 800; color: #C2185B; animation: curtain-pulse 1.6s ease-in-out infinite }
+.curtain-note { font-size: 2.2vh; opacity: .75 }
+@keyframes curtain-pulse { 50% { transform: scale(1.05) } }

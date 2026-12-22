@@ -105,3 +105,11 @@ describe('Carol-oke studio', () => {
     expect(studioStatus({ vocal: 1, inst: 1, lines: [{ text: 'a', t: 1 }, { text: 'b', t: 2 }], sing: 1 }).ready).toBe(true)
   })
 })
+
+describe('pasting lyrics over found phrases', () => {
+  it('keeps the times of auto lines by position', async () => {
+    const { setLyricText } = await import('./studio.js')
+    const rec = { lines: [{ text: '♪ Line 1', t: 21.4, auto: true }, { text: '♪ Line 2', t: 35.3, auto: true }] }
+    expect(setLyricText(rec, 'First words\nSecond words\nThird')).toEqual([{ text: 'First words', t: 21.4 }, { text: 'Second words', t: 35.3 }, { text: 'Third', t: null }])
+  })
+})

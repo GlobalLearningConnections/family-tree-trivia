@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import QRCode from 'qrcode'
 import { useGame } from '../lib/useGame.js'
-import { current } from '../lib/night.js'
+import { current, goTo, skipIndex } from '../lib/night.js'
 import { timeLeft, clueIndex } from '../lib/steps.js'
 import { totals, trainOrder, scoreQuestion, pollTop, awards } from '../lib/score.js'
 import { STOPS, teamArt } from '../lib/challenges.js'
@@ -21,6 +21,7 @@ import YouTubePlayer from '../components/YouTubePlayer.jsx'
 import Karaoke from '../components/Karaoke.jsx'
 import { loadStudio, studioStatus, startOf, dropOf, endOf } from '../lib/studio.js'
 import { decode, Mix, unlockAudio, audioOn } from '../lib/mixer.js'
+import { showStarted, startShow } from '../lib/tvSession.js'
 import { crierOpen, crierFib, STORY_GAP } from '../lib/crier.js'
 import '../tv.css'
 
@@ -31,6 +32,18 @@ export default function Tv() {
   const { code } = useParams()
   const data = useGame(code)
   const now = useNow(250)
+  const [go, setGo] = useState(showStarted)
+  // One click on the laptop starts the show: sound, voices, full screen, stays awake.
+  if (!go) return (
+    <button className="tv show-curtain" style={{ backgroundImage: `url(${art('village')})` }} onClick={() => { startShow(); setGo(true) }}>
+      <Garland />
+      <span className="tv-card curtain-card">
+        <span className="curtain-title">{data?.game ? `The ${data.game.family} Christmas Village` : 'The Christmas Village'}</span>
+        <span className="curtain-go">✨ Click anywhere to start the show ✨</span>
+        <span className="curtain-note">Turns on the sound and full screen, and keeps this laptop awake. After this, run everything from your phone.</span>
+      </span>
+    </button>
+  )
   if (!data) return <div className="tv"><Garland /></div>
   if (!data.live) return <div className="tv" style={{ backgroundImage: `url(${art('village')})` }}><Garland /><div className="tv-center"><div className="tv-card"><h1>The {data.game.family} Christmas Village</h1><p>Game night hasn't started yet.</p></div></div></div>
   const { step, q } = current(data)
@@ -85,7 +98,7 @@ const listNames = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')
 
 // Pip the elf unrolls the magic scroll and reads each captain and their crew.
 function RollCall({ data, now }) {
-  const [voice, setVoice] = useState(false)
+  const [voice, setVoice] = useState(showStarted)
   const teams = data.teams
   const shown = Math.min(teams.length, Math.max(0, Math.floor((now - data.live.at - 2500) / PER_NAME) + 1))
   const reading = shown > 0 && shown <= teams.length && now - data.live.at - 2500 - (shown - 1) * PER_NAME < 3600
@@ -231,7 +244,7 @@ function Question({ q, data, now, reveal }) {
             {reveal && <div className="portrait-name">{q.options.find(o => o.id === q.answer)?.label}</div>}
           </div>
         )}
-        {q.kind === 'sing' && <Studio key={q.id} q={q} team={teams.find(t => t.id === q.team)} votes={votes} reveal={reveal} singing={live.singAt != null && live.q === q.id} game={data.game} playAt={live.playAt} />}
+        {q.kind === 'sing' && <Studio key={q.id} q={q} team={teams.find(t => t.id === q.team)} votes={votes} reveal={reveal} singing={live.singAt != null && live.q === q.id} game={data.game} playAt={live.playAt} data={data} />}
         {q.globe && <SnowGlobe q={q} reveal={reveal} clue={clue} />}
         {q.kind === 'clues' && !q.globe && <ol className="clues">{q.clues.slice(0, clue + 1).map((c, i) => <li key={i}>{c}</li>)}</ol>}
         {q.kind === 'number' && reveal && <p className={`answer-big${q.stop === 'jar' ? ' jar-answer' : ''}`}>{q.answer}</p>}
@@ -293,7 +306,7 @@ function Stories({ q, reveal, now, at }) {
 }
 
 function CrierBox({ q, reveal, now, at }) {
-  const [voice, setVoice] = useState(false)
+  const [voice, setVoice] = useState(showStarted)
   const t = now - at
   const n = q.options.length
   const reading = reveal ? t < 4200 : t < 1800 + n * STORY_GAP
@@ -317,7 +330,7 @@ function CrierBox({ q, reveal, now, at }) {
 // Peppermint Predictions: Miss Puff sneaks sweets while teams guess, gasps when a
 // team locks in, then tips out the jar over the closest team.
 function PuffBox({ q, reveal, now, at, winners, lastLock }) {
-  const [voice, setVoice] = useState(false)
+  const [voice, setVoice] = useState(showStarted)
   const t = now - at
   const H = HOSTS.jar
   const gasping = !reveal && lastLock > 0 && now - lastLock < 4500
@@ -343,7 +356,7 @@ function PuffBox({ q, reveal, now, at, winners, lastLock }) {
 // Baby, It's Cold Outside: Monsieur Flashbulb fusses under his camera cloth while
 // teams guess, then one soft flash and the grown-up's name appears.
 function FlashBox({ q, reveal, now, at }) {
-  const [voice, setVoice] = useState(false)
+  const [voice, setVoice] = useState(showStarted)
   const t = now - at
   const H = HOSTS.portraits
   const name = q.options.find(o => o.id === q.answer)?.label ?? ''
@@ -385,7 +398,7 @@ function SnowGlobe({ q, reveal, clue }) {
 }
 
 function FlurryBox({ q, reveal, now, at, clue }) {
-  const [voice, setVoice] = useState(false)
+  const [voice, setVoice] = useState(showStarted)
   const t = now - at
   const H = HOSTS.globe
   const name = q.options.find(o => o.id === q.answer)?.label ?? ''
@@ -416,8 +429,11 @@ function Studio(props) {
   const { q, game, playAt, reveal, singing } = props
   const [rec, setRec] = useState(undefined)
   const [mix, setMix] = useState(null)
-  const [, setTick] = useState(0)
+  const [tick, setTick] = useState(0)
   const sent = useRef(false)
+  const moved = useRef(false)
+  const [paused, setPaused] = useState(null)
+  const [doneAt, setDoneAt] = useState(null)
   useEffect(() => {
     let on = true
     loadStudio(game.code, q.song.title).then(async r => {
@@ -431,20 +447,58 @@ function Studio(props) {
     return () => { on = false }
   }, [game.code, q.id, q.song.title])
   useEffect(() => () => mix?.stop(), [mix])
-  const begin = () => { if (mix && rec) { mix.play(startOf(rec), dropOf(rec), endOf(rec)); sent.current = false } }
-  const start = async () => { await unlockAudio(); begin(); setTick(t => t + 1) }
+  const begin = () => { if (mix && rec) { mix.play(startOf(rec), dropOf(rec), endOf(rec)); sent.current = false; setPaused(null); setDoneAt(null) } }
+  // Safety net: pause and carry on from the same spot.
+  const pause = () => { const p = mix?.pos(); if (p == null) return; mix.stop(); setPaused(p) }
+  const resume = async () => { await unlockAudio(); mix.play(paused, dropOf(rec), endOf(rec)); setPaused(null) }
+  const host = isHost(game.code)
+  const data = props.data
+  // Commands from the game master's phone: pause, keep going, start over.
+  const cmd = data?.live?.studioCmd
+  const seen = useRef(cmd?.at ?? 0)
+  useEffect(() => {
+    if (!cmd || cmd.at <= seen.current || cmd.q !== q.id || !mix || !rec) return
+    seen.current = cmd.at
+    unlockAudio().then(() => {
+      if (cmd.kind === 'pause' && mix.playing()) pause()
+      else if (cmd.kind === 'resume' && paused != null) resume()
+      else if (cmd.kind === 'restart') begin()
+    })
+  }, [cmd?.at, mix, rec]) // eslint-disable-line react-hooks/exhaustive-deps
+  const stepNow = data?.live?.step
+  const start = async () => { await unlockAudio(); begin(); setTick(Date.now()) }
   // The game master's "Play on the TV" button.
   useEffect(() => { if (playAt && mix && rec && !reveal) unlockAudio().then(begin) }, [playAt, mix, rec]) // eslint-disable-line react-hooks/exhaustive-deps
   // Redraw often so the words keep time, and call for the team at the drop.
   useEffect(() => {
     if (!mix) return
     const id = setInterval(() => {
-      setTick(t => t + 1)
+      setTick(Date.now())
       const p = mix.pos()
       if (p != null && rec && p >= dropOf(rec) && !sent.current && !singing && isHost(game.code)) { sent.current = true; setLive(game.code, { singAt: clockNow() }) }
+      // The song has finished: start the voting countdown.
+      if (p != null && rec && p >= endOf(rec) + 2.2) { mix.stop(); setDoneAt(d => d ?? Date.now()) }
     }, 80)
     return () => clearInterval(id)
   }, [mix, rec, singing, game.code])
+  // Runs itself like a movie: after the song, voting time, then the answer and stars,
+  // then on to the next team's song (which waits for Play). Only the TV laptop moves the night.
+  const VOTE_S = 15, SHOW_S = 12
+  const left = doneAt ? Math.max(0, VOTE_S - Math.floor((tick - doneAt) / 1000)) : null
+  useEffect(() => {
+    if (!host || !data || reveal || !doneAt || moved.current) return
+    const id = setTimeout(() => { if (current(data).step.q === q.id && data.live.step === stepNow) { moved.current = true; goTo(data, stepNow + 1) } }, VOTE_S * 1000 - (Date.now() - doneAt))
+    return () => clearTimeout(id)
+  }, [host, data, reveal, doneAt, q.id, stepNow])
+  useEffect(() => {
+    if (!host || !data || !reveal) return
+    const { steps } = current(data), nx = steps[stepNow + 1]
+    const nq = nx?.type === 'q' ? data.deck.find(x => x.id === nx.q) : null
+    if (nq?.kind !== 'sing') return
+    // Timed from when the answer went up, so a TV refresh doesn't restart the wait.
+    const id = setTimeout(() => { if (data.live.step === stepNow) goTo(data, stepNow + 1) }, Math.max(500, SHOW_S * 1000 - (clockNow() - (data.live.at ?? clockNow()))))
+    return () => clearTimeout(id)
+  }, [host, data, reveal, stepNow])
   // Figgy conducts to the beat while the music plays.
   const pos = mix?.pos()
   const on = pos != null && rec && pos < endOf(rec) + 2
@@ -460,7 +514,14 @@ function Studio(props) {
     <div className="lyrics studio-tv">
       <div className="lyrics-title">🎵 {q.song.title}</div>
       {!reveal && <Karaoke rec={rec} pos={pos} big />}
-      {!reveal && !mix.playing() && <button className="btn gold tv-play" onClick={start}>▶ Start the music</button>}
+      {!reveal && !mix.playing() && paused == null && !doneAt && <button className="btn gold tv-play" onClick={start}>▶ Play when {props.team?.name ?? 'the team'} is ready</button>}
+      {!reveal && paused != null && <button className="btn gold tv-play" onClick={resume}>▶ Keep going</button>}
+      {!reveal && doneAt && <div className="vote-count">⭐ Vote now! {left}s</div>}
+      {!reveal && host && (mix.playing() || paused != null || doneAt) && <div className="tv-safety">
+        {mix.playing() && <button className="btn ghost small" onClick={pause}>⏸ Pause</button>}
+        <button className="btn ghost small" onClick={begin}>↺ Start over</button>
+        {data && <button className="btn ghost small" onClick={() => { mix.stop(); goTo(data, skipIndex(data)) }}>⏭ Skip this team</button>}
+      </div>}
       {!reveal && mix.playing() && !audioOn() && <button className="btn gold tv-play" onClick={start}>🔊 Click once to let the music play</button>}
       {singing && !reveal && <div className="star-count">Everyone else: rate them on your phone · {Object.keys(props.votes).length} in</div>}
       {reveal && <><div style={{ opacity: .75, fontSize: "2.6vh" }}>The line was</div><Karaoke rec={rec} pos={null} answer big /><StarResult {...props} /></>}
@@ -512,7 +573,7 @@ function Lyrics({ q, team, votes, reveal, singing, game, playAt }) {
 }
 
 function FiggyBox({ q, team, votes, reveal, now, at, singAt }) {
-  const [voice, setVoice] = useState(false)
+  const [voice, setVoice] = useState(showStarted)
   const H = HOSTS.carols
   const tn = team?.name ?? 'team'
   const ts = singAt != null ? now - singAt : null

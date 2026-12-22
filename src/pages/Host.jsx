@@ -520,26 +520,45 @@ function Settings({ data }) {
         <div><label htmlFor="sn">Seconds for number questions</label><input id="sn" type="number" min="10" max="180" value={s.numberSeconds} onChange={e => set({ numberSeconds: Number(e.target.value) })} /></div>
       </div>
       <label className="toggle" style={{ marginTop: 14 }}><input type="checkbox" checked={s.bet} onChange={e => set({ bet: e.target.checked })} /> Teams can bet points on the Midnight Snowball</label>
-      {online && <CoHost code={game.code} />}
+      {online && <CoHost code={game.code} game={game} />}
     </div>
   )
 }
 
 // A second game master (say, Dad) opens this once on their phone and can run the night too.
-function CoHost({ code }) {
+function CoHost({ code, game }) {
   const [copied, setCopied] = useState(false)
   const link = gameMasterLink(code)
   const copy = async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { /* show the link instead */ } }
   const text = `You're a game master for our Christmas Village trivia! Open this on your phone to run the night with me: ${link}`
   return (
     <div style={{ marginTop: 18 }}>
-      <h3>Add a second game master</h3>
+      <h3>Your phone is the remote</h3>
+      <p className="small">Open this link once on <strong>your own phone</strong>. After the TV starts, your phone runs everything: Next, Pause, Skip and the Carol-oke Play button.</p>
+      <PhoneLink code={code} />
+      <h3 style={{ marginTop: 18 }}>Add a second game master</h3>
       <p className="small">Send this link only to someone who's running the night with you. It lets them see the answers and move the game along. Keep it out of the family chat.</p>
       <div className="row">
         <a className="btn ghost small" href={`sms:?&body=${encodeURIComponent(text)}`}>Text it</a>
         <a className="btn ghost small" href={`mailto:?subject=${encodeURIComponent('Game master link')}&body=${encodeURIComponent(text)}`}>Email it</a>
         <button className="btn ghost small" onClick={copy}>{copied ? 'Copied!' : 'Copy link'}</button>
       </div>
+      <label className="row" style={{ gap: 10, alignItems: 'center', marginTop: 10 }}>
+        <input type="checkbox" checked={!!game?.settings?.helperControls} onChange={e => updateGame(code, { settings: { helperControls: e.target.checked } })} style={{ width: 22, height: 22 }} />
+        <span><strong>Let the second game master drive</strong> <span className="small muted">(off: they can watch the answers and scores, but only your phone moves the game)</span></span>
+      </label>
+    </div>
+  )
+}
+
+function PhoneLink({ code }) {
+  const link = gameMasterLink(code, true)
+  const text = `My game master remote: ${link}`
+  return (
+    <div className="row">
+      <a className="btn small" href={`sms:?&body=${encodeURIComponent(text)}`}>Text it to myself</a>
+      <a className="btn ghost small" href={`mailto:?subject=${encodeURIComponent('My game master remote')}&body=${encodeURIComponent(text)}`}>Email it to myself</a>
+      <button type="button" className="btn ghost small" onClick={() => navigator.clipboard?.writeText(link)}>Copy link</button>
     </div>
   )
 }

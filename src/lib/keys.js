@@ -28,7 +28,16 @@ export function captureHostLink() {
   const m = location.hash.match(/^#\/(host|gm|tv)\/([A-Z0-9]{5})[^?]*\?(?:.*&)?k=([a-z0-9]{16,})/)
   if (!m) return
   setHostKey(m[2], m[3])
+  // "&me=1" is the main game master's own phone; any other game master link is a helper.
+  setRole(m[2], /[?&]me=1(&|$)/.test(location.hash) ? 'main' : 'second')
   history.replaceState(null, '', location.pathname + location.search + location.hash.replace(/\?.*$/, ''))
 }
 
-export const gameMasterLink = code => `${location.origin}${location.pathname}#/gm/${code}?k=${hostKey(code)}`
+export const gameMasterLink = (code, mine = false) => `${location.origin}${location.pathname}#/gm/${code}?k=${hostKey(code)}${mine ? '&me=1' : ''}`
+
+// The main game master holds the remote. A helper (say, Dad) can drive only when
+// the main game master allows it in Settings. The laptop that made the village counts as main.
+const R = code => 'ftt:gmrole:' + code
+export function setRole(code, role) { try { localStorage.setItem(R(code), role) } catch { /* private mode */ } }
+export function gmRole(code) { try { return localStorage.getItem(R(code)) || 'main' } catch { return 'main' } }
+export const canDrive = (code, settings) => isHost(code) && (gmRole(code) === 'main' || !!settings?.helperControls)

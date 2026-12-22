@@ -3,7 +3,7 @@
 import * as local from './store-local.js'
 import * as remote from './store-remote.js'
 import { setHostKey, captureHostLink, hostedGames, rememberGame } from './keys.js'
-export { isHost, gameMasterLink } from './keys.js'
+export { isHost, gameMasterLink, gmRole, canDrive } from './keys.js'
 export { now } from './clock.js'
 
 export const online = !!import.meta.env.VITE_SUPABASE_URL

@@ -28,7 +28,7 @@ export async function readSongPack(file) {
     const name = s.title || '(no title)'
     const v = byName[s.vocal], i = byName[s.inst]
     if (!s.title || !v || !i) { problems.push(`${name}: missing ${!s.title ? 'title' : !v ? 'the full song file' : 'the band-only file'}`); continue }
-    const lines = s.lines?.length ? s.lines.map(l => ({ text: String(l.text), t: Number(l.t) })) : s.lrc && byName[s.lrc] ? parseLrc(strFromU8(byName[s.lrc])) : []
+    const lines = s.lines?.length ? s.lines.map(l => ({ text: String(l.text), t: Number(l.t), ...(l.auto ? { auto: true } : {}) })) : s.lrc && byName[s.lrc] ? parseLrc(strFromU8(byName[s.lrc])) : []
     if (!lines.length) { problems.push(`${name}: no timed lyrics`); continue }
     const sing = Number.isInteger(s.sing) && s.sing > 0 && s.sing < lines.length ? s.sing : null
     songs.push({

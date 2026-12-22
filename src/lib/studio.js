@@ -33,7 +33,9 @@ export async function saveStudio(code, title, patch) {
 // Lyrics typed or pasted in, one line per row; timings kept where the text is unchanged.
 export function setLyricText(rec, text) {
   const old = rec?.lines ?? []
-  return text.split('\n').map(s => s.trim()).filter(Boolean).map((t, i) => ({ text: t, t: old[i]?.text === t ? old[i].t : null }))
+  // Lines found by listening for the singer ("auto") keep their times in order,
+  // so pasting the lyrics one line per sung phrase is all it takes.
+  return text.split('\n').map(s => s.trim()).filter(Boolean).map((t, i) => ({ text: t, t: old[i]?.text === t || old[i]?.auto ? old[i].t : null }))
 }
 
 // Ready for the night: both recordings, every line timed, and a line for the team.
