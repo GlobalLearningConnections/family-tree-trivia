@@ -1,0 +1,48 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { readFileSync, existsSync } from 'node:fs'
+import { loudParts, shape, mouthOf, STEP } from './mouth.js'
+import { hostSay, hushHost } from './hostVoice.js'
+
+describe('mouths', () => {
+  it('opens on loud parts and closes in the gaps', () => {
+    const rate = 12000, n = rate * STEP
+    const s = new Float32Array(n * 4)
+    for (let i = 0; i < s.length; i++) s[i] = [0.5, 0, 0.2, 0.5][Math.floor(i / n)] * (i % 2 ? 1 : -1)
+    expect(loudParts(s, rate).map(l => shape(l))).toEqual([2, 0, 1, 2])
+    expect(loudParts(new Float32Array(n * 2), rate).map(l => shape(l))).toEqual([0, 0])
+  })
+
+  describe('follow the voice', () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+      globalThis.SpeechSynthesisUtterance = class { constructor(t) { this.text = t } }
+      globalThis.window = { speechSynthesis: { getVoices: () => [], speak: u => { globalThis.said = u }, cancel() {} } }
+    })
+    afterEach(() => { hushHost(); vi.useRealTimers(); delete globalThis.window; delete globalThis.said; delete globalThis.SpeechSynthesisUtterance })
+    it('moves only the one talking, only while they talk', () => {
+      expect(mouthOf('jar')).toBe(null)
+      hostSay('jar', 'Something nobody recorded')
+      expect(mouthOf('jar')).toBe(1)
+      expect(mouthOf('globe')).toBe(null)
+      const seen = new Set()
+      for (let i = 0; i < 20; i++) { vi.advanceTimersByTime(140); seen.add(mouthOf('jar')) }
+      expect([...seen].sort()).toEqual([0, 1, 2])
+      globalThis.said.onend()
+      expect(mouthOf('jar')).toBe(null)
+    })
+  })
+})
+
+describe('characters on the TV', () => {
+  const tv = readFileSync('src/pages/Tv.jsx', 'utf8')
+  // Miss Puff once shared the class "puff" with the train's steam, and kept fading away.
+  it('no other style is using a character’s name', () => {
+    const css = readFileSync('src/index.css', 'utf8') + readFileSync('src/tv.css', 'utf8')
+    for (const name of ['puff', 'flashbulb', 'flurry', 'figgy']) expect(css).not.toMatch(new RegExp(`(^|[\\s,}])\\.${name}\\b`, 'm'))
+  })
+  it('has every mouth picture', () => {
+    const used = [...tv.matchAll(/<Character .*?art="([^"]+)".*?\/>/g)]
+    expect(used.length).toBe(6)
+    for (const [, art] of used) for (const m of ['closed', 'half', 'open']) expect(existsSync(`public/art/${art}-${m}.png`), `${art}-${m}`).toBe(true)
+  })
+})

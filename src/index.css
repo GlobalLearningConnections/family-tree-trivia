@@ -241,12 +241,12 @@ input[type=date]::-webkit-calendar-picker-indicator { opacity: .8; cursor: point
 /* Pip the station elf */
 .elf { position: relative; width: 100%; aspect-ratio: 560 / 948; transform-origin: 50% 100%; animation: elf-sway 3.2s ease-in-out infinite; }
 .elf img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.elf .elf-talk { visibility: hidden; }
-.elf.talking { animation: elf-sway 3.2s ease-in-out infinite, elf-bob .36s ease-in-out infinite alternate; }
-.elf.talking .elf-talk { animation: elf-mouth .34s steps(1) infinite; }
+/* Every character's mouth (components/Character.jsx). They also rise a touch while they talk. */
+.elf, .crier, .host-char { transition: translate .35s ease-out; }
+:is(.elf, .crier, .host-char)[data-mouth] { translate: 0 -.8%; }
+.mouth { opacity: 0; transition: opacity .05s linear; }
+[data-mouth="1"] .mouth.half, [data-mouth="2"] .mouth.open { opacity: 1; }
 @keyframes elf-sway { 0%, 100% { rotate: -1.5deg } 50% { rotate: 1.5deg } }
-@keyframes elf-bob { to { translate: 0 -1.2% } }
-@keyframes elf-mouth { 0% { visibility: visible } 50% { visibility: hidden } }
 @media (prefers-reduced-motion: reduce) { .elf, .elf * { animation: none !important } }
 .board-step { display: grid; gap: 10px; }
 .board-step h2 { margin: 4px 0; }
@@ -363,10 +363,8 @@ input.age-missing { border-color: #e88 ; background: #fff2f2 }
 /* Yule Never Believe It: Barnaby the town crier */
 .crier { position: relative; width: 100%; aspect-ratio: 480 / 685; transform-origin: 50% 100%; animation: elf-sway 3.6s ease-in-out infinite; }
 .crier img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.crier .crier-talk { visibility: hidden; }
-.crier.talking { animation: elf-sway 3.6s ease-in-out infinite, elf-bob .4s ease-in-out infinite alternate; }
-.crier.talking .crier-talk { animation: elf-mouth .38s steps(1) infinite; }
-.crier.ringing { animation: crier-ring .22s ease-in-out infinite alternate; }
+/* Moves are added to the sway, never swapped for it, so nobody jumps when one starts. */
+.crier.ringing { animation: elf-sway 3.6s ease-in-out infinite, crier-ring .22s ease-in-out infinite alternate; }
 @keyframes crier-ring { from { transform: rotate(-4deg) } to { transform: rotate(4deg) translateY(-6px) } }
 .crier-box { position: fixed; right: 1.5vw; bottom: 0; width: 19vw; z-index: 5; pointer-events: none; }
 .crier-box .voice-btn { pointer-events: auto; position: absolute; bottom: 1vh; left: 50%; transform: translateX(-50%); white-space: nowrap; }
@@ -388,16 +386,13 @@ input.age-missing { border-color: #e88 ; background: #fff2f2 }
 /* Peppermint Predictions: Miss Peppermint Puff */
 .host-char { position: relative; width: 100%; aspect-ratio: 455 / 734; transform-origin: 50% 100%; animation: elf-sway 3.4s ease-in-out infinite; }
 .host-char img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.host-char .host-talk { visibility: hidden; }
-.host-char.talking { animation: elf-sway 3.4s ease-in-out infinite, elf-bob .42s ease-in-out infinite alternate; }
-.host-char.talking .host-talk { animation: elf-mouth .4s steps(1) infinite; }
-.host-char.tipping { animation: puff-tip 1.1s ease-in-out 2 alternate; }
+.host-char.tipping { animation: elf-sway 3.4s ease-in-out infinite, puff-tip 1.1s ease-in-out 2 alternate; }
 @keyframes puff-tip { from { transform: rotate(0) } to { transform: rotate(-12deg) translateY(-10px) } }
 .jar-answer { font-family: 'Berkshire Swash', serif; color: #D23A2E; text-shadow: 3px 3px 0 #fff, 6px 6px 0 rgba(255,31,168,.35); animation: stamp-in .6s cubic-bezier(.2,1.6,.4,1) both; }
 .candy-shower { position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
 .candy-shower span { position: absolute; top: -60px; animation-name: candy-fall; animation-timing-function: cubic-bezier(.3,.1,.6,1); animation-iteration-count: 2; }
 @keyframes candy-fall { from { transform: translateY(0) rotate(0) } to { transform: translateY(115vh) rotate(540deg) } }
-@media (prefers-reduced-motion: reduce) { .host-char, .host-char *, .candy-shower { animation: none !important; display: none } }
+@media (prefers-reduced-motion: reduce) { .host-char, .host-char * { animation: none !important } .candy-shower { display: none } }
 .qcard .remembering { color: #8a5a0c; background: rgba(232, 179, 58, .18); text-shadow: none }
 
 /* Baby, It's Cold Outside */
@@ -415,7 +410,7 @@ input.age-missing { border-color: #e88 ; background: #fff2f2 }
   opacity: 0; animation: soft-flash 1.6s ease-out 1 }
 @keyframes soft-flash { 0% { opacity: 0 } 12% { opacity: .55 } 100% { opacity: 0 } }
 .host-char.flashbulb { aspect-ratio: 998 / 1447 }
-.host-char.flashbulb.flashing { animation: flash-jump .9s ease-out 1 }
+.host-char.flashbulb.flashing { animation: elf-sway 3.4s ease-in-out infinite, flash-jump .9s ease-out 1 }
 @keyframes flash-jump { 0% { transform: none } 20% { transform: translateY(-3vh) rotate(-6deg) } 45% { transform: translateY(0) rotate(3deg) } 100% { transform: none } }
 @media (prefers-reduced-motion: reduce) { .soft-flash, .host-char.flashbulb.flashing, .portrait-name { animation: none } .soft-flash { display: none } }
 
@@ -455,7 +450,7 @@ input.age-missing { border-color: #e88 ; background: #fff2f2 }
 .fav-value { font-family: 'Berkshire Swash', serif; font-size: 6vh; line-height: 1.1 }
 @keyframes fav-in { from { opacity: 0; transform: translateY(2vh) scale(.95) } to { opacity: 1; transform: none } }
 .host-char.figgy { aspect-ratio: 500/687 }
-.host-char.figgy.bravo { animation: figgy-bow 1.4s ease-in-out 1 }
+.host-char.figgy.bravo { animation: elf-sway 3.4s ease-in-out infinite, figgy-bow 1.4s ease-in-out 1 }
 @keyframes figgy-bow { 0%, 100% { transform: none } 40% { transform: rotate(-10deg) translateY(1vh) } 70% { transform: rotate(4deg) } }
 .crier-bubble.sung { font-style: italic }
 .crier-box .notes { position: absolute; left: 10%; top: 30%; pointer-events: none }
@@ -527,6 +522,7 @@ input.age-missing { border-color: #e88 ; background: #fff2f2 }
 .karaoke.big .k-line.turn { font-size: 8vh; color: #C2185B; text-shadow: 0 0 2.4vh rgba(255,31,168,.45) }
 .karaoke.big .k-line.answer { font-size: 5vh }
 .tv-play { font-size: 3vh !important; margin: 1.5vh auto 0; display: inline-flex }
+.conducting .host-char.figgy .mouth.open { opacity: 1 } /* he sings along */
 .conducting .host-char.figgy img { animation: figgy-conduct var(--beat, 1.2s) ease-in-out infinite; transform-origin: 50% 90% }
 @keyframes figgy-conduct { 0%, 100% { transform: rotate(-4deg) translateY(0) } 25% { transform: rotate(0) translateY(-1.2vh) } 50% { transform: rotate(4deg) translateY(0) } 75% { transform: rotate(0) translateY(-1.2vh) } }
 @media (prefers-reduced-motion: reduce) { .conducting .host-char.figgy img, .k-line.turn, .k-line.now { animation: none } }

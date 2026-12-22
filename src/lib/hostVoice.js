@@ -78,7 +78,7 @@ function next() {
   // Grandfather Joe always finishes first.
   if (narratorBusy()) { timer = setTimeout(() => { timer = null; next() }, 200); return }
   const item = waiting.shift()
-  const me = talking = {}
+  const me = talking = { who: item.who }
   if (item.src) return playClip(me, item, item.src)
   if (!item.coming) return browserSay(me, item)
   Promise.race([item.coming, new Promise(r => { me.guard = setTimeout(r, LIVE_WAIT) })]).catch(() => null).then(src => {
@@ -89,6 +89,13 @@ function next() {
     if (src) playClip(me, item, src)
     else browserSay(me, item)
   })
+}
+
+// Who can be heard right now, which recording it is (null for the browser's voice) and how
+// many seconds in. Null when it's quiet. The characters' mouths follow this.
+export function speaker() {
+  const seconds = talking?.at?.()
+  return seconds == null ? null : { who: talking.who, src: talking.src, seconds }
 }
 
 function finish(me) {
@@ -102,6 +109,8 @@ function playClip(me, item, src) {
   const a = new Audio(src)
   duckFor(a)
   me.stop = () => a.pause()
+  me.src = src
+  me.at = () => (a.paused || a.ended ? null : a.currentTime)
   const instead = () => {
     if (talking !== me || me.swapped) return
     me.swapped = true
@@ -128,6 +137,9 @@ function browserSay(me, { who, line }) {
   me.stop = () => { if (!narratorBusy()) synth()?.cancel() }
   u.onend = u.onerror = () => finish(me)
   me.guard = setTimeout(() => finish(me), 4000 + line.length * 110)
+  const from = Date.now()
+  me.src = null
+  me.at = () => (synth()?.paused ? null : (Date.now() - from) / 1000)
   synth().speak(u)
 }
 
