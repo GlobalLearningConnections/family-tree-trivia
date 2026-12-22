@@ -11,12 +11,20 @@ export const PAINTED = {
   trim: 3,
   tales: 3,
   jar: 3,
+  portraits: 3,
 }
+
+// When a painting is replaced, bump its number here so browsers and phones fetch
+// the new one instead of showing the copy they saved earlier.
+const REVISED = { 'tales-3': 2 }
 
 export function stopPictures(id) {
   const base = import.meta.env.BASE_URL
   const n = PAINTED[id] ?? 0
-  if (n) return Array.from({ length: n }, (_, i) => `${base}art/stops/${id}-${i + 1}.jpg`)
+  if (n) return Array.from({ length: n }, (_, i) => {
+    const f = `${id}-${i + 1}`
+    return `${base}art/stops/${f}.jpg${REVISED[f] ? `?v=${REVISED[f]}` : ''}`
+  })
   const s = STOPS.find(x => x.id === id)
   return s ? [`${base}art/${s.art}.jpg`] : []
 }

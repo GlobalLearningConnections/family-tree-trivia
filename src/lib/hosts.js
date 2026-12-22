@@ -3,6 +3,7 @@
 export const HOSTS = {
   tales: { name: 'Barnaby Bellweather', short: 'Barnaby' },
   jar: { name: 'Miss Peppermint Puff', short: 'Miss Puff' },
+  portraits: { name: 'Monsieur Flashbulb', short: 'Flashbulb' },
 }
 
 // Miss Puff's lines for Peppermint Predictions. She teases the guesses and the jar,
@@ -19,4 +20,19 @@ export function puffReveal(q, winners, guessed = true) {
   if (q.remembering) return `Sweet memories of ${q.remembering.join(' and ')}. The answer is ${q.answer}.`
   if (!winners.length) return guessed ? `It's ${q.answer}! Oh my stars, what wild guesses!` : `It's ${q.answer}! Every last sweet counted!`
   return `It's ${q.answer}! Sweets for ${winners.join(' and ')}!`
+}
+
+// Monsieur Flashbulb's lines for Baby, It's Cold Outside. Every baby is magnifique,
+// and a portrait of someone we're remembering gets a gentle line and no flash.
+const POSE = [
+  'Hold still, mon petit… say “cheese”!',
+  'Zis little face! Magnifique!',
+  'Under ze cloth I go… who could it be?',
+  'Such cheeks! Such drama! I adore it!',
+]
+export const flashOpen = () => 'Bonjour! Welcome to ze Old Photo Studio! Who is zis adorable bébé?'
+export const flashDuring = (q, i) => pick(POSE, i)
+export function flashReveal(q, name) {
+  if (q.remembering) return `Ah… ${name}. A treasured portrait, kept with love.`
+  return `It is ${name}! Magnifique!`
 }

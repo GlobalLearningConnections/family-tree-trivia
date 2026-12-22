@@ -395,3 +395,22 @@ input.age-missing { border-color: #e88 ; background: #fff2f2 }
 @keyframes candy-fall { from { transform: translateY(0) rotate(0) } to { transform: translateY(115vh) rotate(540deg) } }
 @media (prefers-reduced-motion: reduce) { .host-char, .host-char *, .candy-shower { animation: none !important; display: none } }
 .qcard .remembering { color: #8a5a0c; background: rgba(232, 179, 58, .18); text-shadow: none }
+
+/* Baby, It's Cold Outside */
+.portrait-frame { position: relative; margin: 1vh auto 1.5vh; width: fit-content; padding: 1.4vh; border-radius: 50% / 46%;
+  background: radial-gradient(circle at 30% 25%, #ffe9a6, #e8b33a 45%, #a8741a 100%);
+  box-shadow: 0 0 0 .5vh #7a5212, 0 1.2vh 3vh rgba(0,0,0,.35), inset 0 0 1vh rgba(0,0,0,.35) }
+.portrait-frame img { display: block; height: 32vh; max-width: 40vw; aspect-ratio: 4/5; object-fit: cover; border-radius: 50% / 46%;
+  border: .5vh solid #fff8e7; filter: sepia(.25) contrast(1.02) }
+.portrait-frame.revealed img { filter: none; transition: filter 1.2s }
+.portrait-name { position: absolute; left: 50%; bottom: -1.6vh; transform: translateX(-50%); white-space: nowrap;
+  background: #7a1f2b; color: #fff4d6; font-family: 'Berkshire Swash', serif; font-size: 3.2vh; padding: .4vh 2.4vh;
+  border-radius: 999px; border: .35vh solid #e8b33a; box-shadow: 0 .6vh 1.4vh rgba(0,0,0,.35); animation: name-pop .7s .5s both }
+@keyframes name-pop { from { opacity: 0; transform: translateX(-50%) scale(.6) } to { opacity: 1; transform: translateX(-50%) scale(1) } }
+.soft-flash { position: fixed; inset: 0; z-index: 5; pointer-events: none; background: radial-gradient(circle at 78% 40%, #fffbea, rgba(255,251,234,.4) 60%, transparent);
+  opacity: 0; animation: soft-flash 1.6s ease-out 1 }
+@keyframes soft-flash { 0% { opacity: 0 } 12% { opacity: .55 } 100% { opacity: 0 } }
+.host-char.flashbulb { aspect-ratio: 998 / 1447 }
+.host-char.flashbulb.flashing { animation: flash-jump .9s ease-out 1 }
+@keyframes flash-jump { 0% { transform: none } 20% { transform: translateY(-3vh) rotate(-6deg) } 45% { transform: translateY(0) rotate(3deg) } 100% { transform: none } }
+@media (prefers-reduced-motion: reduce) { .soft-flash, .host-char.flashbulb.flashing, .portrait-name { animation: none } .soft-flash { display: none } }

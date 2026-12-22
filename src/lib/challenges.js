@@ -37,7 +37,7 @@ export const STOPS = [
     asks: 'number',
   },
   {
-    id: 'portraits', name: 'The Lost Portraits', place: 'The Old Photo Studio', art: 'green',
+    id: 'portraits', name: 'Baby, It’s Cold Outside', place: 'The Old Photo Studio', art: 'green',
     kind: 'who', type: 'Baby Pictures', defaultCount: 3,
     what: 'A baby photo appears. Match the baby to the grown-up.',
     asks: 'babyPhoto',
