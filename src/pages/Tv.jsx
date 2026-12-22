@@ -1,4 +1,4 @@
-import MagicTrain from '../components/MagicTrain.jsx'
+import MagicTrain, { trainWidth } from '../components/MagicTrain.jsx'
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import QRCode from 'qrcode'
@@ -136,7 +136,7 @@ function Boarding({ data, now }) {
         <p className="big">{aboard.length} of {data.teams.length} aboard</p>
       </div>
       {fresh && <div className="polaroid" key={latest.id}><img src={b[latest.id].photo} alt={`${latest.name} crew photo`} /><span>{latest.name}</span></div>}
-      <div className="boarding-train" style={{ width: `${(272 + aboard.length * 180) / (272 + Math.max(data.teams.length, 4) * 180) * 95}vw` }}><MagicTrain key={aboard.length} teams={aboard} rails={false} /></div>
+      <div className="boarding-train" style={{ width: `${trainWidth(aboard.length) / trainWidth(Math.max(data.teams.length, 4)) * 95}vw` }}><MagicTrain key={aboard.length} teams={aboard} rails={false} /></div>
     </div>
   )
 }
