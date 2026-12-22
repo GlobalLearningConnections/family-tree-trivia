@@ -1,6 +1,10 @@
 // The characters' voices on the TV: Pip and the hosts of the stops. Each one has a
-// natural pitch, an easy pace and the clearest English voice this laptop has.
-import { narratorBusy } from './narrator.js'
+// natural pitch and an easy pace. A line plays as a recording when there is one: ready-made
+// (public/voice/cast), or made privately for this family (castLive.js). Otherwise the
+// clearest English voice on this laptop says it.
+import { narratorBusy, onJoe } from './narrator.js'
+import { duckFor } from './voice.js'
+import { clipFor, sayable } from './castClips.js'
 
 // `like` lists good voices for the character, best first (Mac, Edge and Chrome names).
 export const CAST = {
@@ -26,25 +30,28 @@ export function pickVoice(voices, who) {
   return good[0] ?? null
 }
 
-// The speech bubble can say "ze"; out loud, a plain word is much easier to follow.
-const PLAIN = [[/♪/g, ''], [/\bze\b/g, 'the'], [/\bZe\b/g, 'The'], [/\bzis\b/g, 'this'], [/\bZis\b/g, 'This'], [/bébé/g, 'baby'], [/mon petit/g, 'little one']]
-export const sayable = text => PLAIN.reduce((t, [a, b]) => t.replace(a, b), text ?? '').replace(/\s+/g, ' ').trim()
-
+const LIVE_WAIT = 5000 // longest pause while a family line is being recorded
 let talking = null
 let waiting = []
 let timer = null
+let live = null // (who, line) => promise of a recording's address, or null
 const synth = () => (typeof window !== 'undefined' && window.speechSynthesis) || null
+export const setLiveVoice = fn => { live = fn }
 
 // How a line takes its turn:
 //   'chat'  small talk: skipped if somebody is already talking or about to
 //   'queue' waits for the line before it to finish (stories, the roll call)
 //   'now'   interrupts, because the game has moved on (the answer)
+// A line can come in parts, said one after another.
 export function hostSay(who, text, turn = 'chat') {
-  const line = sayable(text)
-  if (!synth() || !line) return
+  const parts = [text].flat().map(sayable).filter(Boolean)
+  if (!parts.length) return
   if (turn === 'now') hushHost()
   else if (turn === 'chat' && (talking || waiting.length)) return
-  waiting.push({ who, line })
+  for (const line of parts) {
+    const src = clipFor(who, line)
+    waiting.push({ who, line, src, coming: src ? null : live?.(who, line) })
+  }
   next()
 }
 
@@ -53,33 +60,73 @@ export function hushHost() {
   clearTimeout(timer)
   timer = null
   waiting = []
-  if (!talking) return
-  clearTimeout(talking.guard)
-  talking = null
-  if (!narratorBusy()) synth()?.cancel()
+  cutOff()
 }
+function cutOff() {
+  if (!talking) return
+  const me = talking
+  talking = null
+  clearTimeout(me.guard)
+  me.stop?.()
+}
+// Grandfather Joe can step in at any time. Whatever was waiting carries on after him.
+onJoe(() => { cutOff(); next() })
 
 function next() {
   if (talking || !waiting.length || timer) return
   // Grandfather Joe always finishes first.
   if (narratorBusy()) { timer = setTimeout(() => { timer = null; next() }, 200); return }
-  const { who, line } = waiting.shift()
+  const item = waiting.shift()
+  const me = talking = {}
+  if (item.src) return playClip(me, item, item.src)
+  if (!item.coming) return browserSay(me, item)
+  Promise.race([item.coming, new Promise(r => { me.guard = setTimeout(r, LIVE_WAIT) })]).catch(() => null).then(src => {
+    if (talking !== me) return
+    clearTimeout(me.guard)
+    // Joe or the narrator may have started while we waited.
+    if (narratorBusy()) { waiting.unshift({ ...item, src, coming: null }); talking = null; return next() }
+    if (src) playClip(me, item, src)
+    else browserSay(me, item)
+  })
+}
+
+function finish(me) {
+  if (talking !== me) return
+  clearTimeout(me.guard)
+  talking = null
+  next()
+}
+
+function playClip(me, item, src) {
+  const a = new Audio(src)
+  duckFor(a)
+  me.stop = () => a.pause()
+  const instead = () => {
+    if (talking !== me || me.swapped) return
+    me.swapped = true
+    clearTimeout(me.guard)
+    a.pause()
+    browserSay(me, item)
+  }
+  a.onended = () => finish(me)
+  a.onerror = instead
+  a.onplaying = () => clearTimeout(me.guard)
+  me.guard = setTimeout(instead, 6000)
+  a.play().catch(e => (e?.name === 'NotAllowedError' ? finish(me) : instead()))
+}
+
+function browserSay(me, { who, line }) {
+  if (!synth()) return finish(me)
   const c = CAST[who]
-  const u = new SpeechSynthesisUtterance(line)
+  const u = me.u = new SpeechSynthesisUtterance(line) // held on to, or some browsers forget to say it has ended
   const voice = pickVoice(synth().getVoices(), who)
   if (voice) u.voice = voice
   u.lang = voice?.lang ?? 'en-US'
   u.pitch = c.pitch
   u.rate = c.rate
-  const me = talking = { u } // held on to, or some browsers forget to say it has ended
-  const done = () => {
-    if (talking !== me) return
-    clearTimeout(me.guard)
-    talking = null
-    next()
-  }
-  u.onend = u.onerror = done
-  me.guard = setTimeout(done, 4000 + line.length * 110)
+  me.stop = () => { if (!narratorBusy()) synth()?.cancel() }
+  u.onend = u.onerror = () => finish(me)
+  me.guard = setTimeout(() => finish(me), 4000 + line.length * 110)
   synth().speak(u)
 }
 

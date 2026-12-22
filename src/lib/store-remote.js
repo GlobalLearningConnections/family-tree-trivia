@@ -255,6 +255,8 @@ async function joe(body) {
 }
 // Record a new line in Joe's voice: { url } or { error }. A line he's said before is free.
 export const recordJoe = (code, text) => joe({ code, key: hostKey(code), text })
+// The same for a character: `who` is their key in hostVoice.js.
+export const recordCast = (code, who, text) => joe({ code, key: hostKey(code), who, text })
 export const joeStatus = code => joe({ code, key: hostKey(code), status: true })
 
 // ---- Invite links ----
