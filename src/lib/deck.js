@@ -62,7 +62,8 @@ export function buildDeck({ game, players, subs }, seed = 1) {
     }),
     jar: n => take('number', n).map(s => Q('jar', { kind: 'number', prompt: isMem(s.about) ? `Remembering ${name(s.about)}: ${s.data.question}` : `${name(s.about)} asks: ${s.data.question}`, answer: Number(s.data.answer), seconds: nsec, about: [s.about] })),
     portraits: n => shuffle(players.filter(p => p.profile?.babyPhoto), r).slice(0, n).map(p => Q('portraits', { kind: 'choice', prompt: 'Who is this baby?', img: p.profile.babyPhoto, options: nameOptions(p.id, players, r), answer: p.id, about: [p.id] })),
-    recipe: n => take('recipe', n).map(s => Q('recipe', { kind: 'clues', prompt: 'Who is this recipe for?', clues: s.data.clues.slice(0, 4), options: nameOptions(s.about, players, r), answer: s.about, about: [s.about], points: 3, seconds: sec + 15 })),
+    // No longer a stop of its own: clues people already sent are used in Thin Ice.
+    recipe: n => take('recipe', n).map(s => Q('recipe', { kind: 'clues', prompt: 'Who do these clues describe?', clues: s.data.clues.slice(0, 4), options: nameOptions(s.about, players, r), answer: s.about, about: [s.about], points: 3, seconds: sec + 15 })),
     globe: n => {
       const mem = usable.filter(s => s.kind === 'memory')
       return take('memory', n).map(s => {
