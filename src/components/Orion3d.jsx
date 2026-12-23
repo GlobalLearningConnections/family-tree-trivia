@@ -65,6 +65,8 @@ export default function Orion3d({ walksIn = false, story = null, children }) {
       Object.assign(v, { muted: true, playsInline: true, preload: 'auto', src: URL.createObjectURL(clipFile(src)) })
       urls.push(v.src)
       v.onerror = () => { clips.delete(src) }
+      // Only a new frame of the clip is worth drawing, which is half the work or less.
+      if (v.requestVideoFrameCallback) { const next = () => { v.drawn = false; v.requestVideoFrameCallback(next) }; next() }
       clips.set(src, v)
       v.load()
     }
@@ -79,36 +81,52 @@ export default function Orion3d({ walksIn = false, story = null, children }) {
     // The story is the biggest, so it's fetched while everyone is still finding a seat.
     fetchClips(mine, ready, () => !gone).then(() => !gone && !story && fetchClips([WALK, ...tale]))
 
-    let id, now = null, from = null, mixAt = 0, walkAt = null, late = 0, idle = 0
+    let id, now = null, from = null, mixAt = 0, walkAt = null, late = 0, idle = 0, last = 0, slow = 0
     const look = ms => {
       id = requestAnimationFrame(look)
+      // A computer that can't keep up gets the painted Orion. (A long gap is only a covered window.)
+      const gap = ms - last
+      last = ms
+      slow = gap > 100 && gap < 1000 ? slow + 1 : Math.max(0, slow - 0.1)
+      if (slow > 25) return fail('drawing too slowly')
       const walk = clips.get(WALK), s = said()
       if (walksIn && walkAt == null && walk?.readyState >= 3) walkAt = ms
       // One wait runs into the next just before it ends.
       if (now?.waiting && now.v.duration - now.v.currentTime < MIX / 1000 && clips.size > 1) idle++
       let want = clipAt(s, { walked: walkAt == null ? null : (ms - walkAt) / 1000, walkEnds: walk?.duration || 0, idle })
       // Nothing shows until he's walked on, unless somebody has him talking already.
+      // A line whose clip isn't here is the painted one's to say.
+      if (want.talking && !clips.has(want.src)) { now?.v.pause(); now = from = null; el.classList.remove('on', 'walking'); return here() }
       if (!clips.has(want.src) && now) want = { ...want, src: clips.has(IDLES[1]) && want.waiting ? IDLES[1] : IDLES[0], seconds: 0, waiting: true, talking: false }
       const v = clips.get(want.src)
       const again = v && v === now?.v && want.waiting && v.ended
       if (v && (v !== now?.v || again) && v.readyState >= 2) {
         v.currentTime = Math.min(want.seconds, v.duration - 0.05)
+        v.playbackRate = 1
         v.play().catch(() => {})
         if (!again) { from?.v.pause(); from = now; mixAt = ms }
         now = { ...want, v }
+        v.drawn = false
         el.classList.toggle('walking', want.src === WALK)
       } else if (v && v === now?.v && want.talking) {
-        // His mouth stays with his voice.
+        // His mouth stays with his voice: a little faster or slower when it drifts, and a jump
+        // only when it's far out. Jumping again and again means this computer can't do it.
         const off = v.currentTime - want.seconds
-        if (Math.abs(off) > 0.18 && !v.seeking && !v.ended) { v.currentTime = want.seconds; if (++late > 12) return fail('too slow') }
+        late = Math.max(0, late - gap / 3000)
+        if (v.ended || v.seeking) v.playbackRate = 1
+        else if (Math.abs(off) > 0.4) { v.currentTime = want.seconds; if (++late > 6) return fail('behind the voice') }
+        else v.playbackRate = Math.abs(off) > 0.06 ? (off > 0 ? 0.9 : 1.1) : 1
       }
       if (!now || now.v.readyState < 2) return
       const k = from ? Math.min(1, (ms - mixAt) / MIX) : 1
       try {
         if (k < 1 && from.v.readyState >= 2) screen.load(0, from.v, from.place)
-        else if (from) { from.v.pause(); from = null }
-        screen.load(1, now.v, now.place)
-        screen.draw(from ? k : 1)
+        else if (from) { from.v.pause(); from = null; now.v.drawn = false }
+        if (from || !now.v.drawn) {
+          screen.load(1, now.v, now.place)
+          screen.draw(from ? k : 1)
+          now.v.drawn = !from && !!now.v.requestVideoFrameCallback
+        }
         el.classList.add('on'); here()
       } catch (e) { fail(e) }
     }
