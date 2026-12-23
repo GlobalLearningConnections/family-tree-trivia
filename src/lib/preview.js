@@ -26,6 +26,7 @@ const FAMILY = [
   ['Grandma Rose', 74, 'gingerbread', 'girl'], ['Grandpa Walter', 77, 'polarbear', 'boy'], ['Aunt Lily', 46, 'sugarplum', 'girl'], ['Uncle Sam', 49, 'nutcracker', 'boy'],
   ['Mom', 41, 'reindeer', 'girl'], ['Dad', 43, 'yeti', 'boy'], ['Ellie', 15, 'penguin', 'girl'], ['Max', 12, 'snowman', 'boy'],
 ]
+const HEIGHTS = ['63 in', '70 in', '65 in', '73 in', '67 in', '71 in', '64 in', '59 in']
 const FAVS = [['Home Alone', 'Jingle Bell Rock', 'shortbread'], ['It’s a Wonderful Life', 'Silent Night', 'turkey'], ['Elf', 'Last Christmas', 'gingerbread'], ['The Polar Express', 'Feliz Navidad', 'stuffing'],
   ['Love Actually', 'Santa Baby', 'eggnog'], ['Die Hard', 'Run Rudolph Run', 'ham'], ['Elf', 'All I Want for Christmas Is You', 'candy canes'], ['Home Alone', 'Jingle Bells', 'hot chocolate']]
 const LETTERS = ['Don’t forget to leave carrots out for the reindeer!', 'Whoever finds the pickle ornament gets the first present.', 'I’d like a puppy, but I’ll settle for socks.', 'Pass the gravy and nobody gets hurt.']
@@ -35,7 +36,7 @@ const NUMBERS = [['How many lights are on our tree?', 350], ['How many cookies d
 export function pretendCast(real) {
   const players = FAMILY.map(([name, age, pic, gender], i) => ({
     id: 'p' + i, token: uid(14), name, age: String(age), birthday: '', phone: '', email: '', gender, role: 'player',
-    profile: { photo: art(pic), babyPhoto: art(pic), globePhoto: art(pic), favMovie: FAVS[i][0], favSong: FAVS[i][1], favFood: FAVS[i][2] },
+    profile: { photo: art(pic), babyPhoto: art(pic), globePhoto: art(pic), favMovie: FAVS[i][0], favSong: FAVS[i][1], favFood: FAVS[i][2], height: HEIGHTS[i] },
   }))
   let n = 0
   const sub = (kind, about, data) => ({ id: 's' + n++, kind, about, data, status: 'ok', at: now() })
@@ -60,7 +61,7 @@ export async function makePreview(real, stopId, pretend = false) {
   return (own && await build(real, stopId, own, true)) || build(real, stopId, pretendCast(real), false)
 }
 
-async function build(real, stopId, { players, subs, teams, pics, me, samples }, own) {
+async function build(real, stopId, { players, links = [], subs, teams, pics, me, samples }, own) {
   const code = 'PV' + uid(4).toUpperCase().replace(/[^A-Z0-9]/g, 'X')
   const opening = stopId === 'express'
   const before = playedBefore(stopId)
@@ -82,7 +83,7 @@ async function build(real, stopId, { players, subs, teams, pics, me, samples }, 
     }
   }
   const game = { ...real.game, code, createdAt: now(), settings, studioCode, preview: { of: real.game.code, stop: stopId, arrive: true, me, own, samples: !!samples?.[stopId] || (['snowball', 'mailbox', 'northpole'].includes(stopId) && Object.keys(samples ?? {}).length > 0) } }
-  const deck = buildDeck({ game, players, subs, teams }, 7)
+  const deck = buildDeck({ game, players, links, subs, teams }, 7)
   if (STOPS.find(s => s.id === stopId)?.defaultCount && !deck.some(q => q.stop === stopId)) return null
   const steps = makeSteps(deck, grandOn(game))
   const start = startStep(steps, stopId)
@@ -96,7 +97,7 @@ async function build(real, stopId, { players, subs, teams, pics, me, samples }, 
   // Past the opening, both teams are already aboard the train.
   if (!opening) live.boarded = Object.fromEntries(teams.map((t, k) => [t.id, { name: t.name, at: now() - 1000 * (teams.length - k), photo: photos[t.id] }]))
   playEarlier(live, deck.filter(q => before.includes(q.stop)), deck, teams, players)
-  const doc = { game, players, links: [], subs, teams, deck, live }
+  const doc = { game, players, links, subs, teams, deck, live }
   putPreview(doc)
   await goTo(doc, start)
   setHostKey(code, uid(16)); setRole(code, 'main')

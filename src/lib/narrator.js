@@ -6,7 +6,7 @@ import { MASCOTS } from './mascots.js'
 import { helloOf } from './hosts.js'
 
 const BASE = import.meta.env.BASE_URL
-const V = 5
+const V = 6
 let audio = null
 let last = ''
 let joe = null // the sound board line being said now
@@ -15,7 +15,7 @@ let queued = null // a screen's line, waiting for it to finish
 
 export const LINES = new Set(['lobby', 'boarding', 'intro', 'reveal', 'mailbox', 'key', 'northpole', 'awards', 'awards-end',
   'stop-letters', 'stop-lightup', 'stop-trim', 'stop-tales', 'stop-jar', 'stop-portraits', 'stop-globe', 'stop-carols', 'stop-likely', 'stop-ice', 'stop-snowball',
-  'q-letters', 'q-letters-mem', 'q-lightup', 'q-trim', 'q-tales', 'q-jar', 'q-portraits', 'q-globe', 'q-likely', 'q-ice', 'q-snowball',
+  'q-letters', 'q-letters-mem', 'q-lightup', 'q-trim', 'q-trim-height', 'q-tales', 'q-jar', 'q-portraits', 'q-globe', 'q-likely', 'q-ice', 'q-snowball',
   'train-lead', 'train-tie', 'train-go', ...MASCOTS.map(m => 'team-' + m.id)])
 
 // His recording of a team's name, if it's one of the standard mascots.
@@ -26,7 +26,7 @@ export const teamClip = name => {
 
 // His recording of the plain question at a stop, such as "Who wrote this letter?"
 export const plainAsk = q => {
-  const key = q.stop === 'letters' && q.remembering ? 'q-letters-mem' : 'q-' + q.stop
+  const key = q.stop === 'letters' && q.remembering ? 'q-letters-mem' : q.by === 'height' ? 'q-trim-height' : 'q-' + q.stop
   return LINES.has(key) ? `${BASE}voice/narrator/${key}.mp3?v=${V}` : null
 }
 

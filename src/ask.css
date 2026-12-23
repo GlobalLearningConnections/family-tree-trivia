@@ -36,6 +36,7 @@
 .ask ::placeholder { color: #7d6a72; opacity: 1 }
 .ask button:focus-visible, .ask :is(.ask-add, .ask-chip):has(:focus-visible), .ask :is(input, textarea, select):focus { outline: 4px solid #22d3f5; outline-offset: 2px }
 .ask-date { display: grid; grid-template-columns: 1.5fr .8fr 1.1fr; gap: 10px }
+.ask-height { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
 
 .ask-chips { display: flex; flex-wrap: wrap; gap: 8px }
 .ask-chips p { flex: 1 0 100% }

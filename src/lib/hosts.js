@@ -19,7 +19,7 @@ export const HOSTS = {
 export const HELLO = {
   letters: [['letters', 'Hoo-hoo! A letter with no name on it. Now, who could have written this?']],
   lightup: [['lightup', 'Gather round, my friends. Every right answer lights another little flame.']],
-  trim: [['trim', 'Welcome to my forest! I trimmed every tree myself, with my own two teeth. Now, who is the oldest, and who is the youngest?']],
+  trim: [['trim', 'Welcome, welcome to my forest! I trimmed every tree myself, with my own two teeth. Now, let us see if you can put this family in order.']],
   snowball: [['flip', 'Flop. Snowball report.'], ['flop', 'Twelve ready, Flip. I sat on the other two.'], ['flip', 'Outstanding. Nobody panic. One last question.']],
 }
 // A letter from someone we're remembering is opened gently, by Father Christmas.
@@ -27,6 +27,7 @@ export const helloOf = q => (q.first && !(q.stop === 'letters' && q.remembering)
 
 // Bristle's question, before he reads out the names.
 export const TREE_ASK = 'Put these people in order, with the oldest at the top.'
+export const TREE_ASK_HEIGHT = 'Put these people in order, with the tallest at the top. And nobody stand up.'
 
 // Pip keeps the Enchanted Mailbox, and lets the winners into the North Pole.
 export const PIP_MAIL = 'Post your scrolls, dear friends. If you remembered well, the North Pole will open.'
