@@ -77,6 +77,22 @@ describe('the Perfect Tree', () => {
   })
 })
 
+describe('the Town Tree', () => {
+  it('compares ages only within a generation, and never asks the same pair twice', () => {
+    const g = treeGenerations(people, links)
+    for (let seed = 1; seed < 60; seed++) {
+      const qs = buildDeck({ game: { family: 'X', settings: { stops: { lightup: { on: true, count: 8 } } } }, players: people.map(p => ({ ...p, profile: { favMovie: 'Elf ' + p.id } })), links, subs: [] }, seed).filter(q => q.stop === 'lightup')
+      expect(qs).toHaveLength(8)
+      const ages = qs.filter(q => q.prompt.includes('older'))
+      for (const { about: [a, b], answer } of ages) {
+        if (g.has(a) && g.has(b)) expect(g.get(a)).toBe(g.get(b))
+        expect(answer).toBe(ageOf(of(a)) > ageOf(of(b)) ? 'T' : 'F')
+      }
+      expect(new Set(ages.map(q => [...q.about].sort().join())).size).toBe(ages.length)
+    }
+  })
+})
+
 describe('heights', () => {
   it('are kept as they were given', () => {
     expect(fromFeet('5', '7')).toBe('67 in')

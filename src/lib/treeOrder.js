@@ -68,6 +68,15 @@ const KINDS = {
   height: { before: taller, size: heightCm },
 }
 
+// Everyone a person could fairly be compared with in "Is Ann older than Bo?": [[person, others]].
+// `anyone` leaves the generations out of it.
+export function agePairs(players, links = [], anyone = false) {
+  const groups = ageGroups(players, links)
+  const pools = anyone ? [{ people: groups.flatMap(g => g.people), spread: Infinity }] : groups
+  return pools.flatMap(({ people, spread }) => people.map(p => [p, people.filter(x => older(x, p) && Math.abs(ageOf(x) - ageOf(p)) <= spread)])).filter(([, others]) => others.length)
+}
+export const isOlder = (a, b) => older(a, b) > 0
+
 const FOUR = 4, THREE = 3, DRAWS = 12
 // Up to `n` line-ups, as [{ by, ids }] in the right order, taking turns between age and height
 // and going round everybody before anyone comes up again.
