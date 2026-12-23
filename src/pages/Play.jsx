@@ -15,7 +15,8 @@ import { useNow } from '../lib/useNow.js'
 import { choiceAt, mapClock } from '../lib/chooseStop.js'
 import { openingOf, isOpening } from '../lib/opening.js'
 import { pieceOf } from '../lib/villageMap.js'
-import JoinOpening, { Nudge } from '../opening/JoinOpening.jsx'
+import { Nudged } from '../components/Nudge.jsx'
+import JoinOpening from '../opening/JoinOpening.jsx'
 import '../components/chooser.css'
 import { FinalePhone } from '../components/MemoryScroll.jsx'
 import { gooseOn } from '../lib/goose.js'
@@ -47,8 +48,8 @@ function Phone({ as }) {
   if (!data) return <Shell><div className="paper">No game with code {code}.</div></Shell>
   const me = data.players.find(p => p.id === (as ?? meId))
   const pickMe = id => { if (watching) return; if (id) setNote(KEY(code), id); else removeNote(KEY(code)); setMeId(id) }
-  const page = body => <PhoneOf value={`${me?.id ?? ''}|${openingOf(data)?.night ?? ''}`}>{!watching && other.tapping && <p className="helping" role="status">Your host is helping</p>}{body}</PhoneOf>
-  if (openingOf(data) && (isOpening(data) || !me)) return page(<JoinOpening data={data} me={me} pickMe={pickMe} now={now} />)
+  const page = body => <PhoneOf value={`${me?.id ?? ''}|${openingOf(data)?.night ?? ''}`}>{!watching && other.tapping && <p className="helping" role="status">Your host is helping</p>}<Nudged data={data} team={me && teamOf(data.teams, me.id)} now={clockNow()} />{body}</PhoneOf>
+  if (openingOf(data) && (isOpening(data) || !me)) return page(<JoinOpening data={data} me={me} pickMe={pickMe} />)
   if (!me) {
     const list = playing(data.players).filter(p => !p.noPhone && p.name.toLowerCase().includes(find.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name))
     return (
@@ -69,7 +70,6 @@ function Phone({ as }) {
   const switchMe = () => pickMe(null)
   return page(
     <Shell colour={team?.colour}>
-      <Nudge data={data} team={team} now={clockNow()} />
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <div><strong style={{ fontSize: 20 }}>{me.name}</strong>{team && <div className="small"><span className="dot" style={{ background: team.colour, display: 'inline-block', width: 12, height: 12, borderRadius: 99, marginRight: 6 }} />Team {team.name}</div>}</div>
         {!watching && <button className="btn small ghost" style={{ background: 'var(--paper)' }} onClick={switchMe}>Not you?</button>}
