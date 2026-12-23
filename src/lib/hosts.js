@@ -84,13 +84,17 @@ export const AWARD_BIG_TIE = 'It is a tie, and a big one.'
 export const ORION = {
   mirror: 'Welcome aboard, dear host. Put your computer up on the television, then press play.',
   gather: 'Gather round, everyone, gather round. Find a seat. Any seat. Not that one, that one is mine.',
-  snowmen: 'What do snowmen eat for breakfast? Snowflakes. I will wait.',
+  // Each joke is a question and, once everyone has had a guess, its answer (JOKES in opening.js).
+  snowmen: 'What do snowmen eat for breakfast?',
+  snowmenA: 'Snowflakes.',
   snack: 'I have waited four hundred years for this train to leave. I can wait for one more trip to the snack table.',
-  elves: 'What do elves learn first at school? The elf-abet.',
+  elves: 'What do elves learn first at school?',
+  elvesA: 'The elf-abet.',
   seats: 'Take your seats, please. The train will not wait for stragglers. I might. But the train will not.',
   quiet: 'Quiet in the carriages, please. The whole village is listening.',
   phones: 'Phones at the ready, travellers. You will need one for the journey. And mittens.',
-  reindeer: 'Why did the reindeer join the railway? He was very good at following tracks. That was me. I did that.',
+  reindeer: 'Why did the reindeer join the railway?',
+  reindeerA: 'He was very good at following tracks. That was me. I did that.',
   join: 'Scan the code to board the train, everyone. Point your phone’s camera at it, then tap your name.',
   room: 'There is still room on the train. Scan the code, find your team, and climb aboard.',
   // The grand train ride (lib/grandRide.js)
