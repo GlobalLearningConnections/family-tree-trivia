@@ -11,6 +11,14 @@ let last = ''
 let joe = null // the sound board line being said now
 let hush = () => {} // stops the character who is talking, so Joe can step in
 let queued = null // a screen's line, waiting for it to finish
+let visit = null // he has swept in for this line: { src, timer }
+
+// He sweeps in on a gust of snow for his longer lines (components/FatherChristmas.jsx), and
+// waits this long to speak, so he's there when he does. Inside a stop the talking belongs to
+// its own character, and a team's name or the Golden Key is about what's on the screen, so for
+// anything there he's only a voice.
+export const SWEEP_MS = 700
+export const sweepsIn = key => /^(lobby|boarding|northpole|awards)$|(^|\+)train-go$/.test(key)
 
 export const LINES = new Set(['lobby', 'boarding', 'intro', 'reveal', 'mailbox', 'key', 'northpole', 'awards', 'awards-end',
   'stop-letters', 'stop-lightup', 'stop-trim', 'stop-tales', 'stop-jar', 'stop-portraits', 'stop-globe', 'stop-carols', 'stop-likely', 'stop-ice', 'stop-snowball',
@@ -72,24 +80,34 @@ function playLine(key) {
     a.preload = 'auto'
     return a
   })
+  const me = visit = sweepsIn(key) ? { src: clips[0].src } : null
+  const over = () => { if (visit === me) visit = null }
   const play = i => {
     const a = audio = clips[i]
+    if (me) me.src = a.src
     duckFor(a)
-    const next = () => { if (audio === a && clips[i + 1]) play(i + 1) }
+    const next = () => { if (audio !== a) return; if (clips[i + 1]) play(i + 1); else over() }
     a.addEventListener('ended', next, { once: true })
     a.addEventListener('error', next, { once: true })
     // A clip that won't load is skipped. If the sound isn't unlocked yet, none of them play.
-    a.play().catch(e => { if (e?.name === 'NotSupportedError') next() })
+    a.play().catch(e => { if (e?.name === 'NotSupportedError') next(); else over() })
   }
-  play(0)
+  if (me) me.timer = setTimeout(() => { me.timer = null; play(0) }, SWEEP_MS)
+  else play(0)
 }
 
 export function stopNarrator() {
   queued = null
   if (joe) return // turning the narrator off, or leaving a screen, doesn't cut off the sound board
+  if (visit?.timer) { clearTimeout(visit.timer); last = '' } // he hadn't said a word yet
+  visit = null
   if (audio) { audio.pause(); audio = null }
 }
-export const narratorBusy = () => !!joe || (!!audio && !audio.paused && !audio.ended)
+// Where he is in the recording being heard, for his mouth. Null when he's quiet.
+export const narratorSpeaks = () => (audio && !audio.paused && !audio.ended ? { who: 'father', src: audio.src, seconds: audio.currentTime } : null)
+// The line he has swept in for, from just before he speaks until he's finished.
+export const visiting = () => (joe ? { src: joe.browser ? null : audio?.src, asked: true } : visit && { src: visit.src })
+export const narratorBusy = () => !!joe || !!visit?.timer || (!!audio && !audio.paused && !audio.ended)
 
 // ---- Father Christmas's sound board ----
 // Says a line right now, over whatever the narrator or a host was saying. A new screen's

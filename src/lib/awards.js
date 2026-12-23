@@ -8,7 +8,7 @@ import { AWARDS, AWARD_TIE, AWARD_BIG_TIE } from './hosts.js'
 import { sayMs } from './pace.js'
 import { clipFor } from './castClips.js'
 
-const FIRST_MS = 6500 // once Father Christmas has said what's next
+const FIRST_MS = 7400 // once Father Christmas has swept in, said what's next and gone
 const SHAKE_MS = 700 // the box wobbles before anybody speaks
 const HOLD_MS = 2600 // time to cheer
 const TIE_MS = 1700, BIG_TIE_MS = 3500

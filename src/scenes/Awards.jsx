@@ -3,6 +3,7 @@ import { awardsOf, awardsAt } from '../lib/awards.js'
 import { winnersTitle } from '../lib/finale.js'
 import { hostSay, hushHost, playLine } from '../lib/hostVoice.js'
 import { GOODNIGHT, narratorOn } from '../lib/narrator.js'
+import { callFather } from '../lib/father3d.js'
 import { startedBy } from '../lib/pace.js'
 import { STANDS } from '../components/HostStand.jsx'
 import Confetti from '../components/Confetti.jsx'
@@ -24,7 +25,7 @@ export default function Awards({ data, t }) {
   const said = award ? startedBy(award.lines.map(l => l[2]), now.t) - 1 : -1
   const open = award && now.t >= award.opens
   useEffect(() => { if (said >= 0) hostSay(award.lines[said][0], award.lines[said][1], 'queue') }, [now.at, said]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (done && narratorOn(data.game)) playLine('father', GOODNIGHT.line, GOODNIGHT.src) }, [done]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (done && narratorOn(data.game)) return callFather(() => playLine('father', GOODNIGHT.line, GOODNIGHT.src)) }, [done]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => hushHost(), [])
   // The bubble keeps the first line up while the names, which are on the screen, are read.
   const words = award?.lines[0][1]

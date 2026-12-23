@@ -13,7 +13,7 @@ const FRAG = `precision mediump float;varying vec2 v;uniform sampler2D a,b;unifo
 vec4 of(sampler2D t,float s,float m){vec2 v=vec2((v.x-m)*s+.5,v.y);if(v.x<.004||v.x>.996)return vec4(0.);vec3 c=texture2D(t,vec2(v.x,v.y*.5)).rgb;float o=texture2D(t,vec2(v.x,.5+v.y*.5)).r;o=smoothstep(.06,.94,o);return vec4(min(c,vec3(o)),o);}
 void main(){gl_FragColor=mix(of(a,w.x,x.x),of(b,w.y,x.y),k);}`
 
-function screenFor(canvas) {
+export function screenFor(canvas) {
   const gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false })
   if (!gl) return null
   const prog = gl.createProgram()
@@ -48,7 +48,7 @@ function screenFor(canvas) {
 // The same without WebGL, which Chrome refuses when its graphics acceleration is off. It joins
 // colours and outline one dot at a time, so it works on a smaller picture.
 const SOFT = Uint8Array.from({ length: 256 }, (_, i) => { const t = Math.min(1, Math.max(0, (i / 255 - .06) / .88)); return Math.round(t * t * (3 - 2 * t) * 255) })
-function flatScreenFor(canvas) {
+export function flatScreenFor(canvas) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
   const work = document.createElement('canvas'), pen = work.getContext('2d', { willReadFrequently: true })
