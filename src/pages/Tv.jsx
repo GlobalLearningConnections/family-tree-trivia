@@ -111,7 +111,7 @@ export default function Tv() {
   const part = rolling ? arrivalPart(step.stop ?? 'express', t) : 'inside'
   const talk = goose || step.type === 'intro' || (rolling && (wait || part !== 'inside')) ? null : lineFor(step, q, step.type === 'map' ? callsOut(data) : leadersOf(sum, teams))
   const travelling = part === 'ride' ? ':ride' : ''
-  const bg = FINALE_BG[step.grand && step.type] ?? (step.type === 'lobby' ? 'village' : ['rollcall', 'boarding'].includes(step.type) ? 'stops/express-2' : painted ? `stops/${step.stop}-${step.type === 'stop' || painted < 2 ? 1 : 2}` : stop?.art ?? 'village')
+  const bg = FINALE_BG[step.grand && step.type] ?? (step.type === 'lobby' ? 'village' : ['rollcall', 'boarding'].includes(step.type) ? 'stops/express-2' : step.stop === 'snowball' && ['q', 'reveal'].includes(step.type) ? 'stops/snowball-in' : painted ? `stops/${step.stop}-${step.type === 'stop' || painted < 2 ? 1 : 2}` : stop?.art ?? 'village')
   return (
     <div className={`tv mode-${step.type} at-${step.stop ?? 'village'}`} style={{ backgroundImage: `url(${art(bg)})` }}>
       <div className="snow" aria-hidden="true" />

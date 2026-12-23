@@ -1,0 +1,47 @@
+/* The way in to a stop, on one clock from the moment everyone walks in: up to the door
+   (0 to 1.4s), it opens (1.9 to 4s), and through it (3.2 to 5.2s). Only transforms and
+   opacity move, so it stays smooth on a laptop. --wait holds it back while the stop's name
+   is showing. Pictures and openings: lib/entrances.js. */
+.arrive.opens { --wait: 2s }
+.walk-in .arrive.opens { --wait: 0s }
+.entrance { pointer-events: none; transform-origin: var(--at, 50% 55%); will-change: transform, opacity; animation: way-near 2.2s calc(var(--wait) + .9s) linear backwards, way-through 2.1s calc(var(--wait) + 3.1s) cubic-bezier(.6,0,.85,.5) forwards }
+@keyframes way-near { from { transform: none; opacity: 0 } 22% { opacity: 1 } to { transform: scale(1.05) } }
+@keyframes way-through { from { transform: scale(1.05); opacity: 1 } 62% { opacity: 1 } to { transform: scale(3.1); opacity: 0; visibility: hidden } }
+.entrance img { display: block }
+.way-wall { position: absolute; inset: 0; width: 100%; height: 100% }
+.way-in { position: absolute; perspective: calc(70 * var(--u)) }
+.leaf { position: absolute; top: 0; height: 100%; animation: 2.2s calc(var(--wait) + 1.9s) both }
+.leaf.left { left: 0; transform-origin: 0 50% } .leaf.right { right: 0; transform-origin: 100% 50% }
+
+/* Doors and gates swing in, away from us, with golden light behind them. */
+.doors .leaf { animation-timing-function: cubic-bezier(.45,0,.2,1) }
+.doors .leaf.left { animation-name: swing-left } .doors .leaf.right { animation-name: swing-right }
+@keyframes swing-left { to { transform: rotateY(84deg) } }
+@keyframes swing-right { to { transform: rotateY(-84deg) } }
+/* Curtains gather to the sides, with a last little sway. */
+.curtains .leaf { animation-timing-function: cubic-bezier(.5,0,.25,1) }
+.curtains .leaf.left, .curtains .leaf.right { animation-name: gather }
+@keyframes gather { 85% { transform: scaleX(.1) } to { transform: scaleX(.13) } }
+.way-glow { position: absolute; inset: 0; background: radial-gradient(closest-side, #FFF3CF, rgba(255,206,110,.92) 55%, rgba(255,170,70,.75)); animation: way-glow 1.9s calc(var(--wait) + 2.1s) ease-out both }
+@keyframes way-glow { to { opacity: 0 } }
+
+/* Two great boughs part, one a little after the other. */
+.entrance.branches { animation: way-near-boughs .5s calc(var(--wait) + .9s) ease-out backwards, boughs-gone 0s calc(var(--wait) + 5s) forwards }
+@keyframes way-near-boughs { from { opacity: 0 } }
+@keyframes boughs-gone { to { visibility: hidden } }
+.bough { position: absolute; top: -28%; height: 152%; aspect-ratio: 4 / 5; will-change: transform; animation: 2.8s calc(var(--wait) + 2s) ease-in-out both }
+.bough img { width: 100%; height: 100% }
+.bough.left { left: 0; transform-origin: 0 100%; animation-name: part-left }
+.bough.right { right: 0; transform-origin: 100% 100%; animation-name: part-right; animation-delay: calc(var(--wait) + 2.15s) }
+.bough.right img { transform: scaleX(-1) }
+@keyframes part-left { 18% { transform: translateX(1%) rotate(.6deg) } to { transform: translateX(-112%) rotate(-13deg) } }
+@keyframes part-right { 18% { transform: translateX(-1%) rotate(-.6deg) } to { transform: translateX(112%) rotate(13deg) } }
+
+/* The painting outside comes up to the door and gives way to it; the set waits beyond. */
+.arrive.opens .arrive-outside { animation: to-the-door 1.5s var(--wait) ease-in both }
+@keyframes to-the-door { 92% { opacity: 1 } to { transform: scale(2); opacity: 0; visibility: hidden } }
+.arrive.opens .stage-paint { animation: beyond 2.2s calc(var(--wait) + 2.4s) cubic-bezier(.4,0,.3,1) both }
+@keyframes beyond { from { scale: var(--far, .9) } to { scale: 1 } }
+.arrive.opens.set-trim { --far: 1.08 }
+.walk-in .arrive.opens .arrive-rules { animation-delay: 1.2s }
+@media (prefers-reduced-motion: reduce) { .entrance { display: none } }

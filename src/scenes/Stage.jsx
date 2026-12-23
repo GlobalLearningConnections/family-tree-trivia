@@ -1,6 +1,8 @@
 import { useRef } from 'react'
 import { useFit } from '../lib/useFit.js'
 import { teamArt } from '../lib/challenges.js'
+import Safely from '../components/Safely.jsx'
+import Entrance, { useEntrance } from './Entrance.jsx'
 import './scenes.css'
 
 // The parts every scene is made of. A scene is a painting with the question built into it.
@@ -85,15 +87,17 @@ export function Crew({ teams, answers, points, reveal, game }) {
   )
 }
 
-// Rolling up to a stop: the painting of the outside, its name, then into the set, while
-// Father Christmas explains the round.
-export function Arrive({ stop, set }) {
+// Rolling up to a stop: the painting of the outside, its name, then through its
+// doors (Entrance.jsx) into the set, while Father Christmas explains the round.
+export function Arrive({ stop, set, note }) {
+  const opens = useEntrance(stop.id)
   return (
-    <div className={`scene-set set-${stop.id} arrive`}>
+    <div className={`scene-set set-${stop.id} arrive ${opens ? 'opens' : ''}`}>
       <div className="stage"><div className="stage-paint"><img src={picture(set)} alt="" /></div></div>
       <div className="stage arrive-outside"><img src={picture(`${stop.id}-1`)} alt="" /></div>
+      {opens && <Safely instead={null}><Entrance id={stop.id} /></Safely>}
       <div className="arrive-title"><span>Next stop: {stop.place}</span><strong>{stop.name}</strong></div>
-      <p className="arrive-rules">{stop.what}</p>
+      <p className="arrive-rules">{stop.what}{note}</p>
     </div>
   )
 }
