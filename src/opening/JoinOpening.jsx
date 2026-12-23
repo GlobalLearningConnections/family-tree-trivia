@@ -1,7 +1,7 @@
 // Joining from a phone (lib/opening.js): a welcome, your name, your team, one photo, one
 // mascot, and Orion says which place you came in. Everyone on a team sees the same screen,
 // so it doesn't matter whose phone takes the picture.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { join, board, uploadPhoto } from '../lib/store.js'
 import { shrinkPhoto } from '../lib/useGame.js'
 import { teamOf } from '../lib/teams.js'
@@ -10,6 +10,8 @@ import { mascotsFor, mascotArt } from '../lib/mascots.js'
 import { hostSay } from '../lib/hostVoice.js'
 import { ORION } from '../lib/hosts.js'
 import { openingOf, playersOf, crews, placeOf } from '../lib/opening.js'
+import { watching } from '../lib/watch.js'
+import { useShared } from '../lib/phoneLine.js'
 import AskScreen from '../components/AskScreen.jsx'
 import GoldPlay, { Sparkles } from './GoldPlay.jsx'
 
@@ -26,7 +28,7 @@ export default function JoinOpening({ data, me, pickMe, now }) {
     <AskScreen key="soon" scene="station" who="orion" name="Conductor Orion" look="tall mid" title="You’re early!"><p>Find a seat. This page opens by itself when it’s time.</p></AskScreen>
   )
   if (!inNow && !welcomed) return (
-    <AskScreen key="hello" who="orion" name="Conductor Orion" look="tall mid magic" title={`Welcome to the ${data.game.family} Christmas Village`} actions={<GoldPlay label="Play" onClick={() => setWelcomed(true)} />}>
+    <AskScreen key="hello" who="orion" name="Conductor Orion" look="tall mid magic" title={`Welcome to the ${data.game.family} Christmas Village`} actions={<GoldPlay label="Play" onClick={() => (watching && player ? join(code, player.id) : setWelcomed(true))} />}>
       <Sparkles />
     </AskScreen>
   )
@@ -48,7 +50,7 @@ function Names({ data, people, mine, onPick }) {
       </div>}
       <div className="ask-rows">
         {list.map(p => asked === p.id
-          ? <div key={p.id} className="already"><p>Another phone already joined as {p.name}.</p><button type="button" className="ask-btn" onClick={() => onPick(p.id)}>That’s me, carry on</button></div>
+          ? <div key={p.id} className="already"><p>{p.name} is already in.</p><button type="button" className="ask-btn" onClick={() => onPick(p.id)}>That’s me, carry on</button></div>
           : <button key={p.id} type="button" className={`ask-row ${taken(p.id) ? 'taken' : 'solid'}`} onClick={() => (taken(p.id) ? setAsked(p.id) : onPick(p.id))}><span>{p.name}</span></button>)}
         {!list.length && <p>Not on the list? Ask the host to add you.</p>}
       </div>
@@ -59,9 +61,9 @@ function Names({ data, people, mine, onPick }) {
 function Crew({ data, me, leave, now }) {
   const { code } = data.game
   const team = teamOf(data.teams, me.id)
-  const [redo, setRedo] = useState(null)
+  const [redo, setRedo] = useShared('redo', null)
   const crew = crews(data).find(c => c.team.id === team?.id)
-  const notMe = <button type="button" className="ask-remove" onClick={leave}>I’m not {me.name}</button>
+  const notMe = !watching && <button type="button" className="ask-remove" onClick={leave}>I’m not {me.name}</button>
   if (!crew) return <AskScreen scene="station" who="orion" name="Conductor Orion" look="tall mid" title={`Hello, ${me.name}!`}><p>The host is finding you a team. Hold on.</p>{notMe}</AskScreen>
   const nudged = <Nudge data={data} team={team} now={now} />
   if (redo === 'photo' || !crew.photo && crew.at == null) return <Photo key="photo" code={code} team={team} crew={crew} me={me} nudged={nudged} notMe={notMe} done={() => setRedo(null)} />
@@ -76,14 +78,13 @@ const Camera = ({ children, look = '', busy, take }) => <label className={`ask-b
 
 function Photo({ code, team, crew, me, nudged, notMe, done }) {
   const [shot, setShot] = useState(null)
+  const [cam, setCam] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const mates = crew.people.filter(p => p.id !== me.id).map(p => p.name)
-  const take = async e => {
-    const f = e.target.files?.[0]
-    e.target.value = ''
-    if (!f) return
-    setErr('')
+  const take = e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) use(f) }
+  const use = async f => {
+    setErr(''); setCam(false)
     try { setShot(await shrinkPhoto(f, 900)) } catch { setErr('That picture didn’t open. Try another one.') }
   }
   const send = async () => {
@@ -94,9 +95,12 @@ function Photo({ code, team, crew, me, nudged, notMe, done }) {
     } catch (e) { console.warn(e); setErr('That didn’t send. Check your internet and tap Use this one again.') }
     setBusy(false)
   }
+  // At the host's computer, that's the computer's own camera.
+  const again = (look, words) => (watching ? <button type="button" className={`ask-btn ${look}`} disabled={busy} onClick={() => { setErr(''); setCam(true) }}>{words}</button> : <Camera look={look} busy={busy} take={take}>{words}</Camera>)
+  if (cam) return <Webcam use={use} close={why => { setCam(false); if (why) setErr(why) }} />
   return (
-    <AskScreen scene="station" look="short crewed" title={shot ? 'Got everyone?' : mates.length ? 'Go find your team!' : 'You’re a team of one!'}
-      actions={shot ? <><Camera look="quiet" busy={busy} take={take}>Retake</Camera><button type="button" className="ask-btn" disabled={busy} onClick={send}>{busy ? 'Sending…' : 'Use this one'}</button></> : <Camera take={take}>Take our picture</Camera>}>
+    <AskScreen key="crew" scene="station" look="short crewed" title={shot ? 'Got everyone?' : mates.length ? 'Go find your team!' : 'You’re a team of one!'}
+      actions={shot ? <>{again('quiet', 'Retake')}<button type="button" className="ask-btn" disabled={busy} onClick={send}>{busy ? 'Sending…' : 'Use this one'}</button></> : again('', 'Take our picture')}>
       {nudged}
       {shot ? <img className="crew-shot" src={shot} alt="Your team picture" /> : <>
         <ul className="mates" style={{ '--team': team.colour }}>{(mates.length ? mates : [me.name]).map(n => <li key={n}>{n}</li>)}</ul>
@@ -108,10 +112,46 @@ function Photo({ code, team, crew, me, nudged, notMe, done }) {
   )
 }
 
+function Webcam({ use, close }) {
+  const video = useRef(null)
+  const [on, setOn] = useState(false)
+  const stop = useRef(close)
+  useEffect(() => { stop.current = close })
+  useEffect(() => {
+    let gone = false, stream
+    const end = () => stream?.getTracks().forEach(t => t.stop())
+    ;(async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 960 } } })
+        if (gone) return end()
+        video.current.srcObject = stream
+        await video.current.play()
+        setOn(true)
+      } catch (e) {
+        if (gone) return
+        console.warn(e)
+        stop.current(e.name === 'NotAllowedError' ? 'This computer’s camera is blocked. Allow it in the browser, or choose a photo instead.' : 'This computer’s camera didn’t open. Choose a photo instead.')
+      }
+    })()
+    return () => { gone = true; end() }
+  }, [])
+  const snap = () => {
+    const v = video.current, c = document.createElement('canvas')
+    c.width = v.videoWidth; c.height = v.videoHeight
+    c.getContext('2d').drawImage(v, 0, 0)
+    c.toBlob(b => (b ? use(b) : close('That picture didn’t work. Try again.')), 'image/jpeg', 0.92)
+  }
+  return (
+    <AskScreen key="cam" scene="station" look="short crewed" title="Squeeze in!" actions={<><button type="button" className="ask-btn quiet" onClick={() => close()}>Back</button><button type="button" className="ask-btn" disabled={!on} onClick={snap}>{on ? 'Take it' : 'Opening…'}</button></>}>
+      <video ref={video} className="crew-shot webcam" muted playsInline />
+    </AskScreen>
+  )
+}
+
 function Mascot({ data, team, photo, nudged, retake, done }) {
   const { code, settings } = data.game
-  const [pick, setPick] = useState(null)
-  const [name, setName] = useState('')
+  const [pick, setPick] = useShared('mascot', null)
+  const [name, setName] = useShared('name', '')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const others = Object.entries(data.live.boarded ?? {}).filter(([id]) => id !== team.id).map(([, b]) => b)
@@ -123,7 +163,7 @@ function Mascot({ data, team, photo, nudged, retake, done }) {
     setBusy(true); setErr('')
     try {
       if (await board(code, team.id, { name: name.trim() || chosen.name, mascot: chosen.id }) === false) setErr('Another team just took that one. Pick a different name or mascot.')
-      else done()
+      else { setPick(null); done() }
     } catch (x) { console.warn(x); setErr('That didn’t send. Check your internet and try again.') }
     setBusy(false)
   }

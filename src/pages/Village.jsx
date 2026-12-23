@@ -207,7 +207,7 @@ function StartBox({ data, onClose }) {
       {err && <p role="alert" className="form-err">{err}</p>}
       <div className="start-ways">
         <button type="button" className="btn gold" disabled={busy} onClick={() => start(over)}><strong>{busy ? 'All aboard…' : 'My phone'}</strong><span>Scan a code. This computer becomes the TV.</span></button>
-        <button type="button" className="btn ghost" disabled={busy} onClick={() => start(over, true)}><strong>This computer</strong><span>See the TV, the remote and players’ phones side by side.</span></button>
+        <button type="button" className="btn ghost" disabled={busy} onClick={() => start(over, true)}><strong>This computer</strong><span>See the TV, the remote and players’ phones side by side. Add your phone any time you step away.</span></button>
       </div>
       <button type="button" className="start-not" disabled={busy} onClick={onClose}>Not yet</button>
     </Box>

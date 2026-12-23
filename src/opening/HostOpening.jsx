@@ -1,8 +1,7 @@
 // The start of the night on the host's phone (lib/opening.js): put the computer on the TV,
 // choose the teams while Conductor Orion keeps everyone busy, then watch the crews come in.
 import { useState } from 'react'
-import { canDrive, savePlayer, board, updateGame } from '../lib/store.js'
-import { getNote, setNote } from '../lib/demoStore.js'
+import { canDrive, savePlayer, board, updateGame, setLive } from '../lib/store.js'
 import { isAway } from '../lib/family.js'
 import { isGM } from '../lib/teams.js'
 import { teamArt } from '../lib/challenges.js'
@@ -46,27 +45,28 @@ export default function HostOpening({ data, now }) {
 const STEPS = ['count', 'away', 'teams', 'send']
 function Setup({ data, act, oops }) {
   const { code } = data.game
-  const NOTE = `ftt:setup:${code}:${openingOf(data).night}`
-  // Kept on the phone, so locking it or a refresh comes back to the same screen.
-  const [at, setAt] = useState(() => { const [step, n] = (getNote(NOTE) ?? '').split(':'); return { step: STEPS.includes(step) ? step : 'count', n: Number(n) || suggestedCount(data) } })
-  const go = next => { const v = { ...at, ...next }; setNote(NOTE, `${v.step}:${v.n}`); setAt(v) }
-  const back = <Back onClick={() => go({ step: STEPS[STEPS.indexOf(at.step) - 1] })} />
-  const people = playersOf(data), most = Math.max(1, Math.min(12, people.length)), n = Math.min(at.n, most)
-  if (at.step === 'count') {
+  // Saved with the game, so a phone and a computer that both have the remote stay on the same
+  // screen, and a refresh comes back to it. The number is only shared once they press Next.
+  const step = STEPS.includes(data.live.setup?.step) ? data.live.setup.step : 'count'
+  const [picked, setPicked] = useState(null)
+  const go = (to, count = n) => act(async () => { if (await setLive(code, { setup: { step: to, n: count } }) === false) throw new Error('not saved') })()
+  const back = <Back onClick={() => go(STEPS[STEPS.indexOf(step) - 1])} />
+  const people = playersOf(data), most = Math.max(1, Math.min(12, people.length)), n = Math.min(picked ?? data.live.setup?.n ?? suggestedCount(data), most)
+  if (step === 'count') {
     const per = people.length / n, few = Math.floor(per), many = Math.ceil(per)
     return (
-      <AskScreen key="count" scene="station" look="short host" title="How many teams?" actions={<button type="button" className="ask-btn" onClick={() => go({ step: 'away', n })}>Next</button>}>
+      <AskScreen key="count" scene="station" look="short host" title="How many teams?" actions={<button type="button" className="ask-btn" onClick={() => { setPicked(null); go('away') }}>Next</button>}>
         <div className="count">
-          <button type="button" aria-label="One fewer team" disabled={n <= Math.min(2, most)} onClick={() => go({ n: n - 1 })}>−</button>
+          <button type="button" aria-label="One fewer team" disabled={n <= Math.min(2, most)} onClick={() => setPicked(n - 1)}>−</button>
           <strong aria-live="polite">{n}</strong>
-          <button type="button" aria-label="One more team" disabled={n >= most} onClick={() => go({ n: n + 1 })}>+</button>
+          <button type="button" aria-label="One more team" disabled={n >= most} onClick={() => setPicked(n + 1)}>+</button>
         </div>
-        <p className="centre">{people.length} players, so about {few === many ? few : `${few} or ${many}`} on each team.</p>
+        <p className="centre">{people.length} players, so about {few === many ? few : `${few} or ${many}`} on each team.</p>{oops}
       </AskScreen>
     )
   }
-  if (at.step === 'away') return <Away key="away" data={data} back={back} next={() => { const teams = settleTeams(data, n); saveTeams(code, teams); updateGame(code, { settings: { teamCount: teams.length } }); go({ step: 'teams' }) }} />
-  if (at.step === 'teams') return <TeamsStep key="teams" data={data} top={back} done="These look good" onDone={() => go({ step: 'send' })} />
+  if (step === 'away') return <Away key="away" data={data} back={back} next={() => { const teams = settleTeams(data, n); saveTeams(code, teams); updateGame(code, { settings: { teamCount: teams.length } }); go('teams') }} />
+  if (step === 'teams') return <TeamsStep key="teams" data={data} top={back} done="These look good" onDone={() => go('send')} />
   return (
     <AskScreen key="send" scene="station" who="orion" name="Conductor Orion" look="lit mid" top={back} title="Everyone sitting down?" actions={<GoldPlay label="Send the QR code to the TV" onClick={act(() => setStage(data, 'join'))} />}>
       <p>Orion will stop the jokes and show everyone how to join.</p>{oops}
