@@ -28,7 +28,7 @@ describe('the train rolling up to a stop', () => {
   })
   it('only says lines that are already recorded', () => {
     for (const { id } of STOPS) {
-      if (id !== 'jar') expect(WELCOME[id]?.length, id).toBeGreaterThan(0)
+      expect(WELCOME[id]?.length, id).toBeGreaterThan(0)
       for (const [who, line] of WELCOME[id] ?? []) expect(clipFor(who, line), line).toBeTruthy()
     }
   })

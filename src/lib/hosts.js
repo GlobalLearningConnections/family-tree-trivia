@@ -55,7 +55,8 @@ export const POSE = [
   'Under the cloth I go… who could it be?',
   'Such cheeks! Such drama! I adore it!',
 ]
-export const flashOpen = () => 'Welcome to the Old Photo Studio! Now, who is this adorable baby?'
+export const BABY_ASK = 'Now, who is this adorable baby?'
+export const flashOpen = () => `Welcome to the Old Photo Studio! ${BABY_ASK}`
 export const flashDuring = (q, i) => pick(POSE, i)
 export function flashReveal(q, name) {
   if (q.remembering) return `Ah… ${name}. A treasured portrait, kept with love.`
@@ -68,6 +69,7 @@ export const PEER = [
   'Is that a nose? Or a snowflake? Get closer!',
   'The snow is settling! Can you see who it is?',
 ]
+export const GLOBE_ASK = 'Somebody you love is hiding inside my snow globe! Can you see who it is?'
 export const tillyOpen = () => 'Come in, come in! Somebody you love is hiding inside my snow globe!'
 export const tillyDuring = (q, stage) => PEER[stage > 1 ? 1 : 0]
 export function tillyReveal(q, name) {

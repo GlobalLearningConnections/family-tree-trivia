@@ -1,7 +1,7 @@
 // The characters' ready-made recordings: every line that never mentions the family.
 // Files are public/voice/cast/<id>.mp3, and the id comes from the words themselves, so a
 // reworded line falls back to another voice until it's recorded again.
-import { SNEAK, POSE, PEER, CHEER, flashOpen, flashReveal, tillyOpen, tillyReveal, figgyOpen, figgyYourTurn, figgyReveal, PUFF_OPEN, PUFF_GASP, HELLO, PIP_MAIL, PIP_KEY } from './hosts.js'
+import { BABY_ASK, GLOBE_ASK, SNEAK, POSE, PEER, CHEER, flashOpen, flashReveal, tillyOpen, tillyReveal, figgyOpen, figgyYourTurn, figgyReveal, PUFF_OPEN, PUFF_GASP, HELLO, PIP_MAIL, PIP_KEY } from './hosts.js'
 import { OPEN, FIB, GENTLE, ASK, taleLine } from './crier.js'
 import { ROLL_OPEN } from './pace.js'
 
@@ -11,8 +11,8 @@ export const LINES = {
   ...Object.values(HELLO).flat().reduce((all, [who, line]) => ({ ...all, [who]: [...all[who] ?? [], line] }), {}),
   tales: [...OPEN, ...FIB, GENTLE, ASK, ...[0, 1, 2].map(i => taleLine({ label: '' }, i)[0])],
   jar: [PUFF_OPEN, PUFF_GASP, ...SNEAK],
-  portraits: [flashOpen(), ...POSE],
-  globe: [tillyOpen(), ...PEER],
+  portraits: [flashOpen(), BABY_ASK, ...POSE],
+  globe: [tillyOpen(), GLOBE_ASK, ...PEER],
   carols: [...CHEER, ...[5, 4, 3, 1].map(figgyReveal)],
 }
 
@@ -39,6 +39,9 @@ export const sayable = text => PLAIN.reduce((t, [a, b]) => t.replace(a, b), text
 // In a run-through, a question the stop's own character has no recording of is read by Father
 // Christmas, who has them all. On the real night everyone's lines are recorded live.
 export const readerFor = (who, line) => (clipFor(who, line) ? who : clipFor('father', line) ? 'father' : who)
+
+// Barnaby can still ask his question when there's no recording of the person's name.
+export const standIn = (who, line) => (who === 'tales' && /^Which one about .+ is the fib\?$/.test(line) ? clipFor('tales', ASK) : null)
 
 export const clipId = (who, text) => `${who}-${sayable(text).toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, '-').slice(0, 60).replace(/^-|-$/g, '')}`
 
@@ -78,6 +81,7 @@ export const RECORDED = new Set([
   'globe-is-that-a-nose-or-a-snowflake-get-closer',
   'globe-look-its-dad',
   'globe-look-its-uncle-sam',
+  'globe-somebody-you-love-is-hiding-inside-my-snow-globe-can-you-see',
   'globe-the-snow-is-settling-can-you-see-who-it-is',
   'jar-aunt-lily-asks-how-many-lights-are-on-our-tree',
   'jar-every-last-sweet-counted',
@@ -104,6 +108,7 @@ export const RECORDED = new Set([
   'portraits-it-is-aunt-lily-magnificent',
   'portraits-it-is-dad-magnificent',
   'portraits-it-is-uncle-sam-magnificent',
+  'portraits-now-who-is-this-adorable-baby',
   'portraits-oh-look-at-this-little-face-simply-magnificent',
   'portraits-such-cheeks-such-drama-i-adore-it',
   'portraits-under-the-cloth-i-go-who-could-it-be',

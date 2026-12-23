@@ -1,5 +1,5 @@
 import { sayMs } from './pace.js'
-import { helloOf } from './hosts.js'
+import { helloOf, BABY_ASK, GLOBE_ASK } from './hosts.js'
 
 // Each stop's own character reads its questions aloud. At the Town Tree Wick only says hello
 // and Father Christmas ('father') reads: Wick's voice costs twice as much, and there are eight
@@ -22,14 +22,17 @@ function inParts(quote) {
 
 const names = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`)
 
-// What gets read out for a question, and by whom. Flashbulb's and Tilly's hellos already ask
-// their question, and Figgy calls each team up to sing, so those have nothing more to read.
+// What gets read out for a question, and by whom. Figgy calls each team up to sing instead.
+// Barnaby, Flashbulb and Tilly read theirs in their own boxes on the TV.
+export const ASKS_IN_BOX = ['tales', 'portraits', 'globe']
 export function readingOf(q) {
   if (q.stop === 'letters') return { who: 'letters', parts: inParts(q.quote) }
   if (q.stop === 'lightup') return { who: 'father', parts: inParts(q.prompt.replace(/^True or false: /, '')) }
   // The names in the order they're shown, which is a shuffled one.
   if (q.stop === 'trim') return { who: 'trim', parts: [`${names(q.options.map(o => o.label))}.`] }
   if (q.stop === 'snowball') return { who: 'flip', parts: inParts(q.prompt) }
+  if (q.stop === 'portraits') return { who: 'portraits', parts: [BABY_ASK] }
+  if (q.stop === 'globe') return { who: 'globe', parts: [GLOBE_ASK] }
   if (q.stop === 'jar' || q.stop === 'tales') return { who: q.stop, parts: inParts(q.prompt) }
   return null
 }
