@@ -40,6 +40,15 @@ export const ORION = {
   aboard: 'Splendid work, crew. You are aboard.',
 }
 
+// Silly Goose, when somebody shouts out an answer (lib/goose.js). The first is said the first
+// time, and so on. The last is for when there's no other question to swap in.
+export const GOOSE = [
+  "Oh, silly goose! Let's start a new question.",
+  "Oh, my feathers. Somebody let the secret out, you silly goose! Let's start a new question.",
+  "Tut, tut, tut. No shouting out the answers, silly goose! Let's start a new question.",
+]
+export const GOOSE_SKIP = "Oh, silly goose! We'll skip that one. On we go."
+
 // Miss Puff's lines for Peppermint Predictions. She teases the guesses and the jar,
 // never the person, and a question about someone we're remembering gets a gentle line.
 export const SNEAK = [

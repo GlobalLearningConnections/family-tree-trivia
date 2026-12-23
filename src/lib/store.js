@@ -49,6 +49,7 @@ export const setTeams = (code, ...a) => by(code).setTeams(code, ...a)
 export const startNight = (code, ...a) => by(code).startNight(code, ...a)
 // Tonight's questions, without starting the game over.
 export const saveDeck = (code, ...a) => by(code).saveDeck(code, ...a)
+export const swapQuestion = (code, ...a) => by(code).swapQuestion(code, ...a)
 // Is game night going right now? Asks the database, not this screen's copy.
 export const isRunning = code => by(code).isRunning(code)
 

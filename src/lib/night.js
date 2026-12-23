@@ -16,20 +16,25 @@ export function current(data) {
   return { steps, step, q }
 }
 
-export async function goTo(data, idx, extra) {
+// `wait` holds the next screen back that long, while Silly Goose is on (lib/goose.js).
+export async function goTo(data, idx, extra, wait = 0) {
   const { steps } = current(data)
   // A run-through stays inside its own stop, whoever presses the buttons. Going past its last
   // screen finishes it.
   // A game that opened the easy way (lib/opening.js) never goes Back into the old lobby.
   const { start = firstStep(data), end = steps.length - 1 } = data.game.preview ?? {}
+  // A question Silly Goose threw out isn't shown again, going either way.
+  const thrown = i => data.deck?.some(q => q.spoiled && q.id === steps[i]?.q)
+  const way = idx < data.live.step ? -1 : 1
+  while (thrown(idx)) idx += way
   if (data.game.preview && idx > end) return moveLive(data.game.code, screenOf(data.live), { over: true })
   let i = Math.max(start, Math.min(end, idx))
   // Nothing but "Finish the game" goes past the last question.
   const rest = restIndex(steps)
   if (!data.game.preview && !extra && rest >= 0 && data.live.step <= rest) i = Math.min(i, rest)
   const st = steps[i]
-  const t = now()
-  const patch = { step: i, at: t, endsAt: null, pausedLeft: null, singAt: null, playAt: null, readAt: null, studioQ: null, studioCmd: null, trainTip: null, pick: null, maps: planOf(data).maps, ...(data.game.preview && { over: null }), q: st.type === 'q' ? st.q : null, ...extra }
+  const t = now() + wait
+  const patch = { step: i, at: t, endsAt: null, pausedLeft: null, singAt: null, playAt: null, readAt: null, studioQ: null, studioCmd: null, trainTip: null, goose: null, pick: null, maps: planOf(data).maps, ...(data.game.preview && { over: null }), q: st.type === 'q' ? st.q : null, ...extra }
   Object.assign(patch, { chooser: null, more: null, nudge: null, pickAt: null })
   if (patch.maps && ['intro', 'map'].includes(st.type)) {
     patch.chooser = chooserAt({ ...data, live: { ...data.live, ...patch } }, st.stop)?.team.id ?? null
@@ -53,7 +58,8 @@ export async function goTo(data, idx, extra) {
 // For a moment after the screen changes the buttons rest. If the host's other remote just
 // moved the night on, a press meant for the last screen doesn't skip this one.
 export const REST_MS = 1200
-export const resting = (data, at = now()) => Math.abs(at - data.live.at) < REST_MS
+// They also rest while Silly Goose is on, because the screen after hers hasn't started yet.
+export const resting = (data, at = now()) => Math.abs(at - data.live.at) < REST_MS || (!!data.live.goose && at < data.live.at)
 // Can Next be pressed? The last question waits for "Finish the game", and the map for a stop.
 export const canGoOn = data => {
   const { steps, step } = current(data)

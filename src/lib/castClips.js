@@ -1,7 +1,7 @@
 // The characters' ready-made recordings: every line that never mentions the family.
 // Files are public/voice/cast/<id>.mp3, and the id comes from the words themselves, so a
 // reworded line falls back to another voice until it's recorded again.
-import { ORION, BABY_ASK, GLOBE_ASK, SNEAK, POSE, PEER, CHEER, flashOpen, flashReveal, tillyOpen, tillyReveal, figgyOpen, figgyYourTurn, figgyReveal, PUFF_OPEN, PUFF_GASP, HELLO, PIP_MAIL, PIP_KEY } from './hosts.js'
+import { ORION, BABY_ASK, GLOBE_ASK, SNEAK, POSE, PEER, CHEER, flashOpen, flashReveal, tillyOpen, tillyReveal, figgyOpen, figgyYourTurn, figgyReveal, PUFF_OPEN, PUFF_GASP, HELLO, PIP_MAIL, PIP_KEY, GOOSE, GOOSE_SKIP } from './hosts.js'
 import { OPEN, FIB, GENTLE, ASK, taleLine } from './crier.js'
 import { ROLL_OPEN } from './pace.js'
 import { teamClip } from './narrator.js'
@@ -39,6 +39,7 @@ export function standIn(who, line) {
 export const LINES = {
   express: [ROLL_OPEN, ...Object.values(ORION)],
   pip: [PIP_MAIL, PIP_KEY],
+  goose: [...GOOSE, GOOSE_SKIP],
   ...Object.values(HELLO).flat().reduce((all, [who, line]) => ({ ...all, [who]: [...all[who] ?? [], line] }), {}),
   tales: [...OPEN, ...FIB, GENTLE, ASK, ...[0, 1, 2].map(i => taleLine({ label: '' }, i)[0])],
   jar: [PUFF_OPEN, PUFF_GASP, ...SNEAK],
@@ -122,6 +123,10 @@ export const RECORDED = new Set([
   'globe-look-its-uncle-sam',
   'globe-somebody-you-love-is-hiding-inside-my-snow-globe-can-you-see',
   'globe-the-snow-is-settling-can-you-see-who-it-is',
+  'goose-oh-my-feathers-somebody-let-the-secret-out-you-silly-goose-l',
+  'goose-oh-silly-goose-lets-start-a-new-question',
+  'goose-oh-silly-goose-well-skip-that-one-on-we-go',
+  'goose-tut-tut-tut-no-shouting-out-the-answers-silly-goose-lets-sta',
   'jar-aunt-lily-asks-how-many-lights-are-on-our-tree',
   'jar-every-last-sweet-counted',
   'jar-its-31',

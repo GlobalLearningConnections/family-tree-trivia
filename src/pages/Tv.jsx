@@ -37,6 +37,8 @@ import { fetchMusic, musicOn, musicVolume, OVERTURE } from '../lib/soundtrack.js
 import JoeCue from '../components/JoeCue.jsx'
 import { SCENES } from '../scenes/index.js'
 import { Arrive } from '../scenes/Stage.jsx'
+import Goose from '../scenes/Goose.jsx'
+import { gooseOn } from '../lib/goose.js'
 import RollUp from '../scenes/RollUp.jsx'
 import StoryTime from '../scenes/StoryTime.jsx'
 import { Rest, TrainHome, MailboxScene, GoldenKey, Gates, Party } from '../scenes/Finale.jsx'
@@ -99,13 +101,15 @@ export default function Tv() {
   const teams = data.teams
   const { sum } = totals(data.deck, data.live, teams)
   const painted = PAINTED[step.stop] ?? 0
+  // Somebody shouted out the answer. The next screen starts when Silly Goose has gone.
+  const goose = gooseOn(data, now)
   // The train rolling up to a stop (lib/arrival.js). `wait` is a run-through of a stop that
   // begins on some other screen: everyone stays on the platform until it's started.
   const t = now - data.live.at
   const wait = !!data.live.arriving
-  const rolling = rollsUp(data) && (wait || step.type === 'stop')
+  const rolling = !goose && rollsUp(data) && (wait || step.type === 'stop')
   const part = rolling ? arrivalPart(step.stop ?? 'express', t) : 'inside'
-  const talk = step.type === 'intro' || (rolling && (wait || part !== 'inside')) ? null : lineFor(step, q, step.type === 'map' ? callsOut(data) : leadersOf(sum, teams))
+  const talk = goose || step.type === 'intro' || (rolling && (wait || part !== 'inside')) ? null : lineFor(step, q, step.type === 'map' ? callsOut(data) : leadersOf(sum, teams))
   const travelling = part === 'ride' ? ':ride' : ''
   const bg = FINALE_BG[step.grand && step.type] ?? (step.type === 'lobby' ? 'village' : ['rollcall', 'boarding'].includes(step.type) ? 'stops/express-2' : painted ? `stops/${step.stop}-${step.type === 'stop' || painted < 2 ? 1 : 2}` : stop?.art ?? 'village')
   return (
@@ -114,8 +118,8 @@ export default function Tv() {
       <Garland />
       <JoeCue say={data.say} />
       <NarratorCue on={narratorOn(data.game)} line={talk} id={`${data.game.code}:${data.live.step}:${data.live.at}`} wait={step.type === 'lobby' && musicOn(data.game) && musicVolume(data.game) > 0 ? OVERTURE : step.type === 'map' ? OUT_MS / 1000 : 0} />
-      <Soundtrack game={data.game} step={travelling ? { type: 'train' } : wait ? { type: 'stop' } : step} q={q} id={`${data.live.step}:${data.live.at}${travelling}`} />
-      {rolling
+      <Soundtrack game={data.game} step={goose ? { type: 'q' } : travelling ? { type: 'train' } : wait ? { type: 'stop' } : step} q={goose ? null : q} id={`${data.live.step}:${data.live.at}${travelling}${goose ? ':goose' : ''}`} />
+      {goose ? <Goose key={data.live.geese} line={data.live.goose.line} /> : rolling
         ? <RollUp key={data.live.at} stop={stop ?? STOPS[0]} set={SCENES[step.stop]?.set} t={t} teams={step.type === 'lobby' ? [] : trainOrder(sum, teams)} game={data.game} wait={wait}>
           {step.stop === 'jar' && <SweetShopArrival data={data} stop={stop} t={t - insideAt('jar')} />}
         </RollUp>

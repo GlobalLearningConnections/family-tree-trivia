@@ -226,6 +226,10 @@ export async function saveDeck(code, deck) {
   hostChange(code, 'setDeck', deck)
   await flushNow(code)
 }
+export async function swapQuestion(code, id, fresh) {
+  hostChange(code, 'swapQuestion', id, fresh)
+  await flushNow(code)
+}
 export async function startNight(code, deck, extra = {}) {
   hostChange(code, 'setDeck', deck)
   await flushNow(code)
