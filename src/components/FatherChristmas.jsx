@@ -6,7 +6,7 @@
 //
 // For a scene of his own: `stays` keeps him here until it's false or this is taken off the page,
 // `side` stands him at the left, and `children` go beside him, in front of the painting.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { fatherNow, clipOf, WAIT, clipAddress, packFather, BOOK, TALK, SANTA_TALK, TURNS_AT } from '../lib/father3d.js'
 import { clipFile } from '../lib/orion3d.js'
 import { screenFor, flatScreenFor } from './Orion3d.jsx'
@@ -16,6 +16,7 @@ import { titlePicture, ontoCorners } from './bookTitle.js'
 import './father.css'
 
 const LEAVES_MS = 1100 // the snow taking him away (father.css)
+const MIX = 240 // ms to blend from one clip into the next
 const LONG = 7 // seconds: for a line at least this long, the picture moves in close as he reads
 
 export default function FatherChristmas({ scene, santa = false, busy = false, stays = false, side = false, family, children }) {
@@ -49,6 +50,9 @@ function Visit({ scene, santa, going, stays, side, family, children }) {
     gust.current = startGust(snow.current)
     return () => gust.current.stop()
   }, [])
+  // Set here and never in className: writing that again would wipe on, flat and reads, and he'd
+  // flash painted or disappear.
+  useLayoutEffect(() => { box.current.classList.toggle('going', !!going); box.current.classList.toggle('aside', side) }, [going, side])
   useEffect(() => { if (going) gust.current.blow() }, [going])
   useEffect(() => {
     const el = box.current, [w, h] = BOOK.size
@@ -60,7 +64,7 @@ function Visit({ scene, santa, going, stays, side, family, children }) {
     const lost = () => { flat = true; size(plain.current); screen = flatScreenFor(plain.current); el.classList.add('flat') }
     deep.current.addEventListener('webglcontextlost', lost)
 
-    let name, id, turned = false, gone = false
+    let name, id, turned = false, gone = false, now = null, from = null, mixAt = 0 // `now` is the clip on screen, `from` the one he's leaving
     const videos = new Map()
     const videoOf = n => {
       if (!videos.has(n)) {
@@ -74,42 +78,52 @@ function Visit({ scene, santa, going, stays, side, family, children }) {
       return videos.get(n)
     }
     titlePicture(title.current, family)
-    const look = () => {
+    const look = ms => {
       if (gone) return
       id = requestAnimationFrame(look)
-      const now = fatherNow({ stays: staying.current })
+      const said = fatherNow({ stays: staying.current })
       // Once he's finished, the clip he's in runs on while the snow takes him.
-      if (now) {
-        const n = clipOf(now.src, santa)
-        if (n !== name) { videos.get(name)?.pause(); name = n; el.classList.toggle('reads', el.classList.contains('reads') || (BOOK.clips[n]?.seconds >= LONG && n !== 'northpole' && !staying.current)) }
+      if (said) {
+        const n = clipOf(said.src, santa)
+        if (n !== name) { name = n; el.classList.toggle('reads', el.classList.contains('reads') || (BOOK.clips[n]?.seconds >= LONG && n !== 'northpole' && !staying.current)) }
       }
       if (!figure.current) return
-      const v = name && videoOf(name)
-      if (!v || v.broken) { el.classList.remove('on'); return }
-      if (now?.seconds != null || name === WAIT) {
+      // A clip that isn't here yet leaves him as he is, or talking in general.
+      let is = name
+      if (is && (!videoOf(is) || videoOf(is).broken)) is = [santa ? SANTA_TALK : TALK].find(n => videoOf(n) && !videoOf(n).broken) ?? is
+      const v = is && videoOf(is)
+      if (!v || v.broken) { now = from = null; el.classList.remove('on'); return }
+      if (said?.seconds != null || is === WAIT) {
         if (v.paused && !v.ended) v.play().catch(() => {})
         // A clip made for the line keeps his mouth with his voice.
-        if (!v.loop && !v.ended && !v.seeking) {
-          const off = v.currentTime - now.seconds
-          if (Math.abs(off) > 0.4) v.currentTime = now.seconds
+        if (!v.loop && !v.ended && !v.seeking && said?.seconds != null) {
+          const off = v.currentTime - said.seconds
+          if (Math.abs(off) > 0.4) v.currentTime = Math.min(said.seconds, (v.duration || said.seconds) - 0.05)
           else v.playbackRate = Math.abs(off) > 0.06 ? (off > 0 ? 0.9 : 1.1) : 1
         }
-        if (name === 'northpole' && !turned && now.seconds > TURNS_AT - 0.45) { turned = true; gust.current?.swirl() }
-      } else if (now && !v.paused) v.pause()
-      if (v.readyState < 2) return
-      const frame = Math.floor(v.currentTime * 24 + 0.01)
-      if (frame === v.shown && el.classList.contains('on')) return
-      v.shown = frame
+        if (is === 'northpole' && !turned && said?.seconds > TURNS_AT - 0.45) { turned = true; gust.current?.swirl() }
+      } else if (said && !v.paused) v.pause()
+      // The clip on screen stays there until the next one has a picture to show.
+      if (v !== now?.v && v.readyState >= 2 && !v.seeking) { from?.v.pause(); from = now; now = { v, is }; mixAt = ms }
+      if (!now || now.v.readyState < 2) return
+      const mix = from ? Math.min(1, (ms - mixAt) / MIX) : 1
+      if (mix === 1 && from) { from.v.pause(); from = null; now.v.shown = -1 }
+      const frameOf = c => Math.floor(c.v.currentTime * 24 + 0.01)
+      const frame = frameOf(now)
+      if (!from && frame === now.v.shown && el.classList.contains('on')) return
+      now.v.shown = frame
       try {
-        screen.load(1, v)
-        screen.draw(1)
+        if (from) screen.load(0, from.v)
+        screen.load(1, now.v)
+        screen.draw(mix)
       } catch (e) {
-        if (flat) { v.broken = true; console.warn('Father Christmas 3D', e) } else lost()
+        if (flat) { now.v.broken = true; console.warn('Father Christmas 3D', e) } else lost()
         return
       }
-      const at = BOOK.clips[name]?.corners, i = Math.min(frame, at.length / 8 - 1) * 8
-      const f = figure.current, k = f.offsetWidth / w
-      title.current.style.transform = ontoCorners(title.current.width, title.current.height, at.slice(i, i + 8).map(x => x / 4 * k))
+      const cornersOf = c => { const at = BOOK.clips[c.is].corners, i = Math.min(frameOf(c), at.length / 8 - 1) * 8; return at.slice(i, i + 8) }
+      const k = figure.current.offsetWidth / w, was = from && cornersOf(from)
+      const at = cornersOf(now).map((x, i) => (was ? was[i] + (x - was[i]) * mix : x) / 4 * k)
+      title.current.style.transform = ontoCorners(title.current.width, title.current.height, at)
       el.classList.add('on')
     }
     id = requestAnimationFrame(look)
@@ -122,7 +136,7 @@ function Visit({ scene, santa, going, stays, side, family, children }) {
     }
   }, [santa, family])
   return (
-    <div className={`father-visit${going ? ' going' : ''}${side ? ' aside' : ''}`} ref={box} role="img" aria-label={`${santa ? 'Santa' : 'Father Christmas'} reads from his book`}>
+    <div className="father-visit" ref={box} role="img" aria-label={`${santa ? 'Santa' : 'Father Christmas'} reads from his book`}>
       <img className="father-scene" src={scene} alt="" />
       <div className="father-close">
         <div className="father-figure" ref={figure} style={{ aspectRatio: BOOK.size.join('/') }}>
