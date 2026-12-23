@@ -56,13 +56,18 @@ const stillTime = due => !!due && new Date().toLocaleDateString('en-CA') <= due
 const COUNT = ['', 'One quick question', 'Two quick questions', 'Three quick questions', 'Four quick questions', 'Five quick questions', 'Six quick questions', 'Seven quick questions', 'Eight quick questions']
 function Hello({ token, game, me, p, list, go, forKid }) {
   const away = !!p.away
-  const set = v => { if (v !== away) meProfile(token, p.id, { away: v }) }
   const left = list.find(x => !x.done)?.q, begun = list.some(x => x.done)
+  const onward = () => go(left ? left.id : 'answers')
+  // Their answer turns the page by itself, once they've seen it take. "Can't come" waits a
+  // little longer, so they can read that we still want their answers.
+  const [turn, setTurn] = useState(0)
+  useEffect(() => { if (turn) { const t = setTimeout(onward, turn); return () => clearTimeout(t) } }, [turn]) // eslint-disable-line react-hooks/exhaustive-deps
+  const set = v => { if (v !== away) meProfile(token, p.id, { away: v }); setTurn(v ? 2200 : 350) }
   const due = game.settings.deadline
   return (
     <AskScreen who="pip" name="Pip the elf" look="tall" title={forKid ? `Now for ${p.name}` : `Hi, ${p.name}!`}
       top={forKid && <Back onClick={() => go('done', me.id)} />}
-      actions={<Next onClick={() => go(left ? left.id : 'answers')}>{!left ? (forKid ? 'See their profile' : 'See your profile') : begun ? 'Keep going' : 'Let’s go'}</Next>}>
+      actions={<Next onClick={onward}>{!left ? (forKid ? 'See their profile' : 'See your profile') : begun ? 'Keep going' : 'Let’s go'}</Next>}>
       <p>{!list.length ? 'We already have everything we need. Thank you!' : !left ? 'Every question is answered. Thank you!' : begun ? 'Pick up where you left off. Everything is optional.' : `${COUNT[list.length]} for our family Christmas game. ${list.length > 1 ? 'Everything is optional.' : 'It’s optional.'}`}{left && stillTime(due) && ` Please finish by ${showDay(due)}.`}</p>
       <fieldset className="ask-coming">
         <legend>{forKid ? `Is ${p.name} coming` : 'Are you coming'}{game.date ? ` on ${showDay(game.date)}` : ' on game night'}?</legend>
