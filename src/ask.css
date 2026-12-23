@@ -2,7 +2,7 @@
 .ask-page { min-height: 100dvh; background: #1c0f2e url(/art/village.jpg) center / cover fixed }
 .ask { --deep: #7d1523; --cream: #fff6e0; --peach: #ffd9b8; position: relative; display: flex; flex-direction: column; width: 100%; max-width: 480px; min-height: 100dvh; margin: 0 auto; background: var(--deep); color: var(--cream); font: 500 1.3rem/1.35 'Baloo 2', sans-serif }
 .ask :is(button, input, textarea, select) { font-family: inherit }
-.ask-scene { position: relative; flex: none; height: clamp(215px, 35dvh, 330px); overflow: hidden }
+.ask-scene { position: relative; flex: none; height: clamp(190px, 29dvh, 300px); overflow: hidden }
 .ask-painting { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60% }
 .ask-who { position: absolute; right: 10px; bottom: 2px; width: auto; height: calc(100% - 92px); filter: drop-shadow(0 6px 10px rgba(20,8,30,.55)) }
 .ask-snow { position: absolute; left: 0; bottom: -1px; width: 100%; height: 46px }
@@ -40,7 +40,7 @@
 
 .ask-chips { display: flex; flex-wrap: wrap; gap: 8px }
 .ask-chips p { flex: 1 0 100% }
-.ask-chip { display: inline-flex; align-items: center; min-height: 48px; margin: 0; padding: 0 15px; border: 2px solid rgba(255,217,184,.65); border-radius: 24px; background: transparent; color: var(--cream); font-weight: 700; font-size: 1.06rem; cursor: pointer }
+.ask-chip { display: inline-flex; align-items: center; min-height: 46px; margin: 0; padding: 0 13px; border: 2px solid rgba(255,217,184,.65); border-radius: 24px; background: transparent; color: var(--cream); font-weight: 700; font-size: 1.06rem; cursor: pointer }
 .ask-more { display: inline-flex; align-items: center; align-self: flex-start; gap: 8px; min-height: 48px; padding: 4px 17px; border: 0; border-radius: 24px; background: var(--peach); color: var(--deep); font-weight: 800; font-size: 1.06rem; line-height: 1.2; text-align: left; cursor: pointer }
 
 .ask-line { display: flex; align-items: center; justify-content: space-between; gap: 12px }
@@ -52,6 +52,11 @@
 .ask-btn { flex: 1; min-height: 62px; padding: 0 18px; border: 0; border-radius: 31px; background: var(--cream); color: var(--deep); font-weight: 800; font-size: 1.44rem; line-height: 1.1; box-shadow: 0 5px 0 #d9b98f; cursor: pointer }
 .ask-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #d9b98f }
 .ask-btn.quiet { flex: 0 1 7.5rem; border: 2px solid rgba(255,246,224,.6); background: var(--deep); color: var(--cream); box-shadow: none }
+/* Back, Done and Next share one row, and Next is the big one. */
+.ask-btn { font-size: min(1.44rem, 7vw) }
+.ask-btn.quiet:not(:only-child) { flex: 0 1 auto; min-width: min(5.2rem, 23vw); padding: 0 8px; font-size: min(1.25rem, 6vw) }
+/* A box being typed in stays clear of that row. */
+.ask :is(input, textarea, select) { scroll-margin-bottom: 130px }
 .ask-btn:disabled { opacity: .6; cursor: default }
 
 .ask-coming { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; padding: 0; border: 0 }
@@ -71,6 +76,7 @@
 .ask-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 8px 20px; border: 2px solid rgba(255,217,184,.6); border-radius: 18px; background: transparent; color: var(--cream); font-weight: 700; font-size: 1.25rem; line-height: 1.2; text-align: left; cursor: pointer }
 .ask-row span { overflow-wrap: anywhere }
 .ask-row small { display: block; margin-top: 2px; font-weight: 500; font-size: 1.06rem; color: var(--peach) }
+.ask-row > img { flex: none; width: 56px; height: 56px; margin-left: auto; border: 3px solid #fffdf6; border-radius: 10px; object-fit: cover }
 .ask-row svg { flex: none; color: var(--peach) }
 .ask-row.taken { border-color: transparent; background: rgba(0,0,0,.18); color: rgba(255,217,184,.72) }
 .ask-row.solid.gold { background: linear-gradient(#ffe08a, var(--gold)); box-shadow: 0 0 0 3px #fff6e0, 0 0 26px rgba(255,201,74,.9); transition: background .12s, box-shadow .2s }

@@ -6,7 +6,7 @@ import { useSearchParams } from 'react-router-dom'
 import AskScreen, { Back, Lights, Row } from './AskScreen.jsx'
 import { shrinkPhoto } from '../lib/useGame.js'
 import { meProfile, meSub, meRemoveSub, uploadPhoto, saveState } from '../lib/store.js'
-import { kidsManagedBy } from '../lib/family.js'
+import { ageOf, kidsManagedBy } from '../lib/family.js'
 import { showDay } from '../lib/dates.js'
 import { FEET, INCHES, fromFeet, fromCm, heightParts, showHeight } from '../lib/height.js'
 import { useDraft } from '../lib/useDraft.js'
@@ -62,8 +62,8 @@ function Hello({ token, game, me, p, list, go, forKid }) {
   return (
     <AskScreen who="pip" name="Pip the elf" look="tall" title={forKid ? `Now for ${p.name}` : `Hi, ${p.name}!`}
       top={forKid && <Back onClick={() => go('done', me.id)} />}
-      actions={<Next onClick={() => go(left ? left.id : 'done')}>{!left ? 'See your answers' : begun ? 'Keep going' : 'Let’s go'}</Next>}>
-      <p>{!list.length ? 'We already have everything we need. Thank you!' : !left ? 'Every question is answered. Thank you!' : begun ? 'Pick up where you left off. Skip any you like.' : `${COUNT[list.length]} for our family Christmas game. ${list.length > 1 ? 'Skip any you like.' : 'You can skip it.'}`}{left && stillTime(due) && ` Please finish by ${showDay(due)}.`}</p>
+      actions={<Next onClick={() => go(left ? left.id : 'answers')}>{!left ? (forKid ? 'See their profile' : 'See your profile') : begun ? 'Keep going' : 'Let’s go'}</Next>}>
+      <p>{!list.length ? 'We already have everything we need. Thank you!' : !left ? 'Every question is answered. Thank you!' : begun ? 'Pick up where you left off. Everything is optional.' : `${COUNT[list.length]} for our family Christmas game. ${list.length > 1 ? 'Everything is optional.' : 'It’s optional.'}`}{left && stillTime(due) && ` Please finish by ${showDay(due)}.`}</p>
       <fieldset className="ask-coming">
         <legend>{forKid ? `Is ${p.name} coming` : 'Are you coming'}{game.date ? ` on ${showDay(game.date)}` : ' on game night'}?</legend>
         <button type="button" aria-pressed={!away} onClick={() => set(false)}>{forKid ? 'Coming' : 'I’ll be there'}</button>
@@ -85,21 +85,28 @@ function Question(all) {
   useEffect(() => { if (ask) rememberAsked(token, p.id, q.id, ask) }) // eslint-disable-line react-hooks/exhaustive-deps
   const home = p.memorial ? 'remember' : 'answers'
   const lit = list.map(x => x.done)
-  const onward = () => go(single ? home : last ? 'done' : list[i + 1].q.id)
+  const onward = () => go(single || last ? home : list[i + 1].q.id)
   const back = () => go(single ? home : i ? list[i - 1].q.id : 'hello')
   const Body = q.id === 'birthday' ? Birthday : q.id === 'height' ? Height : q.id === 'favourites' ? Favourites : q.photo ? Photo : Fact
   return (
     <Body {...all} ask={ask} screen={{
       scene: q.scene, who: q.who, name: q.name,
-      top: <><Back onClick={back} />{!single && <Lights lit={lit} at={i + 1} />}</>,
+      top: single ? <Back onClick={back} /> : <Lights lit={lit} at={i + 1} />,
+      kicker: single ? null : `Question ${i + 1} of ${list.length} · optional`,
       actions: single ? <Next onClick={onward}>Done</Next>
-        : <>{!lit[i] && <Quiet onClick={onward}>Skip</Quiet>}<Next onClick={onward}>{last ? 'All done' : 'Next'}</Next></>,
+        // Done is always there: it goes to their profile, however many they've answered.
+        : <><Quiet onClick={back}>Back</Quiet>{!last && <Quiet onClick={() => go(home)}>Done</Quiet>}<Next onClick={onward}>{last ? 'Done' : 'Next'}</Next></>,
     }} />
   )
 }
 
 function Field({ label, wide, ...rest }) {
   return <label className={`ask-field${wide ? ' wide' : ''}`}><span>{label}</span><input type="text" autoComplete="off" {...rest} /></label>
+}
+
+// One sentence, in a box that grows so all of it can be read.
+function Line({ label, onChange, ...rest }) {
+  return <label className="ask-field"><span>{label}</span><textarea rows={1} {...rest} onChange={e => { e.target.value = e.target.value.replace(/\n/g, ' '); onChange(e) }} /></label>
 }
 
 function Birthday({ token, p, forKid, screen }) {
@@ -169,6 +176,14 @@ function Favourites({ token, p, forKid, screen, ask }) {
   )
 }
 
+// The favourite questions, on buttons: [button, what it types, grown-ups only]. Every
+// text is also in lib/ideas.js, which is how an unfinished one is known.
+const CHIPS = {
+  story: [['Trouble as a kid', 'The most trouble I ever got into as a kid was when '], ['Kitchen disaster', 'My worst kitchen disaster was when '], ['Broke something', 'I never confessed that I broke '], ['Believed too long', 'For way too long, I believed '], ['Worst gift', 'The worst gift ever was ']],
+  truth: [['Strangest job', 'The strangest job I’ve had was '], ['Met a star', 'I once met '], ['Weirdest food', 'The weirdest thing I’ve eaten is '], ['Secret talent', 'I can '], ['Won something', 'I once won ']],
+  number: [['Speeding tickets', 'How many speeding tickets have I had?', true], ['First dates', 'How many first dates have I been on?', true], ['Days with no shower', 'What’s the longest I’ve gone without showering, in days?'], ['Christmas cookies', 'How many Christmas cookies could I eat in one sitting?'], ['First kiss', 'How old was I at my first kiss?', true]],
+}
+
 // A story, two truths and a fib, or a number. One being written stays on this phone until
 // every part is filled in, then it saves itself.
 function Fact({ token, p, me, subs, q, fact, forKid, screen, go }) {
@@ -217,9 +232,10 @@ function Fact({ token, p, me, subs, q, fact, forKid, screen, go }) {
     el.focus()
     el.setSelectionRange(el.value.length, el.value.length)
   }
-  const start = (say, text) => <button type="button" className="ask-chip" onClick={() => use(q.id, text)}>{say}</button>
+  const adult = ageOf(p) >= 18
+  const starts = what => (lost ? null : CHIPS[what].filter(c => adult || !c[2]).map(([say, text]) => <button key={say} type="button" className="ask-chip" onClick={() => use(what, text)}>{say}</button>))
   const title = {
-    letter: lost ? `What do you remember about ${lost}?` : forKid ? `Tell us something funny that happened to ${p.name}` : 'Tell us something funny that happened to you',
+    letter: lost ? `What do you remember about ${lost}?` : forKid ? `Tell us a funny story about ${p.name}` : 'Tell us a funny story about you',
     tale: `Two truths and one fib about ${lost || (forKid ? p.name : 'you')}`,
     number: `What number should we guess about ${lost || (forKid ? p.name : 'you')}?`,
   }[kind]
@@ -231,15 +247,16 @@ function Fact({ token, p, me, subs, q, fact, forKid, screen, go }) {
       {kind === 'letter' && <>
         <textarea id="ask-story" aria-label={title} rows={4} value={d.text ?? ''} placeholder={lost ? 'Something they always said or did' : 'Just a sentence or two'} onChange={e => set({ text: e.target.value })} />
         <div className="ask-chips">
-          <p>Stuck? Tap one to start.</p>
-          {lost ? null : <>{start('A trip', 'Once, on a trip, ')}{start('In the kitchen', 'One time in the kitchen, ')}{start('I always say…', 'I always say, ')}</>}
+          {!lost && <p>Tap one to start.</p>}
+          {starts('story')}
           <More onClick={() => setList('story')} />
         </div>
       </>}
       {kind === 'tale' && <>
-        <Field id="ask-0" label="True" placeholder={lost ? '' : 'I have met a real reindeer'} value={truths[0]} onChange={e => line(0, e.target.value)} />
-        <Field id="ask-1" label="Also true" placeholder={lost ? '' : 'I sang on the radio'} value={truths[1]} onChange={e => line(1, e.target.value)} />
-        <Field id="ask-2" label="The fib" placeholder="Make this one up" value={d.lines[slots[2]]} onChange={e => line(2, e.target.value)} />
+        {!lost && truthSlot(truths) >= 0 && <div className="ask-chips"><p>Tap one for a true one.</p>{starts('truth')}</div>}
+        <Line id="ask-0" label="True" placeholder={lost ? '' : 'I have met a real reindeer'} value={truths[0]} onChange={e => line(0, e.target.value)} />
+        <Line id="ask-1" label="Also true" placeholder={lost ? '' : 'I sang on the radio'} value={truths[1]} onChange={e => line(1, e.target.value)} />
+        <Line id="ask-2" label="The fib" placeholder="Make this one up" value={d.lines[slots[2]]} onChange={e => line(2, e.target.value)} />
         <div className="ask-chips">
           {truthSlot(truths, lost) >= 0 && <More onClick={() => setList('truth')}>True ideas</More>}
           {!written(d.lines[slots[2]], lost) && <More onClick={() => setList('fib')}>Fib ideas</More>}
@@ -248,14 +265,14 @@ function Fact({ token, p, me, subs, q, fact, forKid, screen, go }) {
       {kind === 'number' && <>
         <div className="ask-chips">
           <p>Tap one, or write your own.</p>
-          {lost ? null : <>{start('Countries visited', 'How many countries have I visited?')}{start('Pets I’ve had', 'How many pets have I had?')}{start('Cousins', 'How many cousins do I have?')}</>}
+          {starts('number')}
           <More onClick={() => setList('number')} />
         </div>
         <label className="ask-field"><span>Question</span><textarea rows={2} value={d.question ?? ''} placeholder="How many…?" onChange={e => set({ question: e.target.value.replace(/\n/g, ' ') })} /></label>
         <div className="ask-answer"><Field id="ask-answer" label="Answer" inputMode="decimal" placeholder="0" value={d.answer ?? ''} onChange={e => set({ answer: e.target.value.replace(/[^\d.]/g, '') })} />{foot}</div>
       </>}
       {kind !== 'number' && foot}
-      {list && <Ideas {...ideasFor(list, lost)} onPick={text => use(list, text)} onClose={() => setList(null)} />}
+      {list && <Ideas {...ideasFor(list, lost, adult)} onPick={text => use(list, text)} onClose={() => setList(null)} />}
     </AskScreen>
   )
 }
@@ -311,17 +328,17 @@ function Ideas({ title, list, onPick, onClose }) {
   )
 }
 
-// ---- After the questions ----
+// ---- After the questions: their profile to look over, then a thank you ----
 function Done({ token, me, p, subs, kids, lost, go, max, forKid, list }) {
   const lit = list.map(x => x.done)
   const state = saveState('t:' + token)
   const stories = factsOf(subs, p.id, 'letter').length
   return (
     <AskScreen who="pip" name="Pip the elf" look="tall lit" title={lit.some(Boolean) || !lit.length ? `Thank you${forKid ? '' : `, ${p.name}`}!` : 'All done!'}
-      top={<><Back onClick={() => go(list.at(-1)?.q.id ?? 'hello')} />{list.length > 0 && <Lights lit={lit} />}</>}>
+      top={<><Back onClick={() => go('answers')} />{list.length > 0 && <Lights lit={lit} />}</>}>
       <p role="status">{state === 'offline' ? 'No internet right now. Keep this page open and it will send when you’re back.' : state === 'saving' ? 'Saving…' : `${lit.some(Boolean) ? `${forKid ? `${p.name}’s answers are` : 'It’s all'} saved. ` : ''}${p.away ? 'We’ll miss you on game night!' : 'See you on game night.'}`}</p>
       <div className="ask-rows">
-        <Row onClick={() => go('answers')}>{lit.every(Boolean) ? 'Change an answer' : 'See or change answers'}</Row>
+        <Row onClick={() => go('answers')}>{forKid ? `See ${p.name}’s profile` : 'See my profile'}</Row>
         {stories > 0 && stories < max && <Row onClick={() => go('story', p.id, 'new')}>Tell another story</Row>}
         {[me, ...kids].filter(k => k.id !== p.id).map(k => <Row key={k.id} onClick={() => go(k.id === me.id ? 'done' : 'hello', k.id)}>{k.id === me.id ? 'Back to my answers' : `Answer for ${k.name}`}</Row>)}
         {!forKid && lost.map(m => <Row key={m.id} onClick={() => (subs.some(s => s.about === m.id && s.by === me.id) ? go('remember', m.id) : go('story', m.id))}>Remember {m.name}</Row>)}
@@ -333,22 +350,27 @@ function Done({ token, me, p, subs, kids, lost, go, max, forKid, list }) {
 const short = t => (t.length > 60 ? `${t.slice(0, 58).trimEnd()}…` : t)
 const summary = s => short(s.kind === 'letter' ? s.data.text : s.kind === 'tale' ? s.data.lines.join(' · ') : `${s.data.question} ${s.data.answer}`)
 
-function Answers({ p, subs, go, max, forKid }) {
+function Answers({ token, p, subs, go, max, forKid, list }) {
   const pr = p.profile ?? {}
   const note = q => (q.id === 'birthday' ? (p.birthday ? showDay(p.birthday, { month: 'long', day: 'numeric', year: 'numeric' }) : p.age ? `Age ${p.age}` : '')
     : q.id === 'height' ? showHeight(pr.height) : q.id === 'favourites' ? [pr.favMovie, pr.favSong].filter(Boolean).join(' · ') : pr[q.photo] ? '✓ Added' : '')
+  // One they began but didn't finish waits on this phone, and opens where they left it.
+  const begun = q => { try { return !!localStorage.getItem(`ftt:draft:fact:${token}:${p.id}:${q.kind}`) } catch { return false } }
+  const state = saveState('t:' + token)
   return (
-    <AskScreen look="short" title={forKid ? `${p.name}’s answers` : 'Your answers'} top={<Back onClick={() => go('done')} />} actions={<Next onClick={() => go('done')}>Done</Next>}>
+    <AskScreen look="short" title={forKid ? `Here’s ${p.name}’s profile` : `Here’s your profile, ${p.name}!`} top={list.length > 0 && <Lights lit={list.map(x => x.done)} />}
+      actions={<><Quiet onClick={() => go(list.at(-1)?.q.id ?? 'hello')}>Back</Quiet><Next onClick={() => go('done')}>Looks good!</Next></>}>
+      <p role="status">{state === 'offline' ? 'No internet right now. Keep this page open and it will send when you’re back.' : state === 'saving' ? 'Saving…' : 'Tap anything to add or change it.'}</p>
       <div className="ask-rows">
         {QUESTIONS.map(q => {
           const facts = q.kind ? factsOf(subs, p.id, q.kind) : []
-          if (!facts.length) return <Row key={q.id} note={note(q) || 'Not answered yet'} onClick={() => go(q.id, p.id, 'new')}>{q.short}</Row>
+          if (!facts.length) return <Row key={q.id} photos={pr[q.photo] ? [pr[q.photo]] : []} note={note(q) || (q.kind && begun(q) ? 'Not finished yet' : 'Not answered yet')} onClick={() => go(q.id, p.id, 'new')}>{q.short}</Row>
           return [
             ...facts.map(s => <Row key={s.id} note={summary(s)} onClick={() => go(q.id, p.id, s.id)}>{q.short}</Row>),
             facts.length < max && <button key={q.id + '+'} type="button" className="ask-more" onClick={() => go(q.id, p.id, 'new')}>{{ letter: '+ Another story', tale: '+ Another two truths and a fib', number: '+ Another number' }[q.kind]}</button>,
           ]
         })}
-        <Row note={pr.nickname && `“${pr.nickname}”`} onClick={() => go('about')}>Nickname and photo</Row>
+        <Row photos={pr.photo ? [pr.photo] : []} note={pr.nickname && `“${pr.nickname}”`} onClick={() => go('about')}>Nickname and photo</Row>
       </div>
     </AskScreen>
   )
