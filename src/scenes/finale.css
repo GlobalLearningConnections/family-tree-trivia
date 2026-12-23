@@ -1,0 +1,86 @@
+/* The grand finale on the TV. Times match lib/finale.js. Without its animation, every part
+   rests where it should be seen. */
+.finale { --glow: 0 .04em 0 #A8152A, 0 .08em .5em rgba(20,0,30,.95), 0 0 .8em rgba(20,0,30,.7) }
+.finale h1, .finale p { margin: 0 }
+.finale .fit { overflow: visible } /* or the glow around the words is cut off square */
+.finale-title { position: absolute; left: 4%; right: 4%; top: 13vh; z-index: 6; display: grid; justify-items: center; text-align: center; font-family: 'Berkshire Swash', serif; line-height: 1.08; color: #FFE9A8; text-shadow: var(--glow); animation: fin-in 1s both }
+.stage > .finale-title { top: 11% }
+.finale-title span { font-size: min(3vw, 5.4vh) } .finale-title strong { font-weight: 400; font-size: min(5.8vw, 10.4vh); text-wrap: balance }
+@keyframes fin-in { from { opacity: 0; transform: translateY(3vh) } }
+
+.resting { position: absolute; inset: 0; z-index: 2; background: radial-gradient(circle at 50% 38%, transparent 20%, rgba(20,8,40,.5)) }
+.resting .finale-title { top: 24vh }
+.finale-note { position: absolute; left: 0; right: 0; top: 53vh; text-align: center; font-family: 'Berkshire Swash', serif; font-size: min(3.4vw, 6vh); color: #FFF6E0; text-shadow: var(--glow); animation: fin-in 1s 1.2s both, fin-breathe 3.4s 2.4s ease-in-out infinite }
+@keyframes fin-breathe { 50% { opacity: .55 } }
+
+/* The mailbox. Pip's words step aside before the last scrolls are counted. */
+.mailing .crier-bubble { animation: hush-up .6s 7.2s both }
+@keyframes hush-up { to { opacity: 0; transform: translateY(1vh) } }
+.finale > .crier-box { position: absolute }
+.slot-glow { position: absolute; left: 43.4%; top: 70.4%; width: 9.2%; height: 5.4%; border-radius: 30%; background: #FFE9A8; filter: blur(calc(1 * var(--u))); mix-blend-mode: screen; opacity: .35; animation: slot-pulse 1s calc(1.4s) ease-in-out var(--n) }
+@keyframes slot-pulse { 50% { opacity: 1 } }
+.flying-scroll { position: absolute; left: 47%; top: 71.6%; width: 6%; height: 3.2%; margin-left: -2.2%; z-index: 3; opacity: 0; border-radius: calc(.8 * var(--u)); background: radial-gradient(circle, var(--team) 0 calc(.75 * var(--u)), transparent calc(.8 * var(--u))), linear-gradient(90deg, #9a6a1e 0 6%, transparent 6% 94%, #9a6a1e 94%), linear-gradient(#fff3cf, #e2bf74); box-shadow: 0 .3vh .6vh rgba(20,8,40,.5); animation: fly-in 1.1s calc(.7s + var(--i) * 1s) cubic-bezier(.4,.1,.5,1) }
+@keyframes fly-in { 0% { opacity: 0; transform: translate(calc(-46 * var(--u)), calc(9 * var(--u))) rotate(-40deg) scale(2) } 15% { opacity: 1 } 55% { transform: translate(calc(-18 * var(--u)), calc(-15 * var(--u))) rotate(200deg) scale(1.7) } 92% { opacity: 1; transform: rotate(356deg) scale(.9) } 100% { opacity: 0; transform: translateY(.6vh) rotate(360deg) scale(.6) } }
+.tallies { position: absolute; left: 7%; right: 7%; top: 24%; z-index: 4; display: grid; grid-template-columns: repeat(var(--cols), calc(15.6 * var(--u))); justify-content: center; gap: calc(1.1 * var(--u)) calc(1.3 * var(--u)) }
+.tally { height: calc(6.7 * var(--u)); display: grid; grid-template-rows: 1fr 1fr; justify-items: center; align-items: center; padding: calc(.5 * var(--u)) calc(1 * var(--u)); text-align: center; color: #4a2a0c; border-radius: calc(.5 * var(--u)); background: linear-gradient(90deg, #C99A3F, #F3DA97 10%, #FBEBB8 50%, #F3DA97 90%, #C99A3F); box-shadow: inset 0 calc(.45 * var(--u)) 0 var(--team), 0 .5vh 1.1vh rgba(20,8,40,.6); rotate: calc((mod(var(--i), 3) - 1) * 1.6deg); animation: tally-pop .6s calc(1.7s + var(--i) * 1s) cubic-bezier(.2,1.5,.4,1) both }
+@keyframes tally-pop { from { opacity: 0; transform: translateY(calc(6 * var(--u))) scale(.3) } }
+.tally-name { width: 100%; height: 100%; display: grid; place-content: center; font-weight: 800; line-height: 1 }
+.tally span { font-family: 'Berkshire Swash', serif; font-size: calc(2.3 * var(--u)); line-height: 1; color: #9a1230 }
+
+/* The Golden Key */
+.gold-key { position: absolute; left: 39%; top: 9%; width: 22%; z-index: 5; filter: drop-shadow(0 0 calc(1.4 * var(--u)) #FFC94A); animation: key-down 2s cubic-bezier(.2,.8,.3,1.1) both, key-float 3s 2s ease-in-out infinite }
+@keyframes key-down { from { transform: translateY(calc(-22 * var(--u))) rotate(-50deg); opacity: 0 } }
+@keyframes key-float { 50% { transform: translateY(calc(-.7 * var(--u))) rotate(-4deg) } }
+.dusk { position: absolute; inset: 0; background: radial-gradient(circle at 50% 42%, rgba(60,18,70,.45), rgba(18,6,36,.9) 72%); animation: fade-up 1.4s both }
+.rays { position: absolute; left: 50%; top: 40%; width: calc(130 * var(--u)); height: calc(130 * var(--u)); translate: -50% -50%; background: repeating-conic-gradient(rgba(255,214,120,.2) 0 7deg, transparent 7deg 20deg); -webkit-mask: radial-gradient(closest-side, #000, transparent); mask: radial-gradient(closest-side, #000, transparent); opacity: 0; transition: opacity 1s; animation: turn 60s linear infinite }
+.named .rays { opacity: 1 }
+@keyframes turn { to { transform: rotate(360deg) } } @keyframes fade-up { from { opacity: 0 } }
+.goes-to { position: absolute; left: 0; right: 0; top: 29%; text-align: center; font-family: 'Berkshire Swash', serif; font-size: calc(3.4 * var(--u)); color: #FFF6E0; text-shadow: var(--glow); animation: fin-in 1s .5s both }
+.key-names { position: absolute; left: 8%; right: 8%; top: 36.5%; height: 19%; display: grid; place-content: center; text-align: center; line-height: 1; color: #FFD96E; text-shadow: var(--glow); animation: name-land .7s cubic-bezier(.2,1.6,.4,1) both }
+@keyframes name-land { from { opacity: 0; transform: scale(.4) } }
+.key-points { position: absolute; left: 0; right: 0; top: 56%; text-align: center; font-weight: 800; font-size: calc(2.4 * var(--u)); color: #FFF6E0; text-shadow: var(--glow); animation: fin-in .8s 1s both }
+.key-mascots { position: absolute; left: 12%; right: 12%; top: 62%; height: 25%; display: flex; justify-content: center; gap: calc(2 * var(--u)) }
+.finale-mascot { height: 100%; width: auto; object-fit: contain; object-position: bottom; min-width: 0; filter: drop-shadow(0 .5vh .8vh rgba(10,0,30,.5)); transform-origin: 50% 100%; animation: mascot-up .7s calc(.3s + var(--i) * .15s) cubic-bezier(.2,1.5,.4,1) backwards, mascot-hop 1.1s calc(1.2s + var(--i) * .13s) ease-in-out infinite }
+@keyframes mascot-up { from { opacity: 0; transform: translateY(40%) scale(.5) } }
+@keyframes mascot-hop { 0%, 60%, 100% { transform: none } 30% { transform: translateY(-9%) rotate(-3deg) } }
+.key-rest { position: absolute; left: 5%; right: 5%; bottom: 3%; display: flex; flex-wrap: wrap; justify-content: center; gap: calc(.5 * var(--u)) calc(.8 * var(--u)); animation: fin-in 1s 3.5s both }
+.key-rest span { padding: .1em .8em; border-radius: 99px; border: calc(.16 * var(--u)) solid var(--team); background: rgba(22,12,41,.86); color: #FFF6E0; font-weight: 700; font-size: calc(1.35 * var(--u)) }
+
+/* The gates. The doors, what's beyond them and the mailbox in front are all cut from the
+   same two paintings. */
+.opening .stage { transform-origin: 44% 48%; animation: through 9s ease-in both }
+@keyframes through { 0%, 58% { transform: none } 100% { transform: scale(4.2) } }
+.opening .stage > div img { position: absolute; inset: 0; width: 100%; height: 100% }
+.beyond { position: absolute; inset: 0; overflow: hidden; clip-path: polygon(27.3% 46.5%, 31% 40.5%, 35% 32.5%, 40% 26%, 42% 21.5%, 44% 20%, 46% 21.5%, 48% 26%, 53% 32.5%, 57% 39.5%, 61.3% 46%, 61.3% 80%, 27.3% 78.5%); animation: fade-up .3s 2.9s both }
+.beyond img { transform-origin: 48% 45%; scale: .7; translate: -4% 4% }
+.beyond::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 44% 55%, rgba(255,226,140,.75), rgba(255,190,90,.25) 22%, transparent 34%) }
+.gate, .gate-box { position: absolute; inset: 0 }
+.gate.left { clip-path: polygon(27.3% 47.5%, 31% 42%, 35% 34%, 40% 27.5%, 42% 22%, 44% 20.5%, 44% 60%, 40.6% 63%, 40.6% 79%, 27.3% 78.5%); transform-origin: 27.3% 50%; animation: swing-left 2.6s 3s cubic-bezier(.5,0,.3,1) both }
+.gate.right { clip-path: polygon(44% 20.5%, 46% 22%, 48% 27.5%, 53% 34%, 57% 41%, 61.4% 47%, 61.4% 81%, 60.4% 81%, 60.4% 64%, 57% 58.5%, 53% 57%, 52% 53%, 48% 53%, 46% 58.5%, 44% 60%); transform-origin: 61.4% 50%; animation: swing-right 2.6s 3s cubic-bezier(.5,0,.3,1) both }
+@keyframes swing-left { to { transform: perspective(calc(90 * var(--u))) rotateY(-82deg) } }
+@keyframes swing-right { to { transform: perspective(calc(90 * var(--u))) rotateY(82deg) } }
+.gate-box { clip-path: polygon(40.6% 67.2%, 41.3% 66%, 42% 65.2%, 42.5% 63.4%, 43.2% 61.7%, 44.2% 60.2%, 45.4% 59%, 46.8% 58.4%, 47.9% 58.2%, 48.5% 57.2%, 49.1% 56.9%, 48.6% 55.4%, 49.2% 54.5%, 50.2% 54.1%, 51% 54.2%, 51.9% 55.3%, 51.8% 56%, 52% 57.9%, 53% 58.3%, 54.6% 58.3%, 56% 59.1%, 57.2% 60.4%, 58.2% 61.9%, 59.1% 63.8%, 59.7% 65.6%, 60.3% 66.4%, 60.2% 68%, 59.6% 69%, 59.6% 94%, 60.3% 95.5%, 55.6% 98.8%, 40.2% 96.6%, 41.4% 92%, 41.8% 69.2%, 40.7% 68.6%); animation: step-by 2.6s 5.6s ease-in both }
+/* It slips by below as everyone goes through. */
+@keyframes step-by { to { transform: translateY(calc(26 * var(--u))) } }
+.opening .gold-key { left: 35%; top: 27%; width: 18%; animation: key-turn 3s both }
+@keyframes key-turn { 0% { transform: translateY(calc(-20 * var(--u))); opacity: 0 } 35% { transform: none; opacity: 1 } 60% { transform: none } 80% { transform: rotate(90deg) scale(.7); opacity: 1 } 100% { transform: rotate(90deg) scale(.3); opacity: 0 } }
+.whiteout { position: absolute; inset: 0; background: radial-gradient(circle at 44% 55%, #FFF6D8, #FFD98A 60%, #FFB95A); opacity: 0; animation: whiteout 9s both }
+@keyframes whiteout { 0%, 84% { opacity: 0 } 100% { opacity: 1 } }
+.arrived::after { content: ''; position: absolute; inset: 0; z-index: 7; background: #FFE9B8; opacity: 0; pointer-events: none; animation: whiteout-end 1.2s both }
+@keyframes whiteout-end { from { opacity: 1 } }
+
+/* The party */
+.confetti { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none }
+.finale .aurora { opacity: .55 }
+.finale .welcome { animation: welcome 5s both }
+@keyframes welcome { 0% { opacity: 0; transform: translateY(3vh) } 15%, 85% { opacity: 1; transform: none } 100% { opacity: 0; transform: scale(1.1) } }
+.saved { position: absolute; left: 5%; right: 5%; top: 10%; z-index: 5; text-align: center; animation: name-land .8s 5.2s cubic-bezier(.2,1.6,.4,1) both }
+.saved-title { height: calc(8.4 * var(--u)); display: grid; place-content: center; line-height: 1.02; color: #FFE08A; text-shadow: var(--glow) }
+.saved p { font-weight: 800; font-size: calc(1.9 * var(--u)); line-height: 1.2; color: #FFF6E0; text-shadow: 0 0 .5em #1a0830, 0 0 .3em #1a0830, 0 .06em .1em #1a0830 }
+.guests { position: absolute; left: 6.5%; right: 6.5%; bottom: 2.5%; height: 44%; display: flex; align-items: flex-end; justify-content: center; gap: calc(1.2 * var(--u)) }
+.guests .side { flex: 1; height: 54%; display: flex; align-items: flex-end; justify-content: space-evenly; gap: calc(.4 * var(--u)) }
+.guests .stars { flex: 0 1 auto; max-width: 64%; height: 100%; display: flex; align-items: flex-end; justify-content: center; gap: calc(1 * var(--u)) }
+.stars .finale-mascot { height: 92%; filter: drop-shadow(0 0 calc(1.2 * var(--u)) #FFD96E) }
+.crew-photo { flex: none; margin: 0 0 calc(3 * var(--u)); width: calc(21 * var(--u)); padding: calc(.8 * var(--u)) calc(.8 * var(--u)) calc(1.8 * var(--u)); background: #FFFDF6; rotate: -4deg; box-shadow: 0 1vh 2vh rgba(10,0,30,.6); animation: name-land .8s 5.8s cubic-bezier(.2,1.4,.4,1) both }
+.crew-photo img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover }
+@media (prefers-reduced-motion: reduce) { .finale .welcome { display: none } .mailing .crier-bubble { opacity: 0 } .flying-scroll, .whiteout, .arrived::after { opacity: 0 } }

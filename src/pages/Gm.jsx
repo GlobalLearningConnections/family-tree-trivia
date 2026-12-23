@@ -5,17 +5,19 @@ import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useGame } from '../lib/useGame.js'
 import { isHost, setLive, adjustScore, board, now as clockNow, gmRole, canDrive, updateGame } from '../lib/store.js'
-import { current, goTo, skipIndex } from '../lib/night.js'
+import { current, goTo, skipIndex, backIndex } from '../lib/night.js'
 import { appOf, songLink, youtubeId } from '../lib/music.js'
 import { timeLeft } from '../lib/steps.js'
 import { totals, trainOrder, trainRole, scoreQuestion } from '../lib/score.js'
 import { STOPS } from '../lib/challenges.js'
 import { useNow } from '../lib/useNow.js'
 import MusicControls from '../components/MusicControls.jsx'
+import FinishCard from '../components/FinishCard.jsx'
+import { isFinal } from '../lib/finale.js'
 import SingNudge from '../components/SingNudge.jsx'
 import SoundBoard from '../components/SoundBoard.jsx'
 
-const STEP_LABEL = { lobby: 'Lobby: everyone joins', rollcall: 'Roll call: Conductor Orion reads out the captains', boarding: 'Captains board: team photos and names', intro: 'Christmas Eve Express: how to play', stop: 'Arrive at a new stop', q: 'Question open', reveal: 'Answer revealed', train: 'All aboard: the train leaderboard', mailbox: 'The Enchanted Mailbox reads the scrolls', key: 'The Golden Key', northpole: 'Welcome to the North Pole', awards: 'Opening the presents' }
+const STEP_LABEL = { lobby: 'Lobby: everyone joins', rollcall: 'Roll call: Conductor Orion reads out the captains', boarding: 'Captains board: team photos and names', intro: 'Christmas Eve Express: how to play', stop: 'Arrive at a new stop', q: 'Question open', reveal: 'Answer revealed', train: 'All aboard: the train leaderboard', mailbox: 'The Enchanted Mailbox reads the scrolls', key: 'The Golden Key', rest: 'That was the last question!', home: 'The train goes back to town', gates: 'Through the gates to the North Pole', northpole: 'Welcome to the North Pole', awards: 'Opening the presents' }
 
 export default function Gm() {
   const { code } = useParams()
@@ -82,9 +84,10 @@ export default function Gm() {
           {step.type === 'q' && readingOf(q) && <button className="btn gold" style={{ width: '100%', justifyContent: 'center', margin: '6px 0' }} onClick={() => setLive(code, { readAt: clockNow() })}>🔊 Read it again</button>}
           {step.type === 'q' && <p><strong>{left}s left</strong>{data.live.pausedLeft != null && ' (paused)'} · {Object.values(ans).filter(a => a.locked).length} of {teams.length} teams locked in</p>}
           <div className="row" style={{ marginTop: 10 }}>
-            <button className="btn ghost" onClick={() => goTo(data, i - 1)} disabled={i === 0}>Back</button>
-            <button className="btn" style={{ flex: 1, justifyContent: 'center', fontSize: 20, minHeight: 56 }} onClick={() => goTo(data, i + 1)} disabled={i >= steps.length - 1}>{step.type === 'q' ? 'Reveal the answer' : arriving ? 'Skip to the question' : 'Next'}</button>
+            <button className="btn ghost" onClick={() => goTo(data, backIndex(data))} disabled={i === 0}>Back</button>
+            {step.type !== 'rest' && <button className="btn" style={{ flex: 1, justifyContent: 'center', fontSize: 20, minHeight: 56 }} onClick={() => goTo(data, i + 1)} disabled={i >= steps.length - 1}>{step.type === 'q' ? 'Reveal the answer' : arriving ? 'Skip to the question' : 'Next'}</button>}
           </div>
+          {step.type === 'rest' && <p style={{ margin: '10px 0 0' }}>The TV is waiting, and nobody can see the scores. When everyone is ready, press <strong>Finish the game</strong> at the bottom of this page.</p>}
           {arriving && <p className="small muted">{rolls ? 'The train is rolling up on the TV. When everyone is ready to begin, press Next for the first question.' : 'The TV is taking everyone into the sweet shop. It’s about 20 seconds, then press Next for the first question.'}</p>}
           {step.type === 'q' && (
             <div className="row" style={{ marginTop: 10 }}>
@@ -120,13 +123,13 @@ export default function Gm() {
         <div className="paper">
           <h3>Scores</h3>
           {trainOrder(sum, teams).map((t, k, order) => <div key={t.id} className="row" style={{ justifyContent: 'space-between' }}><span><span style={{ display: 'inline-block', width: 14, height: 14, borderRadius: 99, background: t.colour, marginRight: 8 }} />{t.name}{trainRole(sum, order, k) ? ` (${trainRole(sum, order, k)})` : ''}</span><strong>{sum[t.id]}</strong></div>)}
-          <form className="row" style={{ marginTop: 12 }} onSubmit={e => { e.preventDefault(); if (fix.team && fix.reason.trim()) { adjustScore(code, fix.team, Number(fix.points), fix.reason.trim()); setFix({ team: '', points: 1, reason: '' }) } }}>
+          {isFinal(step) ? <p className="small muted">The scores are final now. To change one, go Back to the mailbox.</p> : <><form className="row" style={{ marginTop: 12 }} onSubmit={e => { e.preventDefault(); if (fix.team && fix.reason.trim()) { adjustScore(code, fix.team, Number(fix.points), fix.reason.trim()); setFix({ team: '', points: 1, reason: '' }) } }}>
             <select aria-label="Team" value={fix.team} onChange={e => setFix({ ...fix, team: e.target.value })} style={{ width: 'auto' }}><option value="">Give points to…</option>{teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
             <input aria-label="Points" type="number" min="1" max="10" value={fix.points} onChange={e => setFix({ ...fix, points: e.target.value })} style={{ width: 70 }} />
             <input aria-label="Reason" placeholder="Reason (shown on TV)" value={fix.reason} onChange={e => setFix({ ...fix, reason: e.target.value })} style={{ flex: 1, minWidth: 160 }} />
             <button className="btn small">Add points</button>
           </form>
-          <p className="small muted">Game masters can only add points, and every fix shows on the TV with its reason.</p>
+          <p className="small muted">Game masters can only add points, and every fix shows on the TV with its reason.</p></>}
         </div>
         </fieldset>
         {drive && <div className="paper">
@@ -142,6 +145,7 @@ export default function Gm() {
             <span><strong>Let the second game master drive</strong><br /><span className="small muted">Off: only your phone moves the game. On: their phone can too. You can change this any time.</span></span>
           </label>
         </div>}
+        {drive && <FinishCard data={data} />}
       </div>
     </div>
   )

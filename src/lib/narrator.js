@@ -35,12 +35,17 @@ export const narratorOn = game => game?.settings?.narrator !== false
 // The stops whose own character asks the question.
 const ASKS_ITSELF = new Set(['tales', 'jar', 'portraits', 'globe', 'letters', 'trim', 'snowball'])
 
+// Their names out loud, if every one is recorded and there are only a few.
+function teamClips(leaders) {
+  const names = leaders.map(t => MASCOTS.find(m => m.name.toLowerCase() === (t.name ?? '').trim().toLowerCase()))
+  return names.length <= 3 && names.every(Boolean) ? names.map(m => 'team-' + m.id) : []
+}
+
 // "And our Conductors are... The Penguins! Great job, Conductors! Now, lead us to our next
 // stop!" Put together from short clips. A team name we have no recording of is left for the
 // screen to show. How the cars line up is explained once, in the how-to-play line.
 export function trainLine(leaders = []) {
-  const names = leaders.map(t => MASCOTS.find(m => m.name.toLowerCase() === (t.name ?? '').trim().toLowerCase()))
-  const said = names.length <= 3 && names.every(Boolean) ? names.map(m => 'team-' + m.id) : []
+  const said = teamClips(leaders)
   const open = leaders.length > 1 ? ['train-tie'] : said.length ? ['train-lead'] : []
   return [...open, ...said, 'train-go'].join('+')
 }
@@ -58,6 +63,10 @@ export function lineFor(step, q, leaders) {
   }
   if (step.type === 'reveal') return q?.kind === 'sing' ? null : 'reveal'
   if (step.type === 'mailbox') return null // Pip's
+  if (step.grand) {
+    if (step.type === 'key') return ['key', ...teamClips(leaders ?? [])].join('+')
+    if (['rest', 'home', 'gates'].includes(step.type)) return null
+  }
   return step.type
 }
 

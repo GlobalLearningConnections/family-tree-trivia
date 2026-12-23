@@ -10,6 +10,7 @@ import { teamOf } from '../lib/teams.js'
 import { isAway, playing } from '../lib/family.js'
 import { STOPS } from '../lib/challenges.js'
 import { useNow } from '../lib/useNow.js'
+import { FinalePhone } from '../components/MemoryScroll.jsx'
 import Garland from '../components/Garland.jsx'
 
 const KEY = code => 'ftt:me:' + code
@@ -68,6 +69,7 @@ function Live({ data, me, team, now }) {
   if (!team) return <div className="paper" style={{ marginTop: 12 }}>{isAway(me) ? 'You’re marked as not coming tonight. If you’re here, ask your game master to put you on a team.' : 'You’re watching! You aren’t on a team, so enjoy the show.'}</div>
   if (step.type === 'stop' && step.stop === 'snowball' && data.game.settings.bet) return <Bet data={data} team={team} sum={sum} />
   if ((step.type === 'q' || step.type === 'reveal') && q) return <Answer key={q.id} data={data} q={q} me={me} team={team} now={now} reveal={step.type === 'reveal'} />
+  if (step.grand) return <FinalePhone data={data} step={step} team={team} sum={sum} now={now} />
   const order = trainOrder(sum, data.teams)
   const place = order.findIndex(t => t.id === team.id)
   const role = trainRole(sum, order, place)

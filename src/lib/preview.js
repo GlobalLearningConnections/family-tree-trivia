@@ -7,6 +7,7 @@ import { answer } from './store.js'
 import { totals, trainOrder } from './score.js'
 import { buildDeck } from './deck.js'
 import { makeSteps } from './steps.js'
+import { grandOn } from './finale.js'
 import { freshLive, uid } from './ops.js'
 import { putPreview, now } from './store.js'
 import { setHostKey, setRole } from './keys.js'
@@ -83,7 +84,7 @@ async function build(real, stopId, { players, subs, teams, pics, me, samples }, 
   const game = { ...real.game, code, createdAt: now(), settings, studioCode, preview: { of: real.game.code, stop: stopId, arrive: true, me, own, samples: !!samples?.[stopId] || (['snowball', 'mailbox', 'northpole'].includes(stopId) && Object.keys(samples ?? {}).length > 0) } }
   const deck = buildDeck({ game, players, subs, teams }, 7)
   if (STOPS.find(s => s.id === stopId)?.defaultCount && !deck.some(q => q.stop === stopId)) return null
-  const steps = makeSteps(deck)
+  const steps = makeSteps(deck, grandOn(game))
   const start = startStep(steps, stopId)
   const photos = Object.fromEntries(await Promise.all(teams.map(async t => [t.id, await crewPhoto(pics[t.id])])))
   game.preview.start = start

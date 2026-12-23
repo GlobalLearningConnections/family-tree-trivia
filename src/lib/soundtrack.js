@@ -41,9 +41,10 @@ export function sceneFor(step, q) {
   const { departure } = CUES.journey, { top, slam, finale } = CUES.opening
   switch (step.type) {
     case 'lobby': return grand(0.5, { cue: top, bold: OVERTURE })
-    case 'train': return ride(1, { cue: departure, train: 1 })
+    case 'home': case 'train': return ride(1, { cue: departure, train: 1 })
     // The narrator speaks first on these two, and the orchestra lands as he finishes.
     case 'key': return grand(0.9, { cue: slam - 3 })
+    case 'gates': return grand(0.9, { train: 1 }) // the winners drive the train through
     case 'northpole': return grand(0.9, { cue: finale - 6.5 })
     case 'awards': return grand(0.55)
     case 'rollcall': case 'boarding': case 'intro': return ride(0.35)

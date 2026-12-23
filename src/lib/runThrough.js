@@ -11,13 +11,14 @@ import { helloMs } from './reading.js'
 import { answerFor, voteFor, ourTeamOf, theOthers } from './preview.js'
 
 // Shortest time each screen stays up. It also waits for whoever is talking to finish.
-const SHOW = { lobby: 9000, boarding: 24000, intro: 12000, stop: 7000, reveal: 7000, train: 9000, mailbox: 9000, key: 9000, northpole: 9000, awards: 14000 }
+const SHOW = { lobby: 9000, boarding: 24000, intro: 12000, stop: 7000, reveal: 7000, train: 9000, mailbox: 9000, key: 10000, gates: 17000, northpole: 14000, awards: 14000 }
 // Some browsers never notice a voice has finished, so an answer doesn't wait long for one.
 const longestWait = step => (step.type === 'reveal' ? 8000 : 40000)
 // Two teams board seven seconds apart. A big family's teams come quicker.
 export const boardGap = teams => Math.min(7000, 42000 / teams)
 export const showFor = (step, q, teams) => step.type === 'rollcall' ? 2500 + teams * 8000 + 1500
   : step.type === 'boarding' ? Math.max(SHOW.boarding, 10000 + teams * boardGap(teams))
+  : step.type === 'mailbox' ? Math.max(SHOW.mailbox, 4000 + teams * 1000) // one scroll at a time
   : step.type === 'stop' && step.stop === 'jar' ? ARRIVE_MS + 1500
   : step.type === 'reveal' && q?.kind === 'sing' ? 14500 : step.type === 'reveal' && q?.stop === 'lightup' ? 5000 : SHOW[step.type] ?? 8000
 

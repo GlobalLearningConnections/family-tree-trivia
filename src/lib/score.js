@@ -92,7 +92,7 @@ export function awards(deck, live, teams) {
   const { sum, byStop } = totals(deck, live, teams)
   const order = trainOrder(sum, teams)
   const out = []
-  if (order[0]) out.push({ title: 'Keepers of the Golden Key', team: order[0].id, note: `${sum[order[0].id]} points` })
+  if (order[0]) out.push({ title: 'Keepers of the Golden Key', team: order[0].id, teams: leadersOf(sum, teams).map(t => t.id), note: `${sum[order[0].id]} points` })
   const stopWins = {}
   for (const pts of Object.values(byStop)) {
     const max = Math.max(...Object.values(pts))

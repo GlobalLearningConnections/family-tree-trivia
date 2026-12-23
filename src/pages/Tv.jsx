@@ -31,12 +31,15 @@ import { sayable } from '../lib/castClips.js'
 import { rollLines, useCastLive } from '../lib/castLive.js'
 import { readingOf, ASKS_IN_BOX } from '../lib/reading.js'
 import { timeline, startedBy, sayMs } from '../lib/pace.js'
+import { listOf } from '../lib/finale.js'
 import Soundtrack from '../components/Soundtrack.jsx'
 import { fetchMusic, musicOn, musicVolume, OVERTURE } from '../lib/soundtrack.js'
 import JoeCue from '../components/JoeCue.jsx'
 import { SCENES } from '../scenes/index.js'
 import { Arrive } from '../scenes/Stage.jsx'
 import RollUp from '../scenes/RollUp.jsx'
+import { Rest, TrainHome, MailboxScene, GoldenKey, Gates, Party } from '../scenes/Finale.jsx'
+import Safely from '../components/Safely.jsx'
 import { rollsUp, arrivalPart, insideAt } from '../lib/arrival.js'
 import SweetShop, { ShopArrival } from '../components/SweetShop.jsx'
 import { TURN_AT, HELLO_AT, WALK_AT } from '../lib/sweetShop.js'
@@ -79,7 +82,7 @@ export default function Tv() {
   const part = rolling ? arrivalPart(step.stop ?? 'express', t) : 'inside'
   const talk = rolling && (wait || part !== 'inside') ? null : lineFor(step, q, leadersOf(sum, teams))
   const travelling = part === 'ride' ? ':ride' : ''
-  const bg = step.type === 'lobby' ? 'village' : ['rollcall', 'boarding'].includes(step.type) ? 'stops/express-2' : painted ? `stops/${step.stop}-${step.type === 'stop' || painted < 2 ? 1 : 2}` : stop?.art ?? 'village'
+  const bg = FINALE_BG[step.grand && step.type] ?? (step.type === 'lobby' ? 'village' : ['rollcall', 'boarding'].includes(step.type) ? 'stops/express-2' : painted ? `stops/${step.stop}-${step.type === 'stop' || painted < 2 ? 1 : 2}` : stop?.art ?? 'village')
   return (
     <div className={`tv mode-${step.type} at-${step.stop ?? 'village'}`} style={{ backgroundImage: `url(${art(bg)})` }}>
       <div className="snow" aria-hidden="true" />
@@ -97,6 +100,9 @@ export default function Tv() {
   )
 }
 
+// The painting behind each part of the finale (scenes/Finale.jsx).
+const FINALE_BG = { rest: 'village', home: 'stops/lightup-3', mailbox: 'stops/mailbox-1', key: 'stops/mailbox-1', gates: 'stops/northpole-1', northpole: 'stops/northpole-2', awards: 'stops/northpole-2' }
+
 function Screen({ data, step, q, stop, sum, now }) {
   return (
     <>
@@ -110,13 +116,33 @@ function Screen({ data, step, q, stop, sum, now }) {
         : <StopCard stop={stop} data={data} />)}
       {(step.type === 'q' || step.type === 'reveal') && q && <Question q={q} data={data} now={now} reveal={step.type === 'reveal'} />}
       {step.type === 'train' && <Train data={data} sum={sum} stop={stop} />}
-      {step.type === 'mailbox' && <Mailbox data={data} sum={sum} />}
-      {step.type === 'key' && <KeyScene data={data} sum={sum} />}
-      {step.type === 'northpole' && <NorthPole data={data} sum={sum} />}
+      {!step.grand && ENDING[step.type]?.({ data, sum })}
+      {step.grand && step.type !== 'awards' && <Safely key={step.type + data.live.at} instead={(ENDING[step.type] ?? ENDING.waiting)({ data, sum })}><Finale data={data} step={step} sum={sum} now={now} /></Safely>}
       {step.type === 'awards' && <Awards data={data} />}
       {(step.type === 'train' || (step.type === 'stop' && step.stop !== 'jar' && !SCENES[step.stop])) && <ScoreStrip teams={data.teams} sum={sum} />}
     </>
   )
+}
+// The short ending, one card at a time. It also stands in if a finale scene ever fails.
+const ENDING = {
+  mailbox: p => <Mailbox {...p} />,
+  key: p => <KeyScene {...p} />,
+  gates: p => <KeyScene {...p} />,
+  northpole: p => <NorthPole {...p} />,
+  waiting: () => <div className="tv-center"><div className="tv-card"><h1>The scores are sealed…</h1><p className="big">One last ride is waiting.</p></div></div>,
+}
+function Finale({ data, step, sum, now }) {
+  const t = now - data.live.at
+  // In a run-through he has just said his line on the platform.
+  const pip = line => <PipBox line={data.game.preview?.arrive ? '' : line} />
+  switch (step.type) {
+    case 'rest': return <Rest />
+    case 'home': return <TrainHome data={data} t={t} />
+    case 'mailbox': return <MailboxScene data={data} pip={pip(PIP_MAIL)} />
+    case 'key': return <GoldenKey data={data} sum={sum} t={t} />
+    case 'gates': return <Gates data={data} sum={sum} t={t} pip={pip(PIP_KEY)} />
+    default: return <Party data={data} sum={sum} />
+  }
 }
 const SweetShopArrival = ({ data, stop, t }) => <ShopArrival key={data.live.at} stop={stop} q={data.deck.find(x => x.stop === 'jar')} t={t}><PuffHello t={t} met={rollsUp(data)} /></ShopArrival>
 
@@ -854,7 +880,7 @@ function Awards({ data }) {
           {list.map((a, i) => (
             <div key={a.title} className="present" style={{ animationDelay: `${i * 2.5}s` }}>
               <div className="box" style={{ animationDelay: `${i * 2.5}s` }} aria-hidden="true" />
-              <div className="inside" style={{ animationDelay: `${i * 2.5 + 0.8}s` }}><strong>{a.title}</strong><span>{name(a.team)}</span><span className="small">{a.note}</span></div>
+              <div className="inside" style={{ animationDelay: `${i * 2.5 + 0.8}s` }}><strong>{a.title}</strong><span>{(a.teams ?? [a.team]).length > 3 ? `${a.teams.length} teams` : listOf((a.teams ?? [a.team]).map(name))}</span><span className="small">{a.note}</span></div>
             </div>
           ))}
         </div>
