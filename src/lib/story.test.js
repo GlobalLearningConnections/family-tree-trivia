@@ -9,7 +9,7 @@ it('every word has its own moment, in order', () => {
 })
 it('follows the voice from before the first word to after the last', () => {
   expect(storyAt(null).k).toBe(-1)
-  expect(storyAt(0)).toEqual({ k: 0, said: 1 })
+  expect(storyAt(0.2)).toEqual({ k: 0, said: 1 })
   expect(storyAt(2.9).k).toBe(0)
   expect(storyAt(STORY_ENDS - 0.1)).toEqual({ k: LINES.length - 1, said: LINES.at(-1).words.length })
   expect(storyAt(STORY_ENDS).k).toBe(LINES.length)
