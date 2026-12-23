@@ -6,12 +6,16 @@ import { RIDE_MS, HELLO_MS, WELCOME, arrivalPart, welcomeTimes, readyAt } from '
 import { startedBy } from '../lib/pace.js'
 import { hostSay, hushHost } from '../lib/hostVoice.js'
 import { Arrive } from './Stage.jsx'
+import { loadEntrance } from './Entrance.jsx'
 import './rollup.css'
 
 const art = name => `${import.meta.env.BASE_URL}art/${name}.jpg`
 // These paintings have no train of their own, so the teams' train is drawn pulling in.
 const NO_TRAIN = ['snowball', 'mailbox', 'northpole']
 const outside = id => art(`stops/${id === 'express' ? 'express-3' : id + '-1'}`)
+
+// A stop whose questions aren't played in a painted set, but that has a room to walk into.
+const INSIDE = { snowball: 'snowball-in' }
 
 // The train rolling up to a stop (lib/arrival.js has the times). `set` is the painting the
 // round is played in. A stop without one stays outside. `children` is the sweet shop's own
@@ -20,6 +24,7 @@ const outside = id => art(`stops/${id === 'express' ? 'express-3' : id + '-1'}`)
 export default function RollUp({ stop, set, t, teams, game, wait, children }) {
   const id = stop.id
   const part = arrivalPart(id, t)
+  useEffect(() => { loadEntrance(id) }, [id]) // while the train is still on its way
   const ready = id !== 'jar' && t >= readyAt(id)
   if (part === 'ride') return <Ride stop={stop} teams={teams} game={game} />
   if (part === 'hello' || wait) return (
@@ -31,9 +36,10 @@ export default function RollUp({ stop, set, t, teams, game, wait, children }) {
       <Welcome id={id} t={t} ready={ready} />
     </div>
   )
-  if (set) return (
+  const inside = set ?? INSIDE[id]
+  if (inside) return (
     <div className={`walk-in into-${id}`}>
-      <Arrive stop={stop} set={set} />
+      <Arrive stop={stop} set={inside} note={id === 'snowball' && game.settings?.bet !== false && <strong> Place your bet on your phones now!</strong>} />
       <div className={`crier-box at-${id}`}>{ready && <Ready />}{STANDS[id]()}</div>
     </div>
   )
@@ -41,7 +47,7 @@ export default function RollUp({ stop, set, t, teams, game, wait, children }) {
   return (
     <div className="scene-set roll-up walk-in">
       <div className="stage"><img src={outside(id)} alt="" /></div>
-      <p className="arrive-rules">{stop.what}{id === 'snowball' && game.settings?.bet !== false && <strong> Place your bet on your phones now!</strong>}</p>
+      <p className="arrive-rules">{stop.what}</p>
       <div className={`crier-box at-${id}`}>{ready && <Ready />}{STANDS[id]()}</div>
     </div>
   )
