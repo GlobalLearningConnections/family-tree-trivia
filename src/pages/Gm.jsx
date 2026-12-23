@@ -16,6 +16,7 @@ import { useAccount } from '../lib/account.js'
 import NoRemote from '../components/NoRemote.jsx'
 import MusicControls from '../components/MusicControls.jsx'
 import { NudgeRow } from '../components/Nudge.jsx'
+import { TextRow } from '../components/Texting.jsx'
 import FinishCard from '../components/FinishCard.jsx'
 import { choiceAt } from '../lib/chooseStop.js'
 import { isOpening } from '../lib/opening.js'
@@ -171,6 +172,7 @@ function Remote({ code }) {
             </div>
           )}
           <NudgeRow data={data} now={now} />
+          <TextRow data={data} />
           {pts && !covered && <p className="small">Points: {teams.map(t => `${t.name} ${pts[t.id] > 0 ? '+' : ''}${pts[t.id]}`).join(' · ')}</p>}
         </div>
         {drive && <SoundBoard data={data} open={step.type === 'lobby'} />}

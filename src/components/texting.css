@@ -1,0 +1,30 @@
+/* The host's texting box (Texting.jsx), on the waiting screen and on the remote. */
+.bubble { width: 1.5em; height: 1.5em; flex: none; fill: currentColor }
+.bubble circle { fill: var(--dot, #b0123f) }
+.tx-open, .tx-go { display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; min-height: 58px; padding: 8px 18px; border: 0; border-radius: 99px; background: #b0123f; color: #fff6e0; box-shadow: 0 4px 0 #6d0a26; font: 800 1.2rem/1.15 'Baloo 2', sans-serif; text-align: center; text-decoration: none; cursor: pointer }
+.tx-open { margin-top: 14px }
+.ask .tx-open { --dot: #ffc94a; margin-top: 0; background: #ffc94a; color: #5c0c18; box-shadow: 0 4px 0 #b57a12 }
+.ask .tx-open .bubble circle { fill: #ffc94a }
+.texting { display: grid; gap: 12px; margin-top: 14px; padding: 16px; border-radius: 18px; background: #fff6e0; color: #2a1a33; text-align: left; font: 600 1.05rem/1.3 'Baloo 2', sans-serif }
+.ask .texting { margin-top: 0 }
+.ask .texting p, .texting p { margin: 0; color: #2a1a33; font-size: 1rem; line-height: 1.3 }
+.texting h3 { margin: 0; color: #7d1523; font: 800 1.3rem/1.15 'Baloo 2', sans-serif }
+.texting button { min-height: 44px; padding: 6px 14px; border: 2px solid #d9c391; border-radius: 12px; background: #fff; color: #2a1a33; font: 700 1rem/1.15 'Baloo 2', sans-serif; cursor: pointer }
+.texting button[aria-pressed=true] { border-color: #17623a; background: #17623a; color: #fff }
+.texting button[aria-pressed=true]::before { content: '✓ ' }
+.texting button small { display: block; font-size: .8rem; font-weight: 600; opacity: .8 }
+.texting button:disabled { opacity: .5; cursor: default }
+.texting .plain { justify-self: start; padding: 6px 2px; border: 0; background: none; color: #7d1523; text-decoration: underline; text-underline-offset: 3px }
+.tx-quick { display: flex; flex-wrap: wrap; gap: 8px 14px }
+.tx-team { display: grid; gap: 8px; padding-left: 12px; border-left: 8px solid var(--team); border-radius: 4px }
+.tx-team > div { display: flex; flex-wrap: wrap; gap: 8px }
+.texting .tx-all:not([aria-pressed=true]) { background: #f3e2b8; font-weight: 800 }
+.tx-words { display: grid; gap: 4px; font-weight: 800 }
+.texting.texting.texting textarea, .texting.texting.texting .tx-add input { box-sizing: border-box; width: 100%; margin: 0; padding: 10px 12px; border: 2px solid #d9c391; border-radius: 12px; background: #fff; color: #2a1a33; font: 600 1.05rem/1.35 'Baloo 2', sans-serif }
+.texting.texting.texting textarea { min-height: 7.2em; resize: vertical }
+.tx-link { display: flex; align-items: center; gap: 10px; min-height: 44px }
+.texting.texting.texting .tx-link input { flex: none; width: 24px; min-width: 0; height: 24px; min-height: 0; margin: 0; padding: 0; accent-color: #17623a }
+.tx-go.off, .ask .texting .tx-go.off { background: #e6d6b2; color: #6b5a45; box-shadow: none; font: 800 1.2rem/1.15 'Baloo 2', sans-serif; --dot: #e6d6b2 }
+.tx-add { display: flex; flex-wrap: wrap; align-items: end; gap: 8px }
+.tx-add label { flex: 1; min-width: 150px; display: grid; gap: 4px }
+.tx-add button { min-height: 48px }
