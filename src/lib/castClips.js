@@ -1,7 +1,7 @@
 // The characters' ready-made recordings: every line that never mentions the family.
 // Files are public/voice/cast/<id>.mp3, and the id comes from the words themselves, so a
 // reworded line falls back to another voice until it's recorded again.
-import { ORION, BABY_ASK, GLOBE_ASK, SNEAK, POSE, PEER, CHEER, flashOpen, flashReveal, tillyOpen, tillyReveal, figgyOpen, figgyYourTurn, figgyReveal, PUFF_OPEN, PUFF_GASP, HELLO, PIP_MAIL, PIP_KEY, GOOSE, GOOSE_SKIP } from './hosts.js'
+import { ORION, TREE_ASK, BABY_ASK, GLOBE_ASK, SNEAK, POSE, PEER, CHEER, flashOpen, flashReveal, tillyOpen, tillyReveal, figgyOpen, figgyYourTurn, figgyReveal, PUFF_OPEN, PUFF_GASP, HELLO, PIP_MAIL, PIP_KEY, GOOSE, GOOSE_SKIP } from './hosts.js'
 import { OPEN, FIB, GENTLE, ASK, taleLine } from './crier.js'
 import { ROLL_OPEN } from './pace.js'
 import { teamClip } from './narrator.js'
@@ -43,6 +43,7 @@ export const LINES = {
   ...Object.values(HELLO).flat().reduce((all, [who, line]) => ({ ...all, [who]: [...all[who] ?? [], line] }), {}),
   tales: [...OPEN, ...FIB, GENTLE, ASK, ...[0, 1, 2].map(i => taleLine({ label: '' }, i)[0])],
   jar: [PUFF_OPEN, PUFF_GASP, ...SNEAK],
+  trim: [...HELLO.trim.map(([, line]) => line), TREE_ASK],
   portraits: [flashOpen(), BABY_ASK, 'Magnificent!', ...POSE],
   globe: [tillyOpen(), GLOBE_ASK, 'Look!', ...PEER],
   carols: ['Ahem!', 'Music, please…', 'Sing the next line!', ...CHEER, ...[5, 4, 3, 1].map(figgyReveal)],
@@ -57,8 +58,9 @@ export const PRETEND = {
   tales: ['I won a gingerbread house contest in grade 4', 'I once met Santa at the mall and he sneezed on me', 'I can ice skate backwards', 'I knitted a scarf for the dog', 'I’ve been on a sleigh ride', 'I got lost in a corn maze', 'I can juggle oranges', 'I’ve never seen Home Alone', 'I fell asleep under the tree one year', ...['Grandpa Walter', 'Dad', 'Uncle Sam'].map(n => `Which one about ${n} is the fib?`)],
   father: ['Don’t forget to leave carrots out for the reindeer!', 'Whoever finds the pickle ornament gets the first present.', 'I’d like a puppy, but I’ll settle for socks.', 'Pass the gravy and nobody gets hurt.',
     'Max is older than Uncle Sam.', 'Mom\'s favourite is "Love Actually".', 'Uncle Sam is older than Dad.', 'Aunt Lily\'s favourite is "Home Alone".',
-    'Dad, Grandma Rose, Uncle Sam and Grandpa Walter.', 'Grandpa Walter, Ellie, Mom and Uncle Sam.', 'Aunt Lily, Grandpa Walter, Dad and Mom.', 'Mom asks: How many years have we done Christmas Eve at Grandma’s?'],
+    'Mom asks: How many years have we done Christmas Eve at Grandma’s?'],
   jar: ['It\'s 31!', 'It\'s 350!', 'It\'s 96!', ...[PENGUINS, REINDEERS, `${PENGUINS} and ${REINDEERS}`].map(t => `Sweets for ${t}!`), 'Oh my stars, what wild guesses!', 'Every last sweet counted!', 'Mom asks: How many years have we done Christmas Eve at Grandma’s?', 'Aunt Lily asks: How many lights are on our tree?', 'Uncle Sam asks: How many cookies did we bake last year?'],
+  trim: ['Dad, Grandma Rose, Uncle Sam and Grandpa Walter.', 'Grandpa Walter, Ellie, Mom and Uncle Sam.', 'Aunt Lily, Grandpa Walter, Dad and Mom.'],
   portraits: ['Uncle Sam', 'Aunt Lily', 'Dad'].map(n => flashReveal({}, n)),
   globe: ['Dad', 'Uncle Sam'].map(n => tillyReveal({}, n)),
   carols: [figgyOpen(song('Jingle Bells'), PENGUINS), figgyOpen(song('Jingle Bells'), REINDEERS), figgyOpen(song('It’s Beginning to Look a Lot Like Christmas'), PENGUINS), figgyYourTurn(PENGUINS), figgyYourTurn(REINDEERS)],
@@ -101,11 +103,8 @@ export const RECORDED = new Set([
   'express-what-do-snowmen-eat-for-breakfast-snowflakes-i-will-wait',
   'express-welcome-aboard-dear-host-put-your-computer-up-on-the-televis',
   'express-welcome-aboard-dear-travellers-the-stars-have-saved-a-seat-f',
-  'father-aunt-lily-grandpa-walter-dad-and-mom',
   'father-aunt-lilys-favourite-is-home-alone',
-  'father-dad-grandma-rose-uncle-sam-and-grandpa-walter',
   'father-dont-forget-to-leave-carrots-out-for-the-reindeer',
-  'father-grandpa-walter-ellie-mom-and-uncle-sam',
   'father-id-like-a-puppy-but-ill-settle-for-socks',
   'father-max-is-older-than-uncle-sam',
   'father-mom-asks-how-many-years-have-we-done-christmas-eve-at-grandm',
@@ -183,7 +182,11 @@ export const RECORDED = new Set([
   'tales-which-one-about-uncle-sam-is-the-fib',
   'tales-which-one-is-the-fib',
   'tales-yule-never-believe-it-because-it-was-never-true',
-  'trim-hmm-too-short-too-wide-a-perfect-tree-takes-perfect-order-of',
+  'trim-aunt-lily-grandpa-walter-dad-and-mom',
+  'trim-dad-grandma-rose-uncle-sam-and-grandpa-walter',
+  'trim-grandpa-walter-ellie-mom-and-uncle-sam',
+  'trim-put-these-people-in-order-with-the-oldest-at-the-top',
+  'trim-welcome-to-my-forest-i-trimmed-every-tree-myself-with-my-own',
 ])
 const V = 1
 export const clipFor = (who, text, have = RECORDED) => {

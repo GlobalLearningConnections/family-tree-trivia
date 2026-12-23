@@ -23,7 +23,7 @@ const ALL_STOPS = [
   {
     id: 'trim', name: 'The Perfect Tree', place: 'The Magical Christmas Tree Forest', art: 'farm',
     kind: 'order', type: 'Put in Order', defaultCount: 3,
-    what: 'Put four things in order. Then the trees glide into line, spin and show the answer on big ornaments.',
+    what: 'Put four names in order, from the oldest to the youngest. Then watch the trees glide into place and show you the answer!',
     asks: null,
   },
   {
