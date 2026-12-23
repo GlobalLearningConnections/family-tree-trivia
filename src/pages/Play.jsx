@@ -223,7 +223,7 @@ function Answer({ data, q, me, team, now, reveal }) {
       )}
       {q.kind === 'order' && (
         <div>
-          <p className="small">Tap them from the top of the tree to the bottom.</p>
+          <p className="small">Tap them from the top of the tree to the bottom.{q.by === 'height' && ' No standing up to check!'}</p>
           <div style={{ display: 'grid', gap: 8 }}>
             {q.options.map(o => { const k = order.indexOf(o.id); return <button key={o.id} className={`btn ${k >= 0 ? 'gold' : 'ghost'}`} disabled={closed} onClick={() => { const next = k >= 0 ? order.filter(x => x !== o.id) : [...order, o.id]; setOrder(next); if (next.length === q.options.length) send(next) }}>{k >= 0 ? `${k + 1}. ` : ''}{o.label}</button> })}
           </div>

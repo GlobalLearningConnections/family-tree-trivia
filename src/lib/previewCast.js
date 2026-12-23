@@ -65,5 +65,5 @@ export function ownCast(real) {
       without[i].profile[key] = mascotArt(mascots[(i * 5 + (stop === 'globe' ? 2 : 0)) % mascots.length])
     }
   }
-  return { players, subs, teams, pics, me, samples }
+  return { players, links: real.links ?? [], subs, teams, pics, me, samples }
 }

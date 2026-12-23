@@ -38,6 +38,10 @@ const NEXT = { mailbox: 'Give the scrolls to Pip', verdict: 'Reveal who saved Ch
 export const nextLabel = step => (step.grand && NEXT[step.type]) || 'Next'
 export const TOWN_MS = 6000 // the ride home, before the train pulls in to town
 export const GATES_MS = 9000 // the gates opening, before everyone is through them
+// Then the train stops at the frozen castle. The key flies to the lock, and the ice breaks.
+// Both count from GATES_MS. The rest of the times are in components/icecastle.css.
+export const UNLOCK_MS = 3900
+export const THAW_MS = 5300
 
 // Where the finish button is in the night, and how much is left to play.
 export const restIndex = steps => steps.findIndex(s => s.type === 'rest')
@@ -72,7 +76,7 @@ function lineOf(q, team, live, players) {
   if (q.kind === 'number') return { text: q.prompt, answer: String(q.answer), note: Number(mine) === Number(q.answer) ? 'Spot on!' : `You said ${mine}, the closest` }
   if (q.kind === 'order') {
     const n = q.answer.filter((id, i) => id === mine?.[i]).length
-    return { text: 'Oldest to youngest:', answer: q.answer.map(id => labelOf(q, id)).join(', '), note: n === q.answer.length ? 'All in the right place!' : `${n} of ${q.answer.length} in the right place` }
+    return { text: q.by === 'height' ? 'Tallest to shortest:' : 'Oldest to youngest:', answer: q.answer.map(id => labelOf(q, id)).join(', '), note: n === q.answer.length ? 'All in the right place!' : `${n} of ${q.answer.length} in the right place` }
   }
   if (q.kind === 'poll') return { text: q.prompt, note: 'You went with the family vote' }
   if (q.stop === 'letters' && q.quote) return { text: `“${q.quote}”`, answer: q.remembering ? `${right}, always` : right }
@@ -105,4 +109,14 @@ export function scrollOf({ deck, live, teams, players }, team) {
   if (fixes.length) stops.push({ stop: 'fixes', name: 'From the game master', lines: fixes.map((a, i) => ({ id: `fix${i}`, points: Number(a.points), text: a.reason })) })
   return { stops, count: stops.reduce((n, s) => n + s.lines.length, 0) }
 }
+// Adding it up: each line's points are an ornament to tap. A scroll that can't be read has
+// nothing to tap, so the team can still drop it.
+export function linesOf(data, team) {
+  try { return scrollOf(data, team).stops.flatMap(s => s.lines) } catch { return [] }
+}
+export const stillToAdd = (lines, added) => lines.filter(l => !added.includes(l.id))
+export const addedUp = (lines, added) => lines.reduce((n, l) => n + (added.includes(l.id) ? l.points : 0), 0)
+export const reminder = ({ points }) => (points > 0
+  ? `Oh! Remember to add the ${pointsText(points)}. Tap the +${points} ornament.`
+  : `Oh! Remember to take off the ${pointsText(-points)}. Tap the −${-points} ornament.`)
 export const pointsText = n => `${n} ${n === 1 || n === -1 ? 'point' : 'points'}`

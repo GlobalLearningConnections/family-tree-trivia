@@ -33,7 +33,7 @@ describe('questions', () => {
   it('knows which are answered', () => {
     const p = { id: 'a', birthday: '1974-04-12', profile: { favSong: 'Silent Night' } }
     const subs = [{ id: 's', about: 'a', kind: 'letter', at: 1, data: { text: 'x' } }, { id: 't', about: 'b', kind: 'tale', at: 1 }]
-    expect(QUESTIONS.map(q => answered(q, p, subs))).toEqual([true, true, true, false, false, false, false])
+    expect(QUESTIONS.map(q => answered(q, p, subs))).toEqual([true, false, true, true, false, false, false, false])
     expect(answered(QUESTIONS[0], { age: 0 }, [])).toBe(true)
   })
   it('leaves out what is already known, and keeps what they were asked before', () => {
@@ -41,8 +41,8 @@ describe('questions', () => {
     expect(ids({ id: 'a' }, [])).toEqual(QUESTIONS.map(q => q.id))
     const p = { id: 'a', birthday: '1974-04-12', profile: { favMovie: 'Elf', babyPhoto: 'x' } }
     const subs = [{ id: 's', about: 'a', by: 'gm', kind: 'letter', at: 1 }]
-    expect(ids(p, subs)).toEqual(['favourites', 'fib', 'number', 'globe'])
-    expect(toAsk(p, subs)[0]).toMatchObject({ ask: ['favSong'], done: false })
+    expect(ids(p, subs)).toEqual(['height', 'favourites', 'fib', 'number', 'globe'])
+    expect(toAsk(p, subs)[1]).toMatchObject({ ask: ['favSong'], done: false })
     expect(ids({ id: 'a', age: '40' }, [])).not.toContain('birthday')
     expect(toAsk(p, subs, { birthday: ['birthday'] })[0]).toMatchObject({ done: true })
     expect(toAsk({ id: 'a', profile: { favMovie: 'Elf', favSong: 'Joy' } }, [], { favourites: ['favSong'] }).find(x => x.q.id === 'favourites')).toMatchObject({ ask: ['favSong'], done: true })

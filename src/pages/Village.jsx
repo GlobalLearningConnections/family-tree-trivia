@@ -12,8 +12,10 @@ import { readiness } from '../lib/start.js'
 import { beginOpening, isOpening, openingOf, playersOf } from '../lib/opening.js'
 import { isRunning, now } from '../lib/store.js'
 import { startShow } from '../lib/tvSession.js'
-import { BUILDINGS, KEEPERS, STATION_BUTTON, MAP_W, MAP_H, MAP_ART, placeOf, pieceOf, signOf } from '../lib/villageMap.js'
+import { BUILDINGS, KEEPERS, STATION_BUTTON, MAP_W, MAP_H, MAP_ART, placeOf, pieceOf, signOf, iceOnMap } from '../lib/villageMap.js'
+import { isFrozen } from '../lib/night.js'
 import Keeper from '../components/Keeper.jsx'
+import IceCastle, { ICE_SIGN } from '../components/IceCastle.jsx'
 import Snowfall from '../components/Snowfall.jsx'
 import '../village.css'
 
@@ -43,7 +45,7 @@ function HostVillage({ code }) {
   if (!data) return <NotHere loggedIn={status === 'in'} />
   return (
     <>
-      <Map family={data.game.family} to={s => `/host/${code}/stops/${s.id}`}
+      <Map family={data.game.family} frozen={isFrozen(data)} to={s => `/host/${code}/stops/${s.id}`}
         station={canDrive(code, data.game.settings) && <button type="button" onClick={() => setAsking(true)}><Play />Start a new game</button>} />
       {asking && <StartBox data={data} onClose={() => setAsking(false)} />}
     </>
@@ -52,16 +54,18 @@ function HostVillage({ code }) {
 
 function FamilyVillage({ me }) {
   const [stop, setStop] = useState(null)
+  const frozen = isFrozen(useGame(me.code))
+  const iced = frozen && stop?.id === 'northpole'
   return (
     <>
-      <Map family={me.family} onPick={setStop}
+      <Map family={me.family} frozen={frozen} onPick={setStop}
         top={<Link to={myPage(me.code)}>My profile and fun facts</Link>}
         station={<Link to={`/play/${me.code}`}><Play />Join the game</Link>} />
       {stop && (
         <Box label={stop.name} onClose={() => setStop(null)}>
-          <img src={stopPictures(stop.id)[0]} alt="" />
-          <h2>{stop.name}</h2>
-          <p>{stop.what}</p>
+          <img src={stopPictures(stop.id, frozen)[0]} alt="" />
+          <h2>{iced ? 'The North Pole is frozen!' : stop.name}</h2>
+          <p>{iced ? 'It’s locked in ice until the end of game night. Only the Golden Key can open it.' : stop.what}</p>
           <div className="row">
             <button type="button" className="btn ghost" onClick={() => setStop(null)}>Back to the village</button>
             {stop.asks && <Link className="btn gold" to={myPage(me.code)}>Send in yours</Link>}
@@ -77,7 +81,7 @@ const Play = () => <svg viewBox="0 0 9 10" aria-hidden="true"><path d="M0 0 9 5 
 // The painting fills the screen. Whatever doesn't fit, like the two sides on a phone,
 // is a swipe away. It opens on the tree, or where you were when you last left.
 const left = {}
-function Map({ family, to, onPick, top, station }) {
+function Map({ family, frozen, to, onPick, top, station }) {
   const nav = useNavigate()
   const view = useRef(null)
   const [w, setW] = useState(0)
@@ -121,10 +125,11 @@ function Map({ family, to, onPick, top, station }) {
           </div>
           {STOPS.filter(s => BUILDINGS[s.id]).map(s => {
             const Tag = onPick ? 'button' : Link
+            const iced = frozen && s.id === 'northpole'
             return (
-              <Tag key={s.id} {...(onPick ? { type: 'button' } : { to: to(s) })} className="vmap-spot" style={placeOf(s.id)} onClick={e => enter(e, s)}>
-                <span className="vmap-building"><i style={pieceOf(s.id)} /></span>
-                <span className="vmap-sign" style={signOf(s.id)}>{s.name}</span>
+              <Tag key={s.id} {...(onPick ? { type: 'button' } : { to: to(s) })} className="vmap-spot" style={placeOf(s.id)} onClick={e => enter(e, s)} aria-label={iced ? `${s.name}. ${ICE_SIGN}` : undefined}>
+                <span className="vmap-building">{iced ? <IceCastle style={iceOnMap()} /> : <i style={pieceOf(s.id)} />}</span>
+                <span className="vmap-sign" style={signOf(s.id)}>{iced ? ICE_SIGN : s.name}</span>
               </Tag>
             )
           })}

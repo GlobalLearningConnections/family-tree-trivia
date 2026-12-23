@@ -13,7 +13,7 @@ import { awardsOf, awardsMs } from './awards.js'
 import { answerFor, voteFor, ourTeamOf, theOthers } from './preview.js'
 
 // Shortest time each screen stays up. It also waits for whoever is talking to finish.
-const SHOW = { lobby: 9000, boarding: 24000, intro: 53000, stop: 7000, reveal: 7000, train: 9000, mailbox: 9000, verdict: VERDICT_MS + 4000, key: 13000, gates: 17000, northpole: 14000 }
+const SHOW = { lobby: 9000, boarding: 24000, intro: 53000, stop: 7000, reveal: 7000, train: 9000, mailbox: 9000, verdict: VERDICT_MS + 4000, key: 13000, gates: 19000, northpole: 14000 }
 // Some browsers never notice a voice has finished, so an answer doesn't wait long for one.
 const longestWait = step => (step.type === 'reveal' ? 8000 : 40000)
 // Two teams board seven seconds apart. A big family's teams come quicker.
@@ -107,8 +107,13 @@ export function runTick({ data, steps, step, q, i, end, quiet, once, gm, phone }
     // Every team drops its scroll. The phone on show looks through its own first.
     if (step.grand && step.type === 'mailbox') {
       them.forEach((x, k) => { if (t > 5000 + k * 1500) once('drop ' + x.id, () => vote(code, SCROLLS, x.members[0], 'in')) })
-      if (t > 7000) once('look', () => phone?.contentDocument?.querySelector('[aria-label="Next page"]')?.click())
-      if (t > 12000 && !isIn(data.live, us)) once('drop us', () => tap(phone, x => x === DROP) || vote(code, SCROLLS, me, 'in'))
+      // The phone on show taps every ornament on its scroll, then drops it.
+      const doc = phone?.contentDocument, more = doc?.querySelector('.mem-seal:not(.on)')
+      if (t > 6500) once('look', () => doc?.querySelector('[aria-label="Next page"]')?.click())
+      const n = Math.floor((t - 8000) / 1400)
+      if (n >= 0 && more) once('add ' + n, () => tap(phone, (x, b) => b.matches('.mem-seal:not(.on)')))
+      if (t > 10000 && !more && !isIn(data.live, us)) once('drop us', () => tap(phone, x => x === DROP) || vote(code, SCROLLS, me, 'in'))
+      if (t > 60000) once('drop us anyway', () => vote(code, SCROLLS, me, 'in'))
       if (t < 17000 || !isIn(data.live, us)) return
     }
     const singNext = q?.kind === 'sing' && steps[i + 1]?.type === 'q'
