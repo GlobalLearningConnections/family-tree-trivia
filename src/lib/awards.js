@@ -14,13 +14,6 @@ const HOLD_MS = 2600 // time to cheer
 const TIE_MS = 1700, BIG_TIE_MS = 3500
 const MOST_NAMES = 3 // a bigger tie is on the screen, and nobody reads it all out
 
-// A team's name as a line of its own. Wick can't record new lines, so Father Christmas says
-// a name that isn't one of the ready-made ones for him.
-const nameLine = (who, team) => {
-  const line = `${team.name.trim()}.`
-  return [who === 'lightup' && !clipFor(who, line) ? 'father' : who, line]
-}
-
 // Each award: { stop, name, winners, lines: [who, words, ms after it starts], opens }
 export function awardsOf(data) {
   const { deck, live, teams } = data
@@ -37,7 +30,7 @@ export function awardsOf(data) {
     else {
       add(who, lead, ms + 500)
       if (winners.length > 1) winners.length > MOST_NAMES ? add(who, AWARD_BIG_TIE, BIG_TIE_MS) : add(who, AWARD_TIE, TIE_MS)
-      if (winners.length <= MOST_NAMES) for (const w of winners) add(...nameLine(who, w), Math.max(1900, sayMs(w.name)))
+      if (winners.length <= MOST_NAMES) for (const w of winners) add(who, `${w.name.trim()}.`, Math.max(1900, sayMs(w.name)))
     }
     // The box opens on the first name, or on the news that it's a big tie or nobody's.
     const opens = lines.find(([, words]) => words !== lead && words !== AWARD_TIE)[2]

@@ -4,29 +4,27 @@
 // screen too. The browser's own voice is never used: Alyssa finds it robotic.
 import { narratorBusy, onJoe } from './narrator.js'
 import { duckFor } from './voice.js'
-import { clipFor, clipParts, readerFor, sayable, standIn, assembled } from './castClips.js'
+import { clipFor, clipParts, sayable, standIn, assembled } from './castClips.js'
 
 const LIVE_WAIT = 9000 // longest pause while a family line is being recorded
 let talking = null
 let waiting = []
 let timer = null
 let live = null // (who, line) => promise of a recording's address, or null
-let savedOnly = false // a demo: nothing new gets recorded, so ready-made readers still help out
-export const setLiveVoice = (fn, saved = false) => { live = fn; savedOnly = saved }
+export const setLiveVoice = fn => { live = fn }
 
 // How a line takes its turn:
 //   'chat'  small talk: skipped if somebody is already talking or about to
 //   'queue' waits for the line before it to finish (stories, the roll call)
 //   'now'   interrupts, because the game has moved on (the answer)
-// A line can come in parts, said one after another. `instead` is a recording of Father
-// Christmas asking the plain question, for when the first part has none of its own.
+// A line can come in parts, said one after another. `instead` is a ready-made
+// line of theirs, for when the first part has no recording.
 export function hostSay(who, text, turn = 'chat', instead = null) {
   const parts = [text].flat().map(sayable).filter(Boolean).flatMap(l => clipParts(who, l))
   if (!parts.length) return
   if (turn === 'now') hushHost()
   else if (turn === 'chat' && (talking || waiting.length)) return
   for (const [i, line] of parts.entries()) {
-    if (!live || savedOnly) who = readerFor(who, line)
     const src = clipFor(who, line), made = src ? null : assembled(who, line)
     if (made) { waiting.push(...made.map(([by, clip]) => ({ who: by, line, src: clip }))); continue }
     waiting.push({ who, line, src, coming: src ? null : live?.(who, line), instead: i ? null : instead })
@@ -106,7 +104,7 @@ function playClip(me, src) {
 
 // Nothing to play: say something close that is recorded, or else stay quiet.
 function noRecording(me, { who, line, instead }) {
-  const close = instead ? [['father', instead]] : standIn(who, line) ?? []
+  const close = instead ? [[who, clipFor(who, instead)]] : standIn(who, line) ?? []
   waiting.unshift(...close.map(([by, src]) => ({ who: by, line, src })))
   finish(me)
 }

@@ -26,7 +26,7 @@ import { decode, Mix, unlockAudio, audioOn } from '../lib/mixer.js'
 import { showStarted, startShow } from '../lib/tvSession.js'
 import { crierOpen, crierFib, storyTimes, taleLine, ASK } from '../lib/crier.js'
 import FatherChristmas from '../components/FatherChristmas.jsx'
-import { narrate, lineFor, narratorOn, stopNarrator, plainAsk } from '../lib/narrator.js'
+import { narrate, lineFor, narratorOn, stopNarrator } from '../lib/narrator.js'
 import { hostSay, hushHost, speaker } from '../lib/hostVoice.js'
 import { sayable } from '../lib/castClips.js'
 import { rollLines, useCastLive } from '../lib/castLive.js'
@@ -256,13 +256,12 @@ function useHostVoice(who, line, turn) {
 
 // Reads the question once, and again whenever the game master asks. Barnaby reads his along
 // with the stories (CrierBox), so his is only for reading again: whatever has been told so far.
-function Reader({ q, readAt, told, on, plain }) {
-  const { who, parts } = readingOf(q)
+function Reader({ q, readAt, told, on }) {
+  const { who, parts, plain } = readingOf(q)
   const heard = useRef(readAt)
   useEffect(() => {
     for (const [w, line] of helloOf(q)) hostSay(w, line, 'queue')
-    // Father Christmas has already said "True or false?" as the screen came up.
-    if (on) hostSay(who, parts, 'queue', q.stop === 'lightup' ? null : plain)
+    if (on) hostSay(who, parts, 'queue', plain)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => hushHost(), [])
   useEffect(() => {
@@ -388,7 +387,7 @@ function Question({ q, data, now, reveal }) {
   const votes = live.votes[q.id] ?? {}
   const top = q.kind === 'poll' && reveal ? pollTop(q, votes) : []
   const zoom = q.zoom && !reveal ? Math.max(1, 5 - 4 * ((now - live.at) / (q.seconds * 1000))) : 1
-  const reader = !reveal && readingOf(q) && <Reader key={q.id} q={q} readAt={live.readAt} told={q.stop === 'tales' ? startedBy(storyTimes(q).starts, now - live.at) : 0} plain={q.stop !== 'tales' && narratorOn(data.game) ? plainAsk(q) : null} on={!ASKS_IN_BOX.includes(q.stop) && (readingOf(q).who !== 'father' || narratorOn(data.game))} />
+  const reader = !reveal && readingOf(q) && <Reader key={q.id} q={q} readAt={live.readAt} told={q.stop === 'tales' ? startedBy(storyTimes(q).starts, now - live.at) : 0} on={!ASKS_IN_BOX.includes(q.stop)} />
   // Played as a scene: the question is on a sign in the shop, not on a card over it.
   if (q.stop === 'jar') return (
     <SweetShop q={q} teams={teams} answers={ans} points={pts} left={left} turned={reveal || now - live.at >= TURN_AT} reveal={reveal} game={data.game}>

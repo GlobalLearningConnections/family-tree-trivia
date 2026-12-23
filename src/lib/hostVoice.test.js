@@ -1,11 +1,12 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { hostSay, hushHost, setLiveVoice } from './hostVoice.js'
 import { readdirSync } from 'node:fs'
-import { sayable, clipId, clipFor, clipParts, readerFor, LINES, PRETEND, RECORDED } from './castClips.js'
+import { sayable, clipId, clipFor, clipParts, assembled, LINES, PRETEND, RECORDED } from './castClips.js'
 import { makeAsker, comingUp, rollLines, familyLines } from './castLive.js'
 import { readingOf } from './reading.js'
-import { puffReveal, helloOf, tillyReveal, flashReveal, figgyOpen, figgyYourTurn } from './hosts.js'
-import { sayJoe, stopJoe } from './narrator.js'
+import { puffReveal, helloOf, tillyReveal, flashReveal, figgyOpen, figgyYourTurn, PUFF_ASK, LETTER_ASK } from './hosts.js'
+import { sayJoe, stopJoe, lineFor } from './narrator.js'
+import { MASCOTS } from './mascots.js'
 
 describe('taking turns', () => {
   const [ONE, TWO, THREE] = LINES.tales, FAMILY = 'The dog ate it'
@@ -59,10 +60,10 @@ describe('taking turns', () => {
     hostSay('tales', 'Which one about Zed is the fib?')
     expect(heard()).toEqual(clips('Which one is the fib?'))
   })
-  it('has Father Christmas ask the plain question, once, when a family line isn’t recorded', () => {
-    hostSay('letters', [FAMILY, FAMILY], 'queue', 'q-letters.mp3')
+  it('has the character ask a plain question, once, when a family line isn’t recorded', () => {
+    hostSay('jar', [FAMILY, FAMILY], 'queue', PUFF_ASK)
     played[0].onended()
-    expect(heard()).toEqual(['q-letters.mp3'])
+    expect(heard()).toEqual([clipFor('jar', PUFF_ASK)])
   })
   it('has something to say at the answer, name or no name', () => {
     const say = (who, line, words) => { hostSay(who, line, 'now'); expect(played.at(-1).src).toBe(clipFor(who, words)) }
@@ -71,7 +72,7 @@ describe('taking turns', () => {
     say('jar', puffReveal({ answer: 12 }, []), 'Oh my stars, what wild guesses!')
     say('jar', puffReveal({ answer: 12 }, ['The Yetis']), 'Every last sweet counted!')
     played.at(-1).onended()
-    expect(played.at(-1).src).toContain('team-yeti')
+    expect(played.at(-1).src).toBe(clipFor('jar', 'The Yetis.'))
     const n = played.length
     hostSay('portraits', flashReveal({ remembering: ['Zed'] }, 'Zed'), 'now')
     expect(played.length).toBe(n) // never a joke about someone we're remembering
@@ -80,9 +81,9 @@ describe('taking turns', () => {
     setLiveVoice(() => { throw new Error('asked for a recording') })
     hostSay('carols', figgyOpen({ song: { title: 'Joy' } }, 'The Yetis'), 'queue')
     played[0].onended(); played[1].onended(); played[2].onended()
-    expect(heard()).toEqual([clipFor('carols', 'Ahem!'), expect.stringContaining('team-yeti'), clipFor('carols', 'Music, please…')])
+    expect(heard()).toEqual([clipFor('carols', 'Ahem!'), clipFor('carols', 'The Yetis.'), clipFor('carols', 'Music, please…')])
     hostSay('carols', figgyYourTurn('The Yetis'), 'now')
-    expect(played.at(-1).src).toContain('team-yeti')
+    expect(played.at(-1).src).toBe(clipFor('carols', 'The Yetis.'))
   })
   it('plays the character’s own recording when it arrives in time', async () => {
     setLiveVoice(() => Promise.resolve('blob:me'))
@@ -164,7 +165,7 @@ describe('recordings', () => {
     vi.doMock('./studio.js', () => ({ dropDemoSongs: async () => {}, loadStudio: async () => ({ ready: m.has('mine') }), studioStatus: s => ({ ready: s.ready }) }))
     const { makePreview } = await import('./preview.js')
     const missing = []
-    const check = (who, text) => { if (!clipParts(who, text).every(p => clipFor(readerFor(who, p), p))) missing.push(`${who}: ${text}`) }
+    const check = (who, text) => { if (!clipParts(who, text).every(p => clipFor(who, p))) missing.push(`${who}: ${text}`) }
     for (const stop of ['express', 'letters', 'lightup', 'trim', 'snowball', 'tales', 'jar', 'portraits', 'globe', 'carols', 'carols mine']) {
       if (stop === 'carols mine') m.set('mine', '1')
       const songs = [{ title: 'It’s Beginning to Look a Lot Like Christmas' }]
@@ -193,8 +194,8 @@ describe('recordings', () => {
     expect(at({ a: { value: 9, locked: true }, b: { value: 20, locked: true } })).toEqual([['jar', "It's 10! Sweets for Owls!"]])
   })
   it('reads a letter as written, and a very long one in parts', () => {
-    const letterParts = quote => readingOf({ stop: 'letters', quote }).parts
-    expect(letterParts(' Pass the gravy\nplease. ')).toEqual(['Pass the gravy please.'])
+    const letterParts = quote => readingOf({ stop: 'letters', quote }).parts.slice(0, -1)
+    expect(readingOf({ stop: 'letters', quote: ' Pass the gravy\nplease. ' }).parts).toEqual(['Pass the gravy please.', LETTER_ASK])
     const long = 'I once drove two hours to the wrong airport. '.repeat(20).trim()
     const parts = letterParts(long)
     expect(parts.length).toBeGreaterThan(1)
@@ -208,16 +209,19 @@ describe('recordings', () => {
     expect(helloOf({ stop: 'letters', first: true, remembering: ['Nan'] })).toEqual([])
     expect(helloOf({ stop: 'snowball', first: true }).map(l => l[0])).toEqual(['flip', 'flop', 'flip'])
   })
-  it('lets Father Christmas read in a run-through, and only there', () => {
-    expect(readerFor('letters', 'Pass the gravy and nobody gets hurt.')).toBe('father')
-    expect(readerFor('letters', 'A letter nobody recorded')).toBe('letters')
-    const said = []
-    setLiveVoice(who => { said.push(who); return Promise.resolve(null) })
-    globalThis.window = { speechSynthesis: { getVoices: () => [], speak: () => {}, cancel: () => {} } }
-    globalThis.SpeechSynthesisUtterance = class {}
-    hostSay('letters', 'Pass the gravy and nobody gets hurt.', 'now')
-    expect(said).toEqual(['letters'])
-    setLiveVoice(null); hushHost(); delete globalThis.window; delete globalThis.SpeechSynthesisUtterance
+  it('has each stop’s own character ask, and never Father Christmas', () => {
+    const q = (stop, more) => ({ id: 'q', stop, prompt: 'True or false: Bo is older than Cy.', quote: 'Pass the gravy.', options: [{ id: 'a', label: 'Bo' }, { id: 'b', label: 'Cy' }], ...more })
+    const who = { letters: 'letters', lightup: 'lightup', trim: 'trim', tales: 'tales', jar: 'jar', portraits: 'portraits', globe: 'globe', snowball: 'flip' }
+    for (const [stop, by] of Object.entries(who)) for (const more of [{}, { first: true }, { remembering: ['Nan'] }]) {
+      const r = readingOf(q(stop, more))
+      expect(r.who).toBe(by)
+      if (r.plain) expect(clipFor(by, r.plain), stop).toBeTruthy()
+      expect(lineFor({ type: 'q', stop }, q(stop, more)), stop).toBe(null)
+    }
+    expect(lineFor({ type: 'q', stop: 'carols' }, q('carols', { kind: 'sing' }))).toBe(null)
+    expect(readingOf(q('lightup')).parts).toEqual(['True, or false?', 'Bo is older than Cy.'])
+    expect(readingOf(q('letters', { remembering: ['Nan'] })).parts).toEqual(['Who always used to say this?', 'Pass the gravy.'])
+    for (const m of MASCOTS) for (const [, src] of assembled('carols', figgyOpen({ song: { title: 'Joy' } }, m.name).replaceAll('♪', '').trim())) expect(src).toContain('voice/cast/carols-')
   })
   it('gets the roll call and the next stories ready ahead of time', () => {
     const players = [{ id: 'a', name: 'Ann' }, { id: 'b', name: 'Bo' }, { id: 'c', name: 'Cy' }]

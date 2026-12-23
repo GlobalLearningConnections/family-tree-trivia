@@ -1,17 +1,16 @@
 // The characters' ready-made recordings: every line that never mentions the family.
 // Files are public/voice/cast/<id>.mp3, and the id comes from the words themselves, so a
 // reworded line falls back to another voice until it's recorded again.
-import { ORION, TREE_ASK, TREE_ASK_HEIGHT, BABY_ASK, GLOBE_ASK, SNEAK, POSE, PEER, CHEER, flashOpen, flashReveal, tillyOpen, tillyReveal, figgyOpen, figgyYourTurn, figgyReveal, PUFF_OPEN, PUFF_GASP, HELLO, PIP_MAIL, PIP_THINK, PIP_KEY, AWARDS, AWARD_TIE, AWARD_BIG_TIE, GOOSE, GOOSE_SKIP } from './hosts.js'
+import { ORION, TREE_ASK, TREE_ASK_HEIGHT, LETTER_ASK, LETTER_ASK_MEMORY, TOWN_ASK, PUFF_ASK, FLIP_ASK, BABY_ASK, GLOBE_ASK, SNEAK, POSE, PEER, CHEER, flashOpen, flashReveal, tillyOpen, tillyReveal, figgyOpen, figgyYourTurn, figgyReveal, PUFF_OPEN, PUFF_GASP, HELLO, PIP_MAIL, PIP_THINK, PIP_KEY, AWARDS, AWARD_TIE, AWARD_BIG_TIE, GOOSE, GOOSE_SKIP } from './hosts.js'
 import { OPEN, FIB, GENTLE, ASK, taleLine } from './crier.js'
 import { ROLL_OPEN } from './pace.js'
-import { teamClip } from './narrator.js'
 import { MASCOTS } from './mascots.js'
 
-// Lines put together from short clips, with Father Christmas naming the teams: he has every
-// mascot recorded. Each is a list of [who, address].
-const teamNames = list => {
-  const names = list.split(' and ').map(teamClip)
-  return names.length <= 3 && names.every(Boolean) ? names.map(src => ['father', src]) : null
+// Lines put together from short clips. Every character has every mascot's name recorded.
+// Each is a list of [who, address].
+const teamNames = (who, list) => {
+  const names = list.split(' and ').map(name => clipFor(who, `${name}.`))
+  return names.length <= 3 && names.every(Boolean) ? names.map(src => [who, src]) : null
 }
 const says = (who, ...words) => words.map(w => [who, clipFor(who, w)])
 
@@ -19,7 +18,7 @@ const says = (who, ...words) => words.map(w => [who, clipFor(who, w)])
 export function assembled(who, line) {
   if (who !== 'carols') return null
   const [, open, turn] = /^Ahem! (.+), your song is|^Now YOU, (.+)! Sing/.exec(line) ?? []
-  const team = teamNames(open ?? turn ?? '')
+  const team = teamNames(who, open ?? turn ?? '')
   if (!team) return null
   return open ? [...says('carols', 'Ahem!'), ...team, ...says('carols', 'Music, please…')] : [...team, ...says('carols', 'Sing the next line!')]
 }
@@ -31,7 +30,7 @@ export function standIn(who, line) {
   if (who === 'portraits' && /^It is .+! Magnificent!$/.test(line)) return says('portraits', 'Magnificent!')
   if (who === 'globe' && /^Look! It’s /.test(line)) return says('globe', 'Look!')
   if (who === 'jar' && /^It's .+ wild guesses!$/.test(line)) return says('jar', 'Oh my stars, what wild guesses!')
-  if (who === 'jar' && /^It's /.test(line)) return [...says('jar', 'Every last sweet counted!'), ...teamNames(/Sweets for (.+)!$/.exec(line)?.[1] ?? '') ?? []]
+  if (who === 'jar' && /^It's /.test(line)) return [...says('jar', 'Every last sweet counted!'), ...teamNames('jar', /Sweets for (.+)!$/.exec(line)?.[1] ?? '') ?? []]
   if (who === 'carols' && /your song is/.test(line)) return says('carols', 'Ahem!', 'Music, please…')
   if (who === 'carols' && /^Now YOU, /.test(line)) return says('carols', 'Sing the next line!')
   return null
@@ -43,7 +42,10 @@ const HOSTED = {
   goose: [...GOOSE, GOOSE_SKIP],
   ...Object.values(HELLO).flat().reduce((all, [who, line]) => ({ ...all, [who]: [...all[who] ?? [], line] }), {}),
   tales: [...OPEN, ...FIB, GENTLE, ASK, ...[0, 1, 2].map(i => taleLine({ label: '' }, i)[0])],
-  jar: [PUFF_OPEN, PUFF_GASP, ...SNEAK],
+  letters: [...HELLO.letters.map(([, line]) => line), LETTER_ASK, LETTER_ASK_MEMORY],
+  lightup: [...HELLO.lightup.map(([, line]) => line), TOWN_ASK],
+  flip: [...HELLO.snowball.filter(([who]) => who === 'flip').map(([, line]) => line), FLIP_ASK],
+  jar: [PUFF_OPEN, PUFF_GASP, PUFF_ASK, ...SNEAK],
   trim: [...HELLO.trim.map(([, line]) => line), TREE_ASK, TREE_ASK_HEIGHT],
   portraits: [flashOpen(), BABY_ASK, 'Magnificent!', ...POSE],
   globe: [tillyOpen(), GLOBE_ASK, 'Look!', ...PEER],
@@ -57,14 +59,16 @@ export const LINES = AWARD_LINES.reduce((all, [who, lines]) => ({ ...all, [who]:
 // The run-throughs' pretend family (preview.js), so a run-through uses the real voices too
 // and costs nothing to watch. A long line can be made of these, sentence by sentence.
 const PENGUINS = 'The Penguins', REINDEERS = 'The Reindeers'
+// Miss Puff asks these, and Flip asks one of them at midnight.
+const NUMBERS = ['Mom asks: How many years have we done Christmas Eve at Grandma’s?', 'Aunt Lily asks: How many lights are on our tree?', 'Uncle Sam asks: How many cookies did we bake last year?']
 const song = title => ({ song: { title } })
 export const PRETEND = {
   express: ['Captain Mom, with Grandma Rose, Uncle Sam and Max!', 'Captain Dad, with Grandpa Walter, Aunt Lily and Ellie!'],
   tales: ['I won a gingerbread house contest in grade 4', 'I once met Santa at the mall and he sneezed on me', 'I can ice skate backwards', 'I knitted a scarf for the dog', 'I’ve been on a sleigh ride', 'I got lost in a corn maze', 'I can juggle oranges', 'I’ve never seen Home Alone', 'I fell asleep under the tree one year', ...['Grandpa Walter', 'Dad', 'Uncle Sam'].map(n => `Which one about ${n} is the fib?`)],
-  father: ['Don’t forget to leave carrots out for the reindeer!', 'Whoever finds the pickle ornament gets the first present.', 'I’d like a puppy, but I’ll settle for socks.', 'Pass the gravy and nobody gets hurt.',
-    'Grandpa Walter\'s favourite is "The Polar Express".', 'Mom\'s favourite is "Love Actually".', 'Uncle Sam is older than Dad.', 'Aunt Lily\'s favourite is "Home Alone".',
-    'Mom asks: How many years have we done Christmas Eve at Grandma’s?'],
-  jar: ['It\'s 31!', 'It\'s 350!', 'It\'s 96!', ...[PENGUINS, REINDEERS, `${PENGUINS} and ${REINDEERS}`].map(t => `Sweets for ${t}!`), 'Oh my stars, what wild guesses!', 'Every last sweet counted!', 'Mom asks: How many years have we done Christmas Eve at Grandma’s?', 'Aunt Lily asks: How many lights are on our tree?', 'Uncle Sam asks: How many cookies did we bake last year?'],
+  letters: ['Don’t forget to leave carrots out for the reindeer!', 'Whoever finds the pickle ornament gets the first present.', 'I’d like a puppy, but I’ll settle for socks.', 'Pass the gravy and nobody gets hurt.'],
+  lightup: ['Grandpa Walter\'s favourite is "The Polar Express".', 'Mom\'s favourite is "Love Actually".', 'Uncle Sam is older than Dad.', 'Aunt Lily\'s favourite is "Home Alone".'],
+  flip: NUMBERS,
+  jar: ['It\'s 31!', 'It\'s 350!', 'It\'s 96!', ...[PENGUINS, REINDEERS, `${PENGUINS} and ${REINDEERS}`].map(t => `Sweets for ${t}!`), 'Oh my stars, what wild guesses!', 'Every last sweet counted!', ...NUMBERS],
   trim: ['Uncle Sam, Aunt Lily, Mom and Dad.', 'Dad, Grandpa Walter, Mom and Uncle Sam.', 'Grandma Rose, Ellie, Aunt Lily and Mom.'],
   portraits: ['Uncle Sam', 'Aunt Lily', 'Dad'].map(n => flashReveal({}, n)),
   globe: ['Dad', 'Uncle Sam'].map(n => tillyReveal({}, n)),
@@ -74,10 +78,6 @@ export const PRETEND = {
 // The speech bubble can say "ze"; out loud, a plain word is much easier to follow.
 const PLAIN = [[/♪/g, ''], [/ \(demo\)/g, ''], [/\bze\b/g, 'the'], [/\bZe\b/g, 'The'], [/\bzis\b/g, 'this'], [/\bZis\b/g, 'This'], [/bébé/g, 'baby'], [/mon petit/g, 'little one']]
 export const sayable = text => PLAIN.reduce((t, [a, b]) => t.replace(a, b), text ?? '').replace(/\s+/g, ' ').trim()
-
-// In a run-through, a question the stop's own character has no recording of is read by Father
-// Christmas, who has them all. On the real night everyone's lines are recorded live.
-export const readerFor = (who, line) => (clipFor(who, line) ? who : clipFor('father', line) ? 'father' : who)
 
 export const clipId = (who, text) => `${who}-${sayable(text).toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, '-').slice(0, 60).replace(/^-|-$/g, '')}`
 
@@ -110,15 +110,18 @@ export const RECORDED = new Set([
   'express-what-do-snowmen-eat-for-breakfast-snowflakes-i-will-wait',
   'express-welcome-aboard-dear-host-put-your-computer-up-on-the-televis',
   'express-welcome-aboard-dear-travellers-the-stars-have-saved-a-seat-f',
-  'father-aunt-lilys-favourite-is-home-alone',
-  'father-dont-forget-to-leave-carrots-out-for-the-reindeer',
-  'father-id-like-a-puppy-but-ill-settle-for-socks',
-  'father-grandpa-walters-favourite-is-the-polar-express',
-  'father-mom-asks-how-many-years-have-we-done-christmas-eve-at-grandm',
-  'father-moms-favourite-is-love-actually',
-  'father-pass-the-gravy-and-nobody-gets-hurt',
-  'father-uncle-sam-is-older-than-dad',
-  'father-whoever-finds-the-pickle-ornament-gets-the-first-present',
+  'lightup-aunt-lilys-favourite-is-home-alone',
+  'letters-dont-forget-to-leave-carrots-out-for-the-reindeer',
+  'letters-id-like-a-puppy-but-ill-settle-for-socks',
+  'lightup-grandpa-walters-favourite-is-the-polar-express',
+  'flip-mom-asks-how-many-years-have-we-done-christmas-eve-at-grandm',
+  'lightup-moms-favourite-is-love-actually',
+  'letters-pass-the-gravy-and-nobody-gets-hurt',
+  'lightup-uncle-sam-is-older-than-dad',
+  'letters-whoever-finds-the-pickle-ornament-gets-the-first-present',
+  'flip-the-final-question-is-on-the-board-lock-in-your-number',
+  'flip-aunt-lily-asks-how-many-lights-are-on-our-tree',
+  'flip-uncle-sam-asks-how-many-cookies-did-we-bake-last-year',
   'flip-flop-snowball-report',
   'flip-outstanding-nobody-panic-one-last-question',
   'flop-twelve-ready-flip-i-sat-on-the-other-two',
@@ -139,6 +142,7 @@ export const RECORDED = new Set([
   'jar-its-350',
   'jar-its-96',
   'jar-mom-asks-how-many-years-have-we-done-christmas-eve-at-grandm',
+  'jar-make-your-best-guess-dears-the-closest-team-wins',
   'jar-oh-my-stars-what-wild-guesses',
   'jar-one-for-the-jar-and-one-for-me',
   'jar-ooh-a-team-has-locked-in-how-exciting',
@@ -150,7 +154,10 @@ export const RECORDED = new Set([
   'jar-take-your-time-dears-i-am-definitely-not-eating-the-evidence',
   'jar-uncle-sam-asks-how-many-cookies-did-we-bake-last-year',
   'jar-welcome-to-my-sweet-shop-dears-time-for-peppermint-predictio',
+  'letters-who-wrote-this-letter',
+  'letters-who-always-used-to-say-this',
   'letters-hoo-hoo-a-letter-with-no-name-on-it-now-who-could-have-writt',
+  'lightup-true-or-false',
   'lightup-gather-round-my-friends-every-right-answer-lights-another-li',
   'pip-post-your-scrolls-dear-friends-if-you-remembered-well-the-no',
   'pip-the-key-fits-the-gates-of-the-north-pole-are-open',
