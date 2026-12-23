@@ -3,7 +3,7 @@ import { hostSay, hushHost, setLiveVoice } from './hostVoice.js'
 import { readdirSync } from 'node:fs'
 import { sayable, clipId, clipFor, clipParts, assembled, LINES, PRETEND, RECORDED } from './castClips.js'
 import { makeAsker, comingUp, rollLines, familyLines } from './castLive.js'
-import { readingOf } from './reading.js'
+import { readingOf, answerOf } from './reading.js'
 import { puffReveal, helloOf, tillyReveal, flashReveal, figgyOpen, figgyYourTurn, PUFF_ASK, LETTER_ASK } from './hosts.js'
 import { sayJoe, stopJoe, lineFor } from './narrator.js'
 import { MASCOTS } from './mascots.js'
@@ -87,7 +87,7 @@ describe('taking turns', () => {
   })
   it('plays the character’s own recording when it arrives in time', async () => {
     setLiveVoice(() => Promise.resolve('blob:me'))
-    hostSay('globe', 'It’s Max!', 'now')
+    hostSay('globe', 'It’s Zed!', 'now')
     await vi.advanceTimersByTimeAsync(10)
     expect(heard()).toEqual(['blob:me'])
   })
@@ -191,7 +191,7 @@ describe('recordings', () => {
     const deck = [{ id: 'jar-0', stop: 'jar', kind: 'number', answer: 10, points: 2, seconds: 60 }]
     const at = answers => comingUp({ teams, players: [], deck, live: { step: 5, answers: { 'jar-0': answers }, endsAt: Date.now() + 60000 } }).filter(l => l[0] === 'jar')
     expect(at({ a: { value: 9, locked: true } })).toEqual([])
-    expect(at({ a: { value: 9, locked: true }, b: { value: 20, locked: true } })).toEqual([['jar', "It's 10! Sweets for Owls!"]])
+    expect(at({ a: { value: 9, locked: true }, b: { value: 20, locked: true } })).toEqual([['jar', '10! Sweets for Owls!']])
   })
   it('reads a letter as written, and a very long one in parts', () => {
     const letterParts = quote => readingOf({ stop: 'letters', quote }).parts.slice(0, -1)
@@ -216,9 +216,18 @@ describe('recordings', () => {
       const r = readingOf(q(stop, more))
       expect(r.who).toBe(by)
       if (r.plain) expect(clipFor(by, r.plain), stop).toBeTruthy()
+      expect(lineFor({ type: 'stop', stop }, null), stop).toBe(null)
+      expect(lineFor({ type: 'reveal', stop }, q(stop, more)), stop).toBe(null)
+      if (stop === 'jar') continue // Miss Puff's names the winners
+      const said = answerOf(q(stop, { answer: { lightup: 'T', trim: ['b', 'a'], snowball: 12 }[stop] ?? 'a', ...more }))
+      expect(said.who).toBe(by)
+      expect(said.parts[0]).toBe('And the answer is...')
+      expect(said.parts.length).toBeGreaterThan(1)
+      expect(clipFor(by, said.parts[0]), stop).toBeTruthy()
       expect(lineFor({ type: 'q', stop }, q(stop, more)), stop).toBe(null)
     }
     expect(lineFor({ type: 'q', stop: 'carols' }, q('carols', { kind: 'sing' }))).toBe(null)
+    expect(answerOf(q('trim', { answer: ['b', 'a'] })).parts).toEqual(['And the answer is...', 'From the top.', 'Cy. Bo.'])
     expect(readingOf(q('lightup')).parts).toEqual(['True, or false?', 'Bo is older than Cy.'])
     expect(readingOf(q('letters', { remembering: ['Nan'] })).parts).toEqual(['Who always used to say this?', 'Pass the gravy.'])
     for (const m of MASCOTS) for (const [, src] of assembled('carols', figgyOpen({ song: { title: 'Joy' } }, m.name).replaceAll('♪', '').trim())) expect(src).toContain('voice/cast/carols-')

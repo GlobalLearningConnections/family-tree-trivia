@@ -89,7 +89,7 @@ export function Crew({ teams, answers, points, reveal, game }) {
 }
 
 // Rolling up to a stop: the painting of the outside, its name, then through its
-// doors (Entrance.jsx) into the set, while Father Christmas explains the round.
+// doors (Entrance.jsx) into the set, while its character explains the round.
 export function Arrive({ stop, set, note }) {
   const opens = useEntrance(stop.id)
   return (

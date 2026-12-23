@@ -13,7 +13,7 @@ let hush = () => {} // stops the character who is talking, so Joe can step in
 let queued = null // a screen's line, waiting for it to finish
 
 export const LINES = new Set(['lobby', 'boarding', 'intro', 'reveal', 'mailbox', 'key', 'northpole', 'awards', 'awards-end',
-  'stop-letters', 'stop-lightup', 'stop-trim', 'stop-tales', 'stop-jar', 'stop-portraits', 'stop-globe', 'stop-carols', 'stop-likely', 'stop-ice', 'stop-snowball',
+  'stop-likely', 'stop-ice',
   'q-likely', 'q-ice',
   'train-lead', 'train-tie', 'train-go', ...MASCOTS.map(m => 'team-' + m.id)])
 
@@ -22,7 +22,8 @@ export const GOODNIGHT = { line: 'Merry Christmas to all, and to all a good nigh
 
 export const narratorOn = game => game?.settings?.narrator !== false
 
-// The stops with no character of their own. Everywhere else the stop's character asks.
+// The stops with no character of their own. At the others, their character says everything
+// from walking in to the last answer (RULES in hosts.js, reading.js).
 const HE_ASKS = new Set(['likely', 'ice'])
 
 // Their names out loud, if every one is recorded and there are only a few.
@@ -46,9 +47,9 @@ export function lineFor(step, q, leaders) {
   if (!step) return null
   if (step.type === 'train') return trainLine(leaders)
   if (step.type === 'map') return teamClips(leaders ?? []).join('+') || null // whoever is choosing
-  if (step.type === 'stop') return 'stop-' + step.stop
+  if (step.type === 'stop') return HE_ASKS.has(step.stop) ? 'stop-' + step.stop : null
   if (step.type === 'q') return HE_ASKS.has(q?.stop) ? 'q-' + q.stop : null
-  if (step.type === 'reveal') return q?.kind === 'sing' ? null : 'reveal'
+  if (step.type === 'reveal') return HE_ASKS.has(q?.stop) ? 'reveal' : null
   if (step.type === 'mailbox') return null // Pip's
   if (step.grand) {
     if (step.type === 'key') return ['key', ...teamClips(leaders ?? [])].join('+')
