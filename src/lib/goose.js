@@ -42,21 +42,30 @@ export function askedKey(q) {
   }
 }
 
-// A question for this stop that hasn't been asked tonight and isn't coming up later, about
-// somebody who hasn't had many. Null when the family's facts have run out.
-export function freshQuestion({ game, players, links, subs, teams, deck }, q, seed = Date.now() % 100000) {
+// Every question a stop could still ask that hasn't been asked tonight and isn't coming up later.
+export function spareQuestions({ game, players, links, subs, teams, deck }, stop, seed) {
   const make = (stop, facts = subs ?? []) => buildDeck({ players, links, teams, subs: facts,
     game: { ...game, settings: { ...game.settings, stops: Object.fromEntries(STOPS.map(s => [s.id, { on: s.id === stop, count: 99 }])) } } }, seed)
-  const last = q.stop === 'snowball'
-  const all = last ? [...make('jar').map(x => ({ ...x, stop: 'snowball', bet: q.bet, points: q.points })), ...make('snowball', [])] : make(q.stop)
+  const last = stop === 'snowball' && deck.find(x => x.stop === stop)
+  const all = last ? [...make('jar').map(x => ({ ...x, stop, bet: last.bet, points: last.points })), ...make(stop, [])] : make(stop)
   const asked = new Set(deck.flatMap(x => [askedKey(x), ...x.asked ?? []]))
+  return all.filter(x => x.stop === stop && !asked.has(askedKey(x))).map(noHello)
+}
+// Without the time for the hello that goes before a stop's first question.
+export function noHello(q) {
+  const { first, ...rest } = q
+  return first ? { ...rest, seconds: q.seconds - Math.ceil(helloMs(q) / 1000) } : q
+}
+
+// A new question in place of this one, about somebody who hasn't had many. Null when the
+// family's facts have run out.
+export function freshQuestion(data, q, seed = Date.now() % 100000) {
+  const { deck } = data
   const busy = x => deck.filter(d => d.about?.some(id => x.about?.includes(id))).length
-  const [best] = all.filter(x => x.stop === q.stop && !asked.has(askedKey(x))).map(x => [busy(x), x]).sort((a, b) => a[0] - b[0])
+  const [best] = spareQuestions(data, q.stop, seed).map(x => [busy(x), x]).sort((a, b) => a[0] - b[0])
   if (!best) return null
-  const { first, ...fresh } = best[1]
-  // This stop's character has said hello already.
-  if (first) fresh.seconds -= Math.ceil(helloMs(best[1]) / 1000)
-  return { ...fresh, id: `${q.stop}-g${seed.toString(36)}${deck.indexOf(q)}`, greeted: true, asked: [...q.asked ?? [], askedKey(q)] }
+  // This stop's character has said hello already. The people the old one was about have had their turn.
+  return { ...best[1], id: `${q.stop}-g${seed.toString(36)}${deck.indexOf(q)}`, greeted: true, asked: [...q.asked ?? [], askedKey(q)], wasAbout: [...q.wasAbout ?? [], ...q.about ?? []] }
 }
 
 export async function spoil(data) {

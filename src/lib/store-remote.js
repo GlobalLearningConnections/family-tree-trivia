@@ -240,6 +240,10 @@ export async function swapQuestion(code, id, fresh) {
   hostChange(code, 'swapQuestion', id, fresh)
   await flushNow(code)
 }
+export async function planRound(code, stop, from, to) {
+  hostChange(code, 'planRound', stop, from, to)
+  await flushNow(code)
+}
 export async function startNight(code, deck, extra = {}) {
   hostChange(code, 'setDeck', deck)
   await flushNow(code)
