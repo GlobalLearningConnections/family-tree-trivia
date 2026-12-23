@@ -83,6 +83,7 @@ function Visit({ scene, santa, going, stays, side, family, children }) {
         const n = clipOf(now.src, santa)
         if (n !== name) { videos.get(name)?.pause(); name = n; el.classList.toggle('reads', el.classList.contains('reads') || (BOOK.clips[n]?.seconds >= LONG && n !== 'northpole' && !staying.current)) }
       }
+      if (!figure.current) return
       const v = name && videoOf(name)
       if (!v || v.broken) { el.classList.remove('on'); return }
       if (now?.seconds != null || name === WAIT) {
