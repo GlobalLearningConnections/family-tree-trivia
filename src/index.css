@@ -770,15 +770,16 @@ input.age-missing { border-color: #e88 ; background: #fff2f2 }
 
 /* What a fun fact is for, and the suggestions at the bottom of its box. */
 .fact-help { margin: 4px 0 0; font-size: 19px; font-weight: 600; line-height: 1.35 }
-.fact-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 8px }
+.fact-foot { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; margin-top: 12px }
 .fact-end { margin-left: auto }
-.fact-ideas { flex: 1 1 480px; max-width: 680px; display: flex; align-items: center; gap: 8px }
-.fact-ideas p { flex: 1; margin: 0; font-size: 17px; font-weight: 700; line-height: 1.2; min-height: 2.4em; display: flex; flex-direction: column; justify-content: center; text-align: center }
-.fact-ideas small { font-size: 13px; font-weight: 600; color: var(--soft) }
-@media (max-width: 640px) {
-  .fact-ideas { flex-basis: 100%; flex-wrap: wrap; justify-content: space-between }
-  .fact-ideas p { flex: 1 0 100%; order: -1; min-height: 3.6em }
-}
+.fact-ideas { flex: 0 1 460px; display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: baseline; padding: 12px 14px 14px; border: 3px solid var(--gold); border-radius: 16px; background: var(--paper) }
+.fact-ideas strong { font: 400 21px 'Berkshire Swash', serif; color: var(--red) }
+.idea-count { font-size: 14px; color: var(--soft) }
+/* Tall enough for the longest idea, so the buttons stay put. */
+.fact-ideas p { grid-column: 1 / -1; margin: 0; min-height: 52px; display: grid; align-items: center; font-size: 19px; font-weight: 700; line-height: 1.2 }
+.idea-btns { grid-column: 1 / -1; display: flex; gap: 8px }
+.idea-btns .gold { margin-left: auto }
+@media (max-width: 640px) { .fact-ideas { flex-basis: 100% } }
 
 /* Profiles: pick a name, then fill in anything for them. */
 .profile-list { list-style: none; padding: 0; margin: 16px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px }

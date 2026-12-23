@@ -190,17 +190,21 @@ function FactCard({ fid, kind, initial, saved, lost, onDraft, onSave, onRemove }
 }
 
 // One suggestion at a time, showing exactly what it will type.
-const IDEA_FOR = { story: 'Suggestion', truth: 'A true one', fib: 'A fib', number: 'Suggestion' }
+const IDEA_FOR = { story: 'Need an idea?', truth: 'Need a true one?', fib: 'Need a fib?', number: 'Need an idea?' }
 function Suggestions({ what, lost, title, onUse }) {
   const [at, setAt] = useState(0)
   const { list } = ideasFor(what, lost), text = list[at][1]
   const step = n => setAt((at + n + list.length) % list.length)
   return (
     <div className="fact-ideas" role="group" aria-label={`Suggestions for ${title}`}>
-      <button type="button" className="btn ghost small" onClick={() => step(-1)}>Back</button>
-      <p aria-live="polite"><small>{IDEA_FOR[what]}</small>{what === 'number' ? text : `${text.trim().replace(/,$/, '')}…`}</p>
-      <button type="button" className="btn ghost small" onClick={() => step(1)}>Next</button>
-      <button type="button" className="btn gold small" onClick={() => { onUse(text); step(1) }}>Use this</button>
+      <strong>{IDEA_FOR[what]}</strong>
+      <span className="idea-count">{at + 1} of {list.length}</span>
+      <p aria-live="polite">{what === 'number' ? text : `${text.trim().replace(/,$/, '')}…`}</p>
+      <div className="idea-btns">
+        <button type="button" className="btn ghost small" onClick={() => step(-1)}>Back</button>
+        <button type="button" className="btn ghost small" onClick={() => step(1)}>Next</button>
+        <button type="button" className="btn gold small" onClick={() => { onUse(text); step(1) }}>Use this</button>
+      </div>
     </div>
   )
 }
