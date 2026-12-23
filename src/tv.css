@@ -1,10 +1,12 @@
 .tv { position: fixed; inset: 0; background: var(--night) center / cover no-repeat; color: var(--paper); overflow: hidden; font-size: clamp(16px, 1.6vw, 26px) }
 .tv::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(22,12,41,.15), rgba(22,12,41,.55)) }
-.garland { position: absolute; top: 0; left: 0; width: 100%; height: 9vh; z-index: 3 }
+.garland { pointer-events: none; position: absolute; top: 0; left: 0; width: 100%; height: 9vh; z-index: 3 }
 .glow { animation: glow 2.4s ease-in-out infinite }
 @keyframes glow { 50% { opacity: .15 } }
-.snow { position: absolute; inset: 0; pointer-events: none; z-index: 1; background-image: radial-gradient(2px 2px at 20px 30px, #fff, transparent), radial-gradient(2px 2px at 140px 80px, #fff, transparent), radial-gradient(3px 3px at 260px 160px, #fff, transparent), radial-gradient(2px 2px at 380px 40px, #fff, transparent), radial-gradient(1.5px 1.5px at 90px 200px, #fff, transparent); background-size: 420px 260px; animation: snow 14s linear infinite; opacity: .7 }
-@keyframes snow { to { background-position: 60px 520px } }
+.snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; opacity: .7 }
+/* It slides instead of being redrawn, so it costs the computer almost nothing. */
+.snow::before { content: ''; position: absolute; inset: -520px 0 0; background-image: radial-gradient(2px 2px at 20px 30px, #fff, transparent), radial-gradient(2px 2px at 140px 80px, #fff, transparent), radial-gradient(3px 3px at 260px 160px, #fff, transparent), radial-gradient(2px 2px at 380px 40px, #fff, transparent), radial-gradient(1.5px 1.5px at 90px 200px, #fff, transparent); background-size: 420px 260px; animation: snow 14s linear infinite; will-change: transform }
+@keyframes snow { to { transform: translateY(520px) } }
 .tv-center { position: absolute; inset: 9vh 4vw 12vh; display: grid; place-items: center; z-index: 2 }
 .tv-split { position: absolute; inset: 11vh 3vw 4vh; display: grid; grid-template-columns: 1.1fr 1fr; gap: 2vw; z-index: 2; align-items: start }
 .tv-card { background: rgba(255,246,224,.95); color: var(--ink); border-radius: 26px; padding: 2.2vw 2.6vw; box-shadow: 0 14px 40px rgba(0,0,0,.45); max-width: 1200px }

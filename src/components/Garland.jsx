@@ -17,17 +17,22 @@ export default function Garland({ count = 40, strip = false }) {
     const ang = -Math.atan(slope) * 57 * 0.9 + ((i * 37) % 9) - 4
     return { x: t * w, y, ang, c: BULBS[i % 4] }
   })
+  const box = { viewBox: `0 0 ${w} 90`, preserveAspectRatio: 'xMidYMin slice' }
+  // The halos twinkle in five groups. Each group is a picture of its own that only fades, so
+  // the soft edges are drawn once and not sixty times a second.
   return (
-    <svg className={strip ? 'garland-strip' : 'garland'} viewBox={`0 0 ${w} 90`} preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-      <defs><filter id="bulb-halo" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="7" /></filter></defs>
-      <path d={d} stroke="#16382A" strokeWidth="5" fill="none" />
-      <path d={d} stroke="#2F6B4C" strokeWidth="1.6" strokeDasharray="2 7" fill="none" />
-      {bulbs.map((b, i) => (
-        <g key={i} transform={`translate(${b.x} ${b.y}) rotate(${b.ang})`}>
-          <ellipse cx="0" cy="30" rx="13" ry="17" fill={GLOW[b.c]} opacity=".75" filter="url(#bulb-halo)" className="glow" style={{ animationDelay: `${(i % 5) * 0.4}s` }} />
-          <image href={`${BASE}art/bulbs/${b.c}.png`} x="-10" y="0" width="20" height="42" />
-        </g>
+    <div className={strip ? 'garland-strip' : 'garland'} aria-hidden="true">
+      {[0, 1, 2, 3, 4].map(g => (
+        <svg key={g} {...box} className="glow" style={{ animationDelay: `${g * 0.4}s` }}>
+          <defs>{BULBS.map(c => <radialGradient key={c} id={`halo-${c}`}><stop offset="0" stopColor={GLOW[c]} /><stop offset=".35" stopColor={GLOW[c]} stopOpacity=".8" /><stop offset="1" stopColor={GLOW[c]} stopOpacity="0" /></radialGradient>)}</defs>
+          {bulbs.map((b, i) => i % 5 === g && <ellipse key={i} transform={`translate(${b.x} ${b.y}) rotate(${b.ang})`} cx="0" cy="30" rx="25" ry="29" fill={`url(#halo-${b.c})`} />)}
+        </svg>
       ))}
-    </svg>
+      <svg {...box}>
+        <path d={d} stroke="#16382A" strokeWidth="5" fill="none" />
+        <path d={d} stroke="#2F6B4C" strokeWidth="1.6" strokeDasharray="2 7" fill="none" />
+        {bulbs.map((b, i) => <image key={i} transform={`translate(${b.x} ${b.y}) rotate(${b.ang})`} href={`${BASE}art/bulbs/${b.c}.png`} x="-10" y="0" width="20" height="42" />)}
+      </svg>
+    </div>
   )
 }

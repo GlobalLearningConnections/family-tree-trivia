@@ -1,25 +1,33 @@
 // How to play, as a story: Conductor Orion tells it at the station, the picture behind him
 // changes with it, and each line comes up big with its words lighting up as they're said.
 // When it's over the train waits for the host to press Next.
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import Character from '../components/Character.jsx'
 import { HOSTS } from '../lib/hosts.js'
 import { playLine, hushHost, speaker } from '../lib/hostVoice.js'
 import { STORY, LINES, storyAt } from '../lib/story.js'
+import { watching } from '../lib/watch.js'
 import './storytime.css'
 
 const art = name => `${import.meta.env.BASE_URL}art/${name}.jpg`
 const PLACES = { station: 'stops/express-2', village: 'village', path: 'stops/express-1', train: 'stops/express-3', mailbox: 'stops/mailbox-1' }
+const FOG_ENDS = LINES.findLastIndex(l => l.picture === 'fog') + 2 // it has rolled away by then
 const placeOf = picture => (PLACES[picture] ? picture : { fog: 'village', key: 'mailbox', end: 'train' }[picture] ?? 'path')
 const LEAD = 1200 // ms before he begins
+const EARLY = 0.05 // seconds a word lights ahead of the voice, so it's never behind
 
 export default function StoryTime({ t, voice }) {
-  const { k, said } = storyAt(useStory(t, voice))
+  const { k, said } = useStory(t, voice)
+  return <Picture k={k} said={said} />
+}
+
+// Drawn again only when a word lights up.
+const Picture = memo(function Picture({ k, said }) {
   const line = LINES[k], picture = k < 0 ? 'station' : line?.picture ?? 'end', place = placeOf(picture)
   return (
     <div className={`scene-set storytime is-${picture}`}>
       {Object.entries(PLACES).map(([id, src]) => <div key={id} className={`stage story-place${id === place ? ' on' : ''}`}><img src={art(src)} alt="" /></div>)}
-      <div className="story-fog" aria-hidden="true"><i /><i /><i /></div>
+      {k < FOG_ENDS && <div className="story-fog" aria-hidden="true"><i /><i /><i /></div>}
       <div className="story-shade" />
       <div className="story-prop" key={PROP[picture]}>{PROPS[PROP[picture]]?.(picture)}</div>
       <div className="story-orion"><Character who="express" art="orion/orion" className="host-char orion" label={HOSTS.express.name} /></div>
@@ -28,26 +36,39 @@ export default function StoryTime({ t, voice }) {
       ) : k > 0 && <p className="story-line story-end"><span className="said">All aboard!</span></p>}
     </div>
   )
-}
+})
 
-// How many seconds in he is. The captions follow the recording itself. If it can't be heard
-// (the narrator is off, or the sound board cut in) they carry on at the same pace.
+// Which line and word he's at. The captions follow the recording itself, checked on every
+// frame. If it can't be heard (the narrator is off, or the sound board cut in) they carry on
+// at the same pace. The host's computer can show this beside the real TV, whose voice is the
+// one you hear, so that copy follows the TV's.
 function useStory(t, voice) {
-  const last = useRef(null), clock = useRef(t)
-  const [s, setS] = useState(null)
-  useEffect(() => { clock.current = t }, [t])
+  const last = useRef(null), clock = useRef(t - performance.now())
+  const [at, setAt] = useState(() => storyAt(null))
+  useEffect(() => { clock.current = t - performance.now() }, [t])
   useEffect(() => {
     const start = voice ? setTimeout(() => playLine('express', 'story', STORY), LEAD) : null
-    const id = setInterval(() => {
-      const now = speaker(), at = clock.current
+    const tv = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('ftt:story')
+    let heard = null
+    if (tv && watching) tv.onmessage = e => { heard = { s: e.data.s, at: e.data.at - performance.timeOrigin } }
+    // On a timer, because a window with something on top of it stops drawing.
+    const telling = tv && !watching && setInterval(() => { const s = speaker(); if (s?.src === STORY) tv.postMessage({ s: s.seconds, at: performance.timeOrigin + performance.now() }) }, 400)
+    let id
+    const look = () => {
+      id = requestAnimationFrame(look)
+      const mine = speaker(), ms = performance.now(), at = clock.current + ms
+      const now = heard ? { src: STORY, seconds: heard.s + (ms - heard.at) / 1000 } : mine
       if (now?.src === STORY) last.current = { s: now.seconds, at }
       else if (!last.current && at > (voice ? LEAD + 6500 : LEAD)) last.current = { s: 0, at }
       const l = last.current
-      if (l) setS(l.s + (at - l.at) / 1000)
-    }, 80)
-    return () => { clearTimeout(start); clearInterval(id); hushHost() }
+      if (!l) return
+      const next = storyAt(l.s + (at - l.at) / 1000 + EARLY)
+      setAt(o => (o.k === next.k && o.said === next.said ? o : next))
+    }
+    look()
+    return () => { clearTimeout(start); cancelAnimationFrame(id); clearInterval(telling); tv?.close(); hushHost() }
   }, [voice])
-  return s
+  return at
 }
 
 // The thing he's talking about, floating beside him.
