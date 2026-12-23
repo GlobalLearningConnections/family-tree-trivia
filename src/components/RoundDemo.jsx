@@ -111,6 +111,7 @@ function Round({ code, stop, load, auto, again, pretend, setPretend }) {
       if (warp.current) setRate(warp.current.rate) // a frame that loaded late catches up
       if (l.mode === 'starting' && l.loaded()) return l.begin('playing')
       if (l.mode !== 'playing' && l.mode !== 'ready') return
+      if (l.data.live.over) return setMode('done') // Next was pressed on the last screen
       if (tv.current?.contentWindow?.fttPreview?.talking()) spoke.current = Date.now()
       const key = `${l.i}:${l.data.live.at}`
       if (did.current.key !== key) {

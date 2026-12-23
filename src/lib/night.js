@@ -13,10 +13,14 @@ export function current(data) {
 
 export async function goTo(data, idx) {
   const { steps } = current(data)
-  const i = Math.max(0, Math.min(steps.length - 1, idx))
+  // A run-through stays inside its own stop, whoever presses the buttons. Going past its last
+  // screen finishes it.
+  const { start = 0, end = steps.length - 1 } = data.game.preview ?? {}
+  if (data.game.preview && idx > end) return setLive(data.game.code, { over: true })
+  const i = Math.max(start, Math.min(end, idx))
   const st = steps[i]
   const t = now()
-  const patch = { step: i, at: t, endsAt: null, pausedLeft: null, singAt: null, playAt: null, readAt: null, studioQ: null, studioCmd: null, trainTip: null, q: st.type === 'q' ? st.q : null }
+  const patch = { step: i, at: t, endsAt: null, pausedLeft: null, singAt: null, playAt: null, readAt: null, studioQ: null, studioCmd: null, trainTip: null, ...(data.game.preview && { over: null }), q: st.type === 'q' ? st.q : null }
   if (st.type === 'q') {
     const q = data.deck.find(x => x.id === st.q)
     patch.endsAt = t + q.seconds * 1000
