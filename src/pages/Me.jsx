@@ -14,6 +14,7 @@ export default function Me() {
   if (data === undefined) return <div className="scene" />
   const mine = token.startsWith('my:')
   if (!data && mine) return <div className="scene"><div className="wrap"><div className="paper">We couldn't open your profile. <Link to="/family">Log in and pick your name</Link></div></div></div>
+  if (!data && token.startsWith('qr:')) return <div className="scene"><div className="wrap"><div className="paper">We couldn't open your page. Scan the family's QR code again and tap your name.</div></div></div>
   if (!data) return <div className="scene"><div className="wrap"><div className="paper">This invite link isn't working. Ask whoever sent it for a fresh one.</div></div></div>
   const { game, me, subs } = data
   if (me.memorial) return <MemoryPage token={token} game={game} p={me} subs={subs.filter(s => s.about === me.id)} />
