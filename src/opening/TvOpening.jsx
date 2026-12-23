@@ -88,6 +88,7 @@ function Join({ data, now }) {
   useEffect(() => { hostSay('express', ORION.join, 'queue') }, [])
   const rows = crews(data), on = aboard(data), b = data.live.boarded ?? {}
   const late = notJoined(data)
+  const called = id => data.live.nudge?.team === id && now - data.live.nudge.at < 6000
   const latest = on.at(-1), fresh = latest && b[latest.id].photo && now - b[latest.id].at < 6000
   return (
     <div className="open-join">
@@ -98,8 +99,8 @@ function Join({ data, now }) {
       </div>
       <div className={`join-sign${rows.length > 6 ? ' many' : ''}`}>
         {rows.map(({ team: t, people, state }, i) => (
-          <div key={t.id} className={`is-${state}`} style={{ '--team': t.colour }}>
-            <strong>{state === 'aboard' ? `✓ ${t.name}` : `Team ${i + 1}`}<em>{DOING[state]}</em></strong>
+          <div key={t.id} className={`is-${state}${called(t.id) ? ' called' : ''}`} style={{ '--team': t.colour }}>
+            <strong>{state === 'aboard' ? `✓ ${t.name}` : `Team ${i + 1}`}<em>{called(t.id) ? 'we’re waiting for you!' : DOING[state]}</em></strong>
             <span>{people.map((p, k) => <span key={p.id} className={p.joined || state === 'aboard' ? 'in' : ''}>{k > 0 && ', '}{p.name}</span>)}</span>
           </div>
         ))}

@@ -5,10 +5,12 @@ import { useParams, Link } from 'react-router-dom'
 import { useGame } from '../lib/useGame.js'
 import { isHost, keyState } from '../lib/store.js'
 import QRCode from 'qrcode'
-import { openingOf, setStage, crews, alsoTicket, ticketLink } from '../lib/opening.js'
+import { openingOf, setStage, crews, alsoTicket, ticketLink, nudge } from '../lib/opening.js'
 import { current } from '../lib/night.js'
 import { teamArt } from '../lib/challenges.js'
 import { hearTv, openTv, ownScreen } from '../lib/watch.js'
+import { useNow } from '../lib/useNow.js'
+import { nudgedNow } from '../components/Nudge.jsx'
 import NoRemote from '../components/NoRemote.jsx'
 import './desk.css'
 
@@ -130,7 +132,7 @@ function TvSetup({ code, apart, os, alone }) {
 
 // What each team is doing right now. Tapping one shows a phone from that team.
 function Teams({ data, team, pick }) {
-  const { step, q } = current(data), stage = openingOf(data)?.stage
+  const { step, q } = current(data), stage = openingOf(data)?.stage, now = useNow(500)
   const doing = c => {
     if (stage && stage !== 'done') return stage !== 'join' ? '' : { waiting: 'not in yet', photo: 'taking a picture', mascot: 'choosing a mascot', aboard: 'aboard' }[c.state]
     const a = q && data.live.answers?.[q.id]?.[c.team.id]
@@ -141,9 +143,9 @@ function Teams({ data, team, pick }) {
   if (!rows.length) return null
   return (
     <div className="desk-teams">
-      {rows.map((c, i) => <button key={c.team.id} type="button" aria-pressed={(team ?? rows[0].team.id) === c.team.id} style={{ '--team': c.team.colour }} onClick={() => pick(c.team.id)}>
+      {rows.map((c, i) => <div key={c.team.id}><button type="button" aria-pressed={(team ?? rows[0].team.id) === c.team.id} style={{ '--team': c.team.colour }} onClick={() => pick(c.team.id)}>
         {c.at != null && <img src={teamArt(c.team, data.game)} alt="" />}<span><strong>{c.at != null ? c.team.name : `Team ${i + 1}`}</strong><small>{doing(c)}</small></span>
-      </button>)}
+      </button><button type="button" className="bell" aria-label={`Nudge ${c.at != null ? c.team.name : `Team ${i + 1}`}`} title="Nudge" disabled={nudgedNow(data, c.team.id, now)} onClick={() => nudge(data.game.code, c.team.id)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 4h16l-2-4V9a6 6 0 0 0-6-6zM10 20h4" /></svg></button></div>)}
     </div>
   )
 }

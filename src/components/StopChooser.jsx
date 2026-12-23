@@ -4,6 +4,7 @@
 import { STOPS } from '../lib/challenges.js'
 import { choiceAt, chooseStop, pickStop, mapClock, moreTime } from '../lib/chooseStop.js'
 import { nudge } from '../lib/opening.js'
+import { nudgedNow } from './Nudge.jsx'
 import { pieceOf, darkArt } from '../lib/villageMap.js'
 import './chooser.css'
 
@@ -20,7 +21,7 @@ export default function StopChooser({ data, now }) {
   const clock = mapClock(data, now)
   const stops = ids => STOPS.filter(s => ids.includes(s.id))
   const go = STOPS.find(s => s.id === picked)
-  const nudged = data.live.nudge?.team === chooser?.team.id && now - data.live.nudge.at < 6000
+  const nudged = !!chooser && nudgedNow(data, chooser.team.id, now)
   return (
     <div className="chooser">
       {final ? <p>Every other building is dark. Only the Midnight Snowball is left.</p>
