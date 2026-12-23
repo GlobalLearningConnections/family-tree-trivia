@@ -2,7 +2,7 @@ import { Stage, Prompt, Names, Crew } from './Stage.jsx'
 import MagicGlobe from './MagicGlobe.jsx'
 
 // Snow Globe Memories: the photo is inside the big painted globe in the toy shop window,
-// behind snow that thins out stage by stage. The question and the names, on wooden toy tags,
+// seen through a clear patch that grows as the snow settles. The question and the names, on wooden toy tags,
 // are down the left, so nothing covers the globe or its carved base.
 export default function ToyShop({ q, reveal, clock, after, crew, clue }) {
   return (
