@@ -14,13 +14,15 @@
 .is-fog .story-fog { opacity: 1 }
 @keyframes fog-roll { from { transform: translateX(-9%) } to { transform: translateX(16%) } }
 
-.story-orion { position: absolute; left: calc(50% - 45 * var(--u)); bottom: calc(5 * var(--u)); width: calc(29 * var(--u)); transition: transform 1.4s ease-in-out; animation: story-in 1.2s cubic-bezier(.2,.9,.3,1.1) both }
-/* He crosses over so everyone can see the engine. */
-:is(.is-train, .is-end) .story-orion { transform: translateX(calc(62 * var(--u))) }
+.story-orion { position: absolute; left: calc(50% - 45 * var(--u)); bottom: calc(5 * var(--u)); width: calc(29 * var(--u)) }
+.story-orion .orion3d-paint { transition: transform 1.4s ease-in-out; animation: story-in 1.2s cubic-bezier(.2,.9,.3,1.1) both }
+/* He crosses over so everyone can see the engine, and stays there. The 3D Orion walks. */
+:is(.is-train, .is-mailbox, .is-key, .is-end) .story-orion .orion3d-paint { transform: translateX(calc(62 * var(--u))) }
 @keyframes story-in { from { translate: -30vw 0 } }
 
 .story-prop { position: absolute; left: calc(50% + 4 * var(--u)); top: 11vh; width: calc(34 * var(--u)); height: calc(27 * var(--u)); display: grid; place-items: center; animation: story-prop 1s cubic-bezier(.2,1.3,.4,1) both }
 .story-prop svg { height: 100%; max-width: 100%; animation: story-float 4s ease-in-out infinite }
+.is-key .story-prop { left: calc(50% - 40 * var(--u)) }
 .is-key .story-prop svg { height: auto; width: 88% }
 .story-prop::before { content: ''; position: absolute; inset: -14%; background: radial-gradient(closest-side, rgba(255,201,74,.62), rgba(255,201,74,.25) 60%, transparent) }
 .story-prop svg { position: relative }
