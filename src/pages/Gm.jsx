@@ -12,6 +12,7 @@ import { totals, trainOrder, trainRole, scoreQuestion } from '../lib/score.js'
 import { STOPS } from '../lib/challenges.js'
 import { useNow } from '../lib/useNow.js'
 import MusicControls from '../components/MusicControls.jsx'
+import SingNudge from '../components/SingNudge.jsx'
 import SoundBoard from '../components/SoundBoard.jsx'
 
 const STEP_LABEL = { lobby: 'Lobby: everyone joins', rollcall: 'Roll call: Conductor Orion reads out the captains', boarding: 'Captains board: team photos and names', intro: 'Christmas Eve Express: how to play', stop: 'Arrive at a new stop', q: 'Question open', reveal: 'Answer revealed', train: 'All aboard: the train leaderboard', mailbox: 'The Enchanted Mailbox reads the scrolls', key: 'The Golden Key', northpole: 'Welcome to the North Pole', awards: 'Opening the presents' }
@@ -64,6 +65,7 @@ export default function Gm() {
                   <button className="btn ghost" onClick={() => setLive(code, { studioCmd: { kind: 'resume', q: q.id, at: clockNow() } })}>▶ Keep going</button>
                   <button className="btn ghost" onClick={() => setLive(code, { studioCmd: { kind: 'restart', q: q.id, at: clockNow() } })}>↺ Start over</button>
                 </div>
+                <SingNudge game={data.game} />
                 <p className="small muted">Press Play when {teams.find(t => t.id === q.team)?.name ?? 'the team'} is ready. The rest runs by itself: the singer drops out, "Your turn!", 15 seconds of star voting, the answer and stars, then the next team's song waits for your Play. Skip this question if a team would rather not sing.</p>
               </>) : (<>
               <div className="row" style={{ marginTop: 6 }}>

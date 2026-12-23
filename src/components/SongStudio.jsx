@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { loadStudio, saveStudio, setLyricText, parseLrc, studioStatus, startOf, dropOf, endOf } from '../lib/studio.js'
 import { decode, Mix, unlockAudio } from '../lib/mixer.js'
 import { fmtTime, pauseSeconds } from '../lib/music.js'
@@ -18,6 +18,7 @@ export default function SongStudio({ code, title, onChange }) {
   const [mixer, setMixer] = useState(null)
   const mix = { current: mixer }
   useNow(100)
+  const getPos = useCallback(() => mixer?.pos() ?? null, [mixer])
   useEffect(() => { let on = true; loadStudio(code, title).then(r => { if (on) setRec(r ?? {}) }); return () => { on = false } }, [code, title])
   useEffect(() => () => mixer?.stop(), [mixer])
   useEffect(() => {
@@ -89,7 +90,7 @@ export default function SongStudio({ code, title, onChange }) {
         <button className="btn ghost small" onClick={tapBpm}>Tap the beat</button>
         {st.ready && mix.current && (mode !== 'test' ? <button className="btn small" onClick={test}>▶ Test the drop</button> : <button className="btn ghost small" onClick={stop}>■ Stop</button>)}
       </div>
-      {mode === 'test' && st.ready && <div className="studio-preview"><Karaoke rec={rec} pos={pos} /></div>}
+      {mode === 'test' && st.ready && <div className="studio-preview"><Karaoke rec={rec} getPos={getPos} /></div>}
     </div>
   )
 }

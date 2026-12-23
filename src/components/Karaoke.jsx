@@ -1,22 +1,10 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { bellAt, lineAt, wordsOf, wordTimes } from '../lib/singTime.js'
+
 // Sing-along lyrics in time with the music. The words of the line being sung light
 // up one by one while a jingle bell hops from word to word. The team's line stays up
 // (big, with "Your turn!") unless the game master chose to hide it for a harder game.
 const COLOURS = ['#E0157F', '#D9780F', '#1584C4', '#1E9E55']
-
-function lineAt(lines, pos) {
-  let k = -1
-  lines.forEach((l, i) => { if (l.t != null && pos >= l.t - 0.15) k = i })
-  return k
-}
-
-// Each word's start time: from the song pack if it has them, otherwise spread evenly.
-function wordTimes(lines, k) {
-  const l = lines[k], ws = l.text.split(/\s+/).filter(Boolean)
-  if (l.words?.length === ws.length) return l.words.map(w => w.t)
-  const next = lines[k + 1]?.t ?? l.t + ws.length * 0.5
-  const span = Math.max(0.4, Math.min(next - l.t - 0.3, ws.length * 0.5))
-  return ws.map((_, i) => l.t + (span * i) / ws.length)
-}
 
 function Bell() {
   return (
@@ -30,29 +18,48 @@ function Bell() {
   )
 }
 
-function Line({ lines, k, pos, cls, colour }) {
-  const ws = lines[k].text.split(/\s+/).filter(Boolean)
-  const ts = wordTimes(lines, k)
-  let w = -1
-  ts.forEach((t, i) => { if (pos >= t - 0.05) w = i })
-  // The bell hops from the word being sung towards the next one.
-  const t0 = ts[w] ?? lines[k].t, t1 = ts[w + 1] ?? t0 + 0.6
-  const f = w < 0 ? 0 : Math.max(0, Math.min(1, (pos - t0) / Math.max(0.15, t1 - t0)))
+// The bell and the words are moved straight on the page at every screen refresh, not
+// through React, so they stay smooth and on time however busy the rest of the TV is.
+function Line({ lines, k, getPos, cls, colour }) {
+  const box = useRef(null), bell = useRef(null)
+  const ws = wordsOf(lines[k])
+  useLayoutEffect(() => {
+    const ts = wordTimes(lines, k), els = [...box.current.querySelectorAll('.k-word')]
+    let id, lit = null
+    const spot = i => ({ x: els[i].offsetLeft + els[i].offsetWidth / 2, y: els[i].offsetTop })
+    const draw = () => {
+      id = requestAnimationFrame(draw)
+      const pos = getPos()
+      if (pos == null || !els.length) return
+      const { w, from, to, f } = bellAt(ts, pos)
+      if (w !== lit) { lit = w; els.forEach((el, i) => { el.className = `k-word${i < w ? ' sung' : i === w ? ' on' : ''}` }) }
+      const b = spot(to), a = from < 0 ? b : spot(from)
+      const up = from === to ? 0 : Math.sin(Math.PI * (from < 0 ? 0.5 + f / 2 : f)) * els[to].offsetHeight * 0.3
+      bell.current.style.transform = `translate3d(${a.x + (b.x - a.x) * f}px, ${a.y + (b.y - a.y) * f - up}px, 0)`
+      bell.current.style.opacity = from < 0 ? Math.min(1, f * 3) : 1
+    }
+    draw()
+    return () => cancelAnimationFrame(id)
+  }, [lines, k, getPos])
   return (
-    <div className={`k-line ${cls}`} style={{ '--k-col': colour }}>
-      {ws.map((x, i) => (
-        <span key={i} className={`k-word${i < w ? ' sung' : i === w ? ' on' : ''}`}>
-          {i === Math.max(0, w) && <span className="k-bell-wrap" style={{ left: `calc(50% + ${w < 0 ? 0 : f * 100}%)`, transform: `translate(-50%, ${-Math.sin(Math.PI * f) * 1.6}vh)` }}><Bell /></span>}
-          {x}
-        </span>
-      ))}
+    <div ref={box} className={`k-line ${cls}`} style={{ '--k-col': colour }}>
+      <span ref={bell} className="k-bell-wrap" style={{ opacity: 0 }}><Bell /></span>
+      {ws.map((x, i) => <span key={i} className="k-word">{x}</span>)}
     </div>
   )
 }
 
-export default function Karaoke({ rec, pos, answer = false, big = false, hide = false }) {
+export default function Karaoke({ rec, getPos, answer = false, big = false, hide = false }) {
   const { lines, sing } = rec
-  const k = pos == null ? -1 : lineAt(lines, pos)
+  // Only a new line redraws this; the words and the bell move by themselves (Line).
+  const [k, setK] = useState(-1)
+  useEffect(() => {
+    if (answer) return
+    let id
+    const look = () => { id = requestAnimationFrame(look); const p = getPos(); setK(p == null ? -1 : lineAt(lines, p)) }
+    look()
+    return () => cancelAnimationFrame(id)
+  }, [lines, getPos, answer])
   if (answer) return (
     <div className={`karaoke${big ? ' big' : ''}`}>
       {lines[sing - 1] && <div className="k-line past">{lines[sing - 1].text}</div>}
@@ -64,9 +71,9 @@ export default function Karaoke({ rec, pos, answer = false, big = false, hide = 
   if (turn && hide) return <div className={`karaoke${big ? ' big' : ''}`}><div className="k-line turn">🎤 Your turn!</div></div>
   return (
     <div className={`karaoke sing-along${big ? ' big' : ''}`}>
-      {k - 1 >= 0 && <div className="k-line past">{lines[k - 1].text}</div>}
+      {k - 1 >= 0 && k !== sing && <div className="k-line past">{lines[k - 1].text}</div>}
       {turn && k === sing && <div className="k-turn-tag">🎤 Your turn, sing it!</div>}
-      {k >= 0 ? <Line lines={lines} k={k} pos={pos} cls={k === sing ? 'now team' : 'now'} colour={col} /> : <div className="k-line soon">♪ ♪ ♪</div>}
+      {k >= 0 ? <Line key={k} lines={lines} k={k} getPos={getPos} cls={k === sing ? 'now team' : 'now'} colour={col} /> : <div className="k-line soon">♪ ♪ ♪</div>}
       {k + 1 < lines.length && k + 1 <= sing && (hide && k + 1 === sing
         ? <div className="k-line next mystery-next">♪ ? ? ? ♪</div>
         : <div className={`k-line next${k + 1 === sing ? ' team-next' : ''}`}>{k + 1 === sing ? '🎤 ' : ''}{lines[k + 1].text}</div>)}
