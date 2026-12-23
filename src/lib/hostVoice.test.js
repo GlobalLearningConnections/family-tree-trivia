@@ -142,6 +142,14 @@ describe('recordings', () => {
     expect(none('pip', 'B')).toBe(null)
     expect(n).toBe(1)
   })
+  it('looks once for a saved line in a demo, and keeps looking for the others', async () => {
+    const calls = []
+    const ask = makeAsker(async (who, t) => { calls.push(t); return t === 'B' ? { url: 'u:B' } : { error: 'not_saved' } }, async u => u, 1)
+    expect(await ask('jar', 'A')).toBe(null)
+    expect(await ask('jar', 'A')).toBe(null)
+    expect(await ask('jar', 'B')).toBe('u:B')
+    expect(calls).toEqual(['A', 'B'])
+  })
   it('tries again after a hiccup', async () => {
     let n = 0
     const ask = makeAsker(async () => (++n < 3 ? { error: 'server' } : { url: 'u' }), async u => u, 1)

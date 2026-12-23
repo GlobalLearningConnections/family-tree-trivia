@@ -11,7 +11,8 @@ let talking = null
 let waiting = []
 let timer = null
 let live = null // (who, line) => promise of a recording's address, or null
-export const setLiveVoice = fn => { live = fn }
+let savedOnly = false // a demo: nothing new gets recorded, so ready-made readers still help out
+export const setLiveVoice = (fn, saved = false) => { live = fn; savedOnly = saved }
 
 // How a line takes its turn:
 //   'chat'  small talk: skipped if somebody is already talking or about to
@@ -25,7 +26,7 @@ export function hostSay(who, text, turn = 'chat', instead = null) {
   if (turn === 'now') hushHost()
   else if (turn === 'chat' && (talking || waiting.length)) return
   for (const [i, line] of parts.entries()) {
-    if (!live) who = readerFor(who, line)
+    if (!live || savedOnly) who = readerFor(who, line)
     const src = clipFor(who, line), made = src ? null : assembled(who, line)
     if (made) { waiting.push(...made.map(([by, clip]) => ({ who: by, line, src: clip }))); continue }
     waiting.push({ who, line, src, coming: src ? null : live?.(who, line), instead: i ? null : instead })

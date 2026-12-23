@@ -268,9 +268,10 @@ async function joe(body) {
   } catch { return { error: 'server' } }
 }
 // Record a new line in his voice: { url } or { error }. A line he's said before is free.
-export const recordJoe = (code, text) => joe({ code, key: hostKey(code), text })
+// `saved` only looks for a recording that's already there, so it never costs anything.
+export const recordJoe = (code, text, saved = false) => joe({ code, key: hostKey(code), text, saved })
 // The same for a character: `who` is their key in hostVoice.js.
-export const recordCast = (code, who, text) => joe({ code, key: hostKey(code), who, text })
+export const recordCast = (code, who, text, saved = false) => joe({ code, key: hostKey(code), who, text, saved })
 export const joeStatus = code => joe({ code, key: hostKey(code), status: true })
 
 // ---- Invite links ----
