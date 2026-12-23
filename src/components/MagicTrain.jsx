@@ -39,16 +39,16 @@ function Car({ team, x, idx, role, last, pts, game }) {
   const top = BASE - p.h
   const [wx, wy, ww, wh] = p.win
   const id = `mt-${idx}`
-  const pic = team.photo || teamArt(team, game)
+  const pic = team.waiting ? null : team.photo || teamArt(team, game)
   const name = team.name || ''
   const long = name.length > 15
   return (
-    <g transform={`translate(${x} 0)`}><g className="mt-car" style={{ animationDelay: `${idx * 0.12}s` }}>
+    <g transform={`translate(${x} 0)`} className={team.waiting ? 'mt-wait' : 'mt-on'}><g className="mt-car" style={{ animationDelay: `${idx * 0.12}s` }}>
       <defs><clipPath id={`${id}-w`}><rect x={wx - 2} y={top + wy - 2} width={ww + 4} height={wh + 4} rx="6" /></clipPath></defs>
       {/* the window: crew photo, or the team's painted picture until it arrives */}
       <g clipPath={`url(#${id}-w)`}>
-        <rect x={wx - 2} y={top + wy - 2} width={ww + 4} height={wh + 4} fill="url(#mt-warm)" className="mt-glow" />
-        <image href={pic} x={wx - 2} y={top + wy - 2} width={ww + 4} height={wh + 4} preserveAspectRatio={team.photo ? "xMidYMid slice" : "xMidYMax meet"} />
+        <rect x={wx - 2} y={top + wy - 2} width={ww + 4} height={wh + 4} fill={pic ? 'url(#mt-warm)' : '#1a1030'} className={pic ? 'mt-glow' : undefined} />
+        {pic && <image href={pic} x={wx - 2} y={top + wy - 2} width={ww + 4} height={wh + 4} preserveAspectRatio={team.photo ? "xMidYMid slice" : "xMidYMax meet"} />}
         <rect x={wx - 2} y={top + wy - 2} width={ww + 4} height={wh + 4} fill="url(#mt-pane)" />
       </g>
       <image href={`${ART}${p.src}`} x="0" y={top} width={CAR_W} height={p.h} />
@@ -96,7 +96,7 @@ export default function MagicTrain({ teams, sum, rolling = true, rails = true, l
           <Engine />
           {teams.map((t, i) => (
             <Car game={game} key={t.id ?? i} idx={i} x={ENG_W + GAP + i * (CAR_W + GAP)} team={t}
-              role={!labels ? null : sum ? trainRole(sum, teams, i) : n > 1 && i === 0 ? 'Conductor' : n > 1 && i === n - 1 ? 'Caboose' : null}
+              role={!labels || t.waiting ? null : sum ? trainRole(sum, teams, i) : n > 1 && i === 0 ? 'Conductor' : n > 1 && i === n - 1 ? 'Caboose' : null}
               last={n > 1 && i === n - 1} pts={sum ? (sum[t.id] ?? 0) : null} />
           ))}
         </g>
