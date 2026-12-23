@@ -1,5 +1,6 @@
 import { it, expect } from 'vitest'
-import { LINES, STORY_ENDS, storyAt } from './story.js'
+import { execSync } from 'node:child_process'
+import { LINES, STORY, STORY_ENDS, storyAt } from './story.js'
 
 it('every word has its own moment, in order', () => {
   const all = LINES.flatMap(l => l.times)
@@ -17,4 +18,8 @@ it('follows the voice from before the first word to after the last', () => {
 it('still says the rules people need', () => {
   const told = LINES.map(l => l.text).join(' ')
   for (const rule of ['Anyone on your team', 'locked is locked', 'about you']) expect(told).toContain(rule)
+})
+it('has its recording, and git keeps it', () => {
+  const file = 'public' + STORY.replace(import.meta.env.BASE_URL, '/')
+  expect(execSync(`git ls-files --cached --others --exclude-standard ${file}`).toString().trim()).toBe(file)
 })

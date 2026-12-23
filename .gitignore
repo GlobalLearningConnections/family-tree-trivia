@@ -34,5 +34,6 @@ dist-ssr
 !public/music/*.mp3
 !public/voice/joe/*.mp3
 !public/voice/cast/*.mp3
+!public/voice/story/*.mp3
 !public/sound/*.mp3
 !public/demo/*.zip
