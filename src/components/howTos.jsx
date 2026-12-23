@@ -54,6 +54,22 @@ export const HOW_TOS = {
     ],
   },
 
+  profiles: {
+    title: 'Filling in a profile',
+    steps: [
+      {
+        say: 'Tap a name to open that person’s profile. Type in the box to find someone fast.',
+        frames: [{}, { t: 'Je', at: 'jean' }, { t: 'Je', at: 'jean', tap: true, on: true }, { t: 'Je', on: true }],
+        draw: f => <><Box label="Find a name">{f.t || ' '}</Box><div className="hd-row"><Who spot="jean" on={f.on}>Grandma Jean</Who>{!f.t && <><Who>Max</Who><Who>Uncle Bob</Who></>}</div></>,
+      },
+      {
+        say: 'Fill in or change anything for them. It saves as you type, and they see it on their own page too.',
+        frames: [{}, { at: 'movie', tap: true }, { t: 'Elf', at: 'movie' }, { t: 'Elf', done: true }],
+        draw: f => <><Box label="Christmas movie" spot="movie">{f.t || ' '}</Box><div className="hd-row">{f.done && <Who on>✓ Saved</Who>}</div></>,
+      },
+    ],
+  },
+
   connections: {
     title: 'Connecting the family',
     steps: [

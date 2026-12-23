@@ -20,6 +20,8 @@ import { STOPS, RELATIONS } from '../lib/challenges.js'
 import { stopPictures } from '../lib/stopArt.js'
 import { mascotsFor, mascotArt } from '../lib/mascots.js'
 import { ageOf, isKid, kidsManagedBy, describeLink, parentsOf, generations, households, isAway, playing } from '../lib/family.js'
+import { Profiles, Profile } from '../components/Profiles.jsx'
+import { setRole, BY_GM } from '../lib/people.js'
 import AwayNote from '../components/AwayNote.jsx'
 import Garland from '../components/Garland.jsx'
 import Titled from '../components/HowTo.jsx'
@@ -48,6 +50,8 @@ function Village({ code }) {
         <div className="row host-row"><span className="badge">Game code {g.code}</span><SaveStatus code={code} /><span>{g.date ? showDay(g.date, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : 'No date set yet'}</span></div>
         <Routes>
           <Route path="people" element={<People data={data} />} />
+          <Route path="profiles" element={<Profiles data={data} />} />
+          <Route path="profiles/:who" element={<Profile data={data} />} />
           <Route path="connections" element={<Connections data={data} />} />
           <Route path="tree" element={<TreeTab data={data} />} />
           <Route path="invites" element={<Invites data={data} />} />
@@ -83,11 +87,6 @@ function People({ data }) {
     }
   }
   const set = (p, k) => e => savePlayer(game.code, { id: p.id, [k]: e.target.value })
-  // A game master comes off their team; everyone else keeps their spot.
-  const setRole = (p, role) => {
-    savePlayer(game.code, { id: p.id, role })
-    if (role === 'gm' && data.teams?.some(t => t.members.includes(p.id))) setTeams(game.code, data.teams.map(t => ({ ...t, members: t.members.filter(m => m !== p.id), fixed: (t.fixed ?? []).filter(m => m !== p.id), captain: t.captain === p.id ? null : t.captain })))
-  }
   return (
     <>
       <div className="paper">
@@ -115,7 +114,7 @@ function People({ data }) {
                   <select aria-label={`Is ${p.name} coming to game night?`} className="coming" value={p.away ? 'no' : 'yes'} onChange={e => savePlayer(game.code, { id: p.id, away: e.target.value === 'no' })}><option value="yes">Coming</option><option value="no">Can't come</option></select>
                   <input aria-label="Age" inputMode="numeric" className={ageOf(p) == null ? 'age-missing' : ''} title={ageOf(p) == null ? 'No age yet, so they count as a Player' : undefined} value={p.birthday ? ageOf(p) ?? '' : p.age} disabled={!!p.birthday} onChange={set(p, 'age')} placeholder="?" />
                   <select aria-label="Boy or girl" value={p.gender ?? ''} onChange={set(p, 'gender')}><option value="">—</option><option value="boy">Boy</option><option value="girl">Girl</option><option value="nonbinary">Non-binary</option></select>
-                  <select aria-label="Role" className={`role-${roleOf(p)}`} value={roleOf(p)} onChange={e => setRole(p, e.target.value)}><option value="player">Player</option><option value="training">Player in training</option><option value="fun">Just for fun</option><option value="gm">Game master</option></select>
+                  <select aria-label="Role" className={`role-${roleOf(p)}`} value={roleOf(p)} onChange={e => setRole(data, p, e.target.value)}><option value="player">Player</option><option value="training">Player in training</option><option value="fun">Just for fun</option><option value="gm">Game master</option></select>
                   <input aria-label="Birthday" type="date" value={p.birthday} onChange={set(p, 'birthday')} />
                   <input aria-label="Phone" type="tel" value={p.phone} onChange={set(p, 'phone')} placeholder="Phone" />
                   <input aria-label="Email" type="email" value={p.email} onChange={set(p, 'email')} placeholder="Email" />
@@ -273,7 +272,7 @@ function PersonCard({ p, links, subs, nameOf, close }) {
           : <div className="facts">
               {facts.map(f => (
                 <div className="fact" key={f.id}>
-                  <div className="small" style={{ fontWeight: 800 }}>{FACT_LABEL[f.kind] ?? f.kind}{f.by && f.by !== p.id && <span className="muted"> · from {nameOf(f.by)}</span>}</div>
+                  <div className="small" style={{ fontWeight: 800 }}>{FACT_LABEL[f.kind] ?? f.kind}{f.by && f.by !== p.id && <span className="muted"> · from {f.by === BY_GM ? 'a game master' : nameOf(f.by)}</span>}</div>
                   {f.kind === 'letter' && <div>"{f.data.text}"</div>}
                   {f.kind === 'tale' && <ul style={{ margin: '4px 0', paddingLeft: 18 }}>{f.data.lines.map((l, i) => <li key={i}>{l}{i === f.data.fib && <strong> (the fib)</strong>}</li>)}</ul>}
                   {f.kind === 'number' && <div>{f.data.question} <strong>{f.data.answer}</strong></div>}
@@ -384,12 +383,13 @@ function Invites({ data }) {
         const kids = kidsManagedBy(p.id, players, links)
         const text = inviteText(game, p, kids, remembered)
         const sent = subs.filter(s => s.by === p.id).length
+        const filled = subs.filter(s => s.about === p.id && s.by === BY_GM).length
         const done = Object.keys(p.profile ?? {}).length > 0
         return (
           <div key={p.id} className={`row invite-row ${sent > 0 ? 'in' : 'waiting'}`} title={sent > 0 ? 'Has sent fun facts' : 'Hasn’t sent any fun facts yet'}>
             <div>
               <strong>{p.name}</strong>{p.away && <span className="away-tag">Can't come</span>}{p.noPhone && <span title="No phone" aria-label="no phone"> 📵</span>} {kids.length > 0 && <span className="muted small">+ {kids.map(k => k.name).join(', ')}</span>}
-              <div className="small muted">{done ? 'Profile started' : 'No profile yet'} · {sent} {sent === 1 ? 'fact' : 'facts'} sent</div>
+              <div className="small muted">{done ? 'Profile started' : 'No profile yet'} · {sent} {sent === 1 ? 'fact' : 'facts'} sent{filled > 0 && ` · ${filled} filled in by a game master`}</div>
             </div>
             <div className="row">
               {p.phone && <a className="btn small" href={`sms:${p.phone.replace(/[^\d+]/g, '')}?&body=${encodeURIComponent(text)}`}>Text</a>}
@@ -502,7 +502,7 @@ function Questions({ data }) {
       {[...subs].sort((x, y) => y.at - x.at).map(s => (
         <div key={s.id} style={{ borderBottom: '1px dashed var(--line)', padding: '10px 0', opacity: s.status === 'skip' ? 0.5 : 1 }}>
           <div className="row" style={{ justifyContent: 'space-between' }}>
-            <span><span className="badge">{SUB_LABEL[s.kind]}</span> about <strong>{nameOf(s.about)}</strong>{s.by !== s.about && <span className="muted small"> (sent by {nameOf(s.by)})</span>}</span>
+            <span><span className="badge">{SUB_LABEL[s.kind]}</span> about <strong>{nameOf(s.about)}</strong>{s.by !== s.about && <span className="muted small"> ({s.by === BY_GM ? 'filled in by a game master' : `sent by ${nameOf(s.by)}`})</span>}</span>
             <span className="row">
               <button className="btn ghost small" onClick={() => saveSub(game.code, { id: s.id, status: s.status === 'skip' ? 'new' : 'skip' })}>{s.status === 'skip' ? 'Use it' : 'Skip'}</button>
               <button className="btn ghost small" onClick={() => removeSub(game.code, s.id)}>Delete</button>

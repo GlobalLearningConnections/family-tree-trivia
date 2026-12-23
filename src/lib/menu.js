@@ -1,7 +1,7 @@
 // What the wax seal menu offers, depending on the page and who is looking.
 
 // The setup pages, in the order they're done.
-export const SETUP = [['people', 'People'], ['connections', 'Connections'], ['tree', 'Family tree'], ['stops', 'Village stops'], ['invites', 'Invites'], ['questions', 'Questions'], ['mascots', 'Mascots'], ['teams', 'Teams and start'], ['settings', 'Settings']]
+export const SETUP = [['people', 'People'], ['profiles', 'Profiles'], ['connections', 'Connections'], ['tree', 'Family tree'], ['stops', 'Village stops'], ['invites', 'Invites'], ['questions', 'Questions'], ['mascots', 'Mascots'], ['teams', 'Teams and start'], ['settings', 'Settings']]
 
 const safe = s => { try { return decodeURIComponent(s) } catch { return s } }
 export function whereAmI(pathname) {

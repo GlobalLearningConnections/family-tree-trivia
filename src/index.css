@@ -767,3 +767,22 @@ input.age-missing { border-color: #e88 ; background: #fff2f2 }
 .qr-card img { width: 220px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.35) }
 .qr-card > div { flex: 1 1 240px }
 .qr-card p { margin: 0 0 12px }
+
+/* Profiles: pick a name, then fill in anything for them. */
+.profile-list { list-style: none; padding: 0; margin: 16px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px }
+.profile-list a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; border: 2px solid var(--line); background: #fffdf6; text-decoration: none; line-height: 1.25; height: 100% }
+.profile-list a:hover { border-color: var(--gold); background: #fff3c8 }
+.profile-list strong, .profile-list small { display: block; overflow-wrap: anywhere }
+.profile-list small { font-size: 14px; color: var(--soft) }
+.profile-face { flex: none; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: var(--gold); color: var(--ink); font: 400 24px 'Berkshire Swash', serif }
+.profile-back { margin: 12px 0 }
+.profile-top { display: flex; align-items: center; gap: 14px }
+.profile-top .profile-face { width: 64px; height: 64px; font-size: 32px }
+.profile-top h2 { margin: 0; overflow-wrap: anywhere }
+.profile-field input, .profile-field select { margin-top: 4px; font-weight: 500 }
+.profile-ticks { margin-top: 14px; gap: 10px 24px }
+.photo-pick { display: flex; align-items: center; gap: 12px; margin-top: 8px }
+.photo-pick .photo { flex: none; width: 96px; height: 96px }
+.photo-pick .row { margin-top: 6px }
+.photo-pick label.btn { margin: 0 }
+.photo-pick label.btn:focus-within { outline: 3px solid var(--cyan); outline-offset: 1px }

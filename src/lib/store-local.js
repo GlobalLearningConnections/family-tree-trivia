@@ -70,6 +70,7 @@ export async function savePlayer(code, p) {
   mutate(code, ops.savePlayer(full))
   return full
 }
+export const saveProfile = async (code, id, patch) => mutate(code, ops.profile(id, patch))
 export const removePlayer = async (code, id) => mutate(code, ops.removePlayer(id))
 export const addLink = async (code, l) => mutate(code, ops.addLink({ id: uid(8), ...l }))
 export const removeLink = async (code, id) => mutate(code, ops.removeLink(id))
