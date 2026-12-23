@@ -296,46 +296,4 @@ export const HOW_TOS = {
       },
     ],
   },
-
-  profile: {
-    title: 'Filling in a profile',
-    steps: [
-      {
-        say: 'Fill in as much or as little as you like. It saves as you type.',
-        frames: [{ t: '' , at: 'song', tap: true }, { t: 'Jingle' }, { t: 'Jingle Bells', on: true }],
-        draw: f => <><Box label="Favourite Christmas song" spot="song">{f.t || ' '}</Box><div className="hd-row">{f.on && <Who on>✓ Saved</Who>}</div></>,
-      },
-      {
-        say: 'Your snow globe photo hides inside a snowy globe while the family guesses who it is, so make sure it’s only the one person.',
-        frames: [{ b: 14, hold: 1300 }, { b: 7 }, { b: 0 }],
-        draw: f => <div className="hd-globe"><span style={{ filter: `blur(${f.b}px)` }}><Mascot i={2} /></span></div>,
-      },
-      {
-        say: 'Favourites become quick true or false questions. Questions about you are never shown on your own phone during the game.',
-        frames: [{}, { on: true }],
-        draw: f => <><div className="hd-row hd-line"><strong>Becky’s favourite movie is Elf.</strong></div><div className="hd-row"><Btn kind={f.on ? 'gold' : 'ghost'}>{f.on && '✓ '}True</Btn><Btn kind="ghost">False</Btn></div></>,
-      },
-    ],
-  },
-
-  facts: {
-    title: 'Sending in fun facts',
-    steps: [
-      {
-        say: 'Type a fact and it saves by itself. Send as many or as few as you like.',
-        frames: [{ t: '', at: 'box', tap: true }, { t: 'I once drove to' }, { t: 'I once drove to the wrong airport.', on: true }],
-        draw: f => <><Box label="Unsigned Letter" spot="box">{f.t || ' '}</Box><div className="hd-row">{f.on && <Who on>✓ Saved</Who>}</div></>,
-      },
-      {
-        say: 'For Yule Never Believe It, write two true things and one made-up thing, then mark the fib.',
-        frames: [{}, { at: 'fib', tap: true }, { on: true }],
-        draw: f => <>{['I met a movie star.', 'I can juggle.', 'I have a pet llama.'].map((t, i) => <div key={t} className="hd-row hd-line"><span>{t}</span><span data-spot={i === 2 ? 'fib' : undefined}>{f.on && i === 2 ? '◉' : '○'} The fib</span></div>)}</>,
-      },
-      {
-        say: 'Each fact becomes a question at a different stop in the village on game night.',
-        frames: [{}, { on: true }],
-        draw: f => <div className="hd-tv wide">📺<strong>“I once drove to the wrong airport.”</strong><span className="hd-row"><Who>Bob</Who><Who on={f.on}>{f.on && '✓ '}Becky</Who><Who>Jean</Who></span></div>,
-      },
-    ],
-  },
 }

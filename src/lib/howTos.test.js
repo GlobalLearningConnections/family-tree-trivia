@@ -6,7 +6,7 @@ import { HOW_TOS } from '../components/howTos.jsx'
 
 globalThis.React = React // the test runner compiles JSX to React.createElement
 
-const pages = ['pages/Host.jsx', 'pages/Me.jsx', 'components/StopPage.jsx'].map(f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n')
+const pages = ['pages/Host.jsx', 'components/StopPage.jsx'].map(f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n')
 const used = [...pages.matchAll(/<Titled[^>]*? how="(\w+)"/g)].map(m => m[1])
 
 describe('how-to demos', () => {

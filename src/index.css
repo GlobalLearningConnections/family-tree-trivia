@@ -141,8 +141,6 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
 .away-note { background: #F6ECDD; border-left: 4px solid #B9793F; border-radius: 10px; padding: 10px 14px; margin-top: 12px }
 .away-note ul { margin: 4px 0 0; padding-left: 20px }
 .away-tag { background: #7A4B2A; color: #fff; border-radius: 99px; padding: 1px 10px; margin-left: 8px; font-size: 13px; font-weight: 700 }
-.coming-pick { display: flex; gap: 10px; flex-wrap: wrap }
-.coming-pick .btn { flex: 1 1 150px; justify-content: center }
 .mem-toggle.on { background: #6B4E8C; color: #fff; border-color: #6B4E8C }
 .ft-person.memorial { background: #F1E9FB; color: #5A3F7A; font-style: italic }
 .ft-person.memorial::before { content: '✦ '; color: #C9A227; font-style: normal }
