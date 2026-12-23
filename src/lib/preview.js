@@ -20,6 +20,14 @@ import { TEAM_COLOURS } from './teams.js'
 import { mascotsFor } from './mascots.js'
 import { ownCast } from './previewCast.js'
 
+// Stops that ask what people sent in. A run-through with the family's own facts asks them all,
+// the newest first.
+const SENT = { letters: 'letter', tales: 'tale', jar: 'number' }
+const MOST = 12
+const isSample = s => String(s?.id).startsWith('sample')
+const sourceOf = (q, subs) => subs.find(s => s.about === q.about?.[0] && (q.quote ? s.data.text === q.quote
+  : q.kind === 'number' ? s.kind === 'number' && q.prompt.endsWith(s.data.question)
+  : s.kind === 'tale' && q.options.every(o => s.data.lines.includes(o.label))))
 const DEMO_SONGS = 'PVDEMO' // our Jingle Bells is kept once, whichever demo plays it
 const art = f => `${import.meta.env.BASE_URL}art/mascots/${f}.png`
 const FAMILY = [
@@ -65,8 +73,14 @@ async function build(real, stopId, { players, links = [], subs, teams, pics, me,
   const code = 'PV' + uid(4).toUpperCase().replace(/[^A-Z0-9]/g, 'X')
   const opening = stopId === 'express'
   const before = playedBefore(stopId)
+  if (own && stopId === 'snowball') {
+    // Only one question here, so it's the newest.
+    const sent = subs.filter(s => s.kind === 'number' && !isSample(s)).sort((a, b) => (b.at ?? 0) - (a.at ?? 0))
+    if (sent.length) subs = subs.filter(s => s.kind !== 'number' || s === sent[0])
+  }
+  const sentIn = own && SENT[stopId] ? subs.filter(s => s.kind === SENT[stopId] && !isSample(s)).length : 0
   const stops = Object.fromEntries(Object.entries(defaultStops()).map(([id, st]) => [id, before.includes(id)
-    ? { count: 2, on: true } : { ...st, ...(id === 'lightup' && { count: 4 }), on: opening ? id === 'letters' : id === stopId }]))
+    ? { count: 2, on: true } : { ...st, ...(id === 'lightup' && { count: 4 }), ...(id === stopId && sentIn > st.count && { count: Math.min(MOST, sentIn) }), on: opening ? id === 'letters' : id === stopId }]))
   const settings = { ...real.game.settings, stops, helperControls: true }
   // Carol-oke: songs set up on this laptop if there are any, otherwise our Jingle Bells demo.
   let studioCode = real.game.code
@@ -83,7 +97,13 @@ async function build(real, stopId, { players, links = [], subs, teams, pics, me,
     }
   }
   const game = { ...real.game, code, createdAt: now(), settings, studioCode, preview: { of: real.game.code, stop: stopId, arrive: true, me, own, samples: !!samples?.[stopId] || (['snowball', 'mailbox', 'northpole'].includes(stopId) && Object.keys(samples ?? {}).length > 0) } }
-  const deck = buildDeck({ game, players, links, subs, teams }, 7)
+  let deck = buildDeck({ game, players, links, subs, teams }, 7)
+  if (own && (SENT[stopId] || stopId === 'snowball')) {
+    // A made-up fact is marked, so nobody pays to have it recorded (castLive.js).
+    const rank = new Map(deck.filter(q => q.stop === stopId).map(q => { const s = sourceOf(q, subs); return [q.id, isSample(s) ? -1 : s?.at ?? 0] }))
+    const ours = deck.filter(q => q.stop === stopId).sort((a, b) => rank.get(b.id) - rank.get(a.id)).map(({ greeted: _, ...q }, i) => ({ ...q, ...(i === 0 && { greeted: true }), ...(rank.get(q.id) === -1 && { sample: true }) }))
+    deck = deck.map(q => (q.stop === stopId ? ours.shift() : q))
+  }
   if (STOPS.find(s => s.id === stopId)?.defaultCount && !deck.some(q => q.stop === stopId)) return null
   const steps = makeSteps(deck, grandOn(game))
   const start = startStep(steps, stopId)

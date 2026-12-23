@@ -14,6 +14,9 @@ function home() {
 }
 const box = () => (home().fttDemos ??= { games: {}, keys: {} })
 
+// Something every frame of a demo can use together.
+export const demoShared = (name, make) => (box()[name] ??= make())
+
 // Kept as text, so nobody can change a game without saving it.
 export const readDemo = code => { const s = box().games[code]; return s ? JSON.parse(s) : null }
 export function writeDemo(code, doc) { box().games[code] = JSON.stringify(doc) }
