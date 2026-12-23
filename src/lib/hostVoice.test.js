@@ -4,7 +4,7 @@ import { readdirSync } from 'node:fs'
 import { sayable, clipId, clipFor, clipParts, readerFor, LINES, PRETEND, RECORDED } from './castClips.js'
 import { makeAsker, comingUp, rollLines, familyLines } from './castLive.js'
 import { readingOf } from './reading.js'
-import { puffReveal, helloOf } from './hosts.js'
+import { puffReveal, helloOf, tillyReveal, flashReveal, figgyOpen, figgyYourTurn } from './hosts.js'
 import { sayJoe, stopJoe } from './narrator.js'
 
 describe('taking turns', () => {
@@ -63,6 +63,26 @@ describe('taking turns', () => {
     hostSay('letters', [FAMILY, FAMILY], 'queue', 'q-letters.mp3')
     played[0].onended()
     expect(heard()).toEqual(['q-letters.mp3'])
+  })
+  it('has something to say at the answer, name or no name', () => {
+    const say = (who, line, words) => { hostSay(who, line, 'now'); expect(played.at(-1).src).toBe(clipFor(who, words)) }
+    say('globe', tillyReveal({}, 'Zed'), 'Look!')
+    say('portraits', flashReveal({}, 'Zed'), 'Magnificent!')
+    say('jar', puffReveal({ answer: 12 }, []), 'Oh my stars, what wild guesses!')
+    say('jar', puffReveal({ answer: 12 }, ['The Yetis']), 'Every last sweet counted!')
+    played.at(-1).onended()
+    expect(played.at(-1).src).toContain('team-yeti')
+    const n = played.length
+    hostSay('portraits', flashReveal({ remembering: ['Zed'] }, 'Zed'), 'now')
+    expect(played.length).toBe(n) // never a joke about someone we're remembering
+  })
+  it('has Figgy call up any mascot team without a new recording, whatever the song', () => {
+    setLiveVoice(() => { throw new Error('asked for a recording') })
+    hostSay('carols', figgyOpen({ song: { title: 'Joy' } }, 'The Yetis'), 'queue')
+    played[0].onended(); played[1].onended(); played[2].onended()
+    expect(heard()).toEqual([clipFor('carols', 'Ahem!'), expect.stringContaining('team-yeti'), clipFor('carols', 'Music, please…')])
+    hostSay('carols', figgyYourTurn('The Yetis'), 'now')
+    expect(played.at(-1).src).toContain('team-yeti')
   })
   it('plays the character’s own recording when it arrives in time', async () => {
     setLiveVoice(() => Promise.resolve('blob:me'))

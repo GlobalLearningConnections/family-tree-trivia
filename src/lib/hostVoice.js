@@ -4,7 +4,7 @@
 // screen too. The browser's own voice is never used: Alyssa finds it robotic.
 import { narratorBusy, onJoe } from './narrator.js'
 import { duckFor } from './voice.js'
-import { clipFor, clipParts, readerFor, sayable, standIn } from './castClips.js'
+import { clipFor, clipParts, readerFor, sayable, standIn, assembled } from './castClips.js'
 
 const LIVE_WAIT = 9000 // longest pause while a family line is being recorded
 let talking = null
@@ -26,7 +26,8 @@ export function hostSay(who, text, turn = 'chat', instead = null) {
   else if (turn === 'chat' && (talking || waiting.length)) return
   for (const [i, line] of parts.entries()) {
     if (!live) who = readerFor(who, line)
-    const src = clipFor(who, line)
+    const src = clipFor(who, line), made = src ? null : assembled(who, line)
+    if (made) { waiting.push(...made.map(([by, clip]) => ({ who: by, line, src: clip }))); continue }
     waiting.push({ who, line, src, coming: src ? null : live?.(who, line), instead: i ? null : instead })
   }
   next()
@@ -96,10 +97,9 @@ function playClip(me, src) {
   a.play().catch(skip)
 }
 
-// Nothing to play: a ready-made line that asks the same thing, or else quiet.
+// Nothing to play: say something close that is recorded, or else stay quiet.
 function noRecording(me, { who, line, instead }) {
-  if (instead) me.who = 'father'
-  const src = instead ?? standIn(who, line)
-  if (src) playClip(me, src)
-  else finish(me)
+  const close = instead ? [['father', instead]] : standIn(who, line) ?? []
+  waiting.unshift(...close.map(([by, src]) => ({ who: by, line, src })))
+  finish(me)
 }

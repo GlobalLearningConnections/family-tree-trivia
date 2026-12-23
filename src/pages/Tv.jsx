@@ -153,7 +153,8 @@ function Reader({ q, readAt, told, on, plain }) {
   const heard = useRef(readAt)
   useEffect(() => {
     for (const [w, line] of helloOf(q)) hostSay(w, line, 'queue')
-    if (on) hostSay(who, parts, 'queue', plain)
+    // Father Christmas has already said "True or false?" as the screen came up.
+    if (on) hostSay(who, parts, 'queue', q.stop === 'lightup' ? null : plain)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => hushHost(), [])
   useEffect(() => {
@@ -694,12 +695,17 @@ function FiggyBox({ q, team, votes, reveal, now, at, singAt }) {
   const tn = team?.name ?? 'team'
   const ts = singAt != null ? now - singAt : null
   const t = ts ?? now - at
+  // He lets the music play, then asks for the stars once it stops.
+  const playing = document.documentElement.classList.contains('conducting')
+  const [stopped, setStopped] = useState(null)
+  useEffect(() => { setStopped(singAt == null || playing ? null : clockNow()) }, [singAt, playing])
+  const after = stopped == null ? -1 : now - Math.max(stopped, singAt + 6000)
   const line = reveal ? figgyReveal(singScore(q, team, votes).points)
     : ts == null ? figgyOpen(q, tn)
-    : ts < 6000 ? figgyYourTurn(tn)
-    : figgyDuring(q, Math.floor(ts / 7000))
-  const [voice, setVoice] = useHostVoice('carols', line, reveal || ts != null && ts < 6000 ? 'now' : 'chat')
-  const talking = reveal ? t < 3800 : t % 7000 < 2600
+    : after < 0 ? figgyYourTurn(tn)
+    : figgyDuring(q, Math.floor(after / 7000))
+  const [voice, setVoice] = useHostVoice('carols', line, reveal || (ts != null && after < 0) ? 'now' : ts == null ? 'queue' : 'chat')
+  const talking = reveal ? t < 3800 : after < 0 ? t % 7000 < 2600 : after % 7000 < 2600
   return (
     <div className="crier-box">
       <div className="crier-bubble sung" key={line}>{line}</div>

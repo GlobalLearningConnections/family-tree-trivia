@@ -80,8 +80,8 @@ export function tillyReveal(q, name) {
 // Maestro Figgy's lines for Cardinal Carol-oke. He conducts every song with great
 // drama; his jokes are about the singing, and always cheer the team on.
 export const CHEER = [
-  'Everyone else: rate them 1 to 5 stars on your phone!',
   'Bravo! Now, audience… how many stars?',
+  'Everyone else: rate them 1 to 5 stars on your phone!',
   'My baton is trembling! Stars, please!',
 ]
 export const figgyOpen = (q, teamName) => `♪ Ahem! ${teamName}, your song is “${q.song.title}”! Music, please… ♪`
