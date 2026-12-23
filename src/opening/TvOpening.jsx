@@ -1,12 +1,14 @@
 // The start of the night on the computer, and then the TV (lib/opening.js).
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { canDrive } from '../lib/store.js'
 import { fingerprint } from '../lib/ops.js'
 import { HOSTS, ORION } from '../lib/hosts.js'
 import { hostSay, hushHost, playLine } from '../lib/hostVoice.js'
 import { trainWidth } from '../lib/trainSize.js'
-import { openingOf, ticketOf, ticketLink, newTicket, patterAt, crews, aboard, notJoined } from '../lib/opening.js'
+import { openingOf, ticketOf, ticketLink, newTicket, patterAt, crews, aboard } from '../lib/opening.js'
+import { teamArt } from '../lib/challenges.js'
+import { useBoardFit } from '../lib/useBoardFit.js'
 import Character from '../components/Character.jsx'
 import MagicTrain from '../components/MagicTrain.jsx'
 import Mirror from './Mirror.jsx'
@@ -87,27 +89,34 @@ function Join({ data, now }) {
   const url = `${location.origin}${location.pathname}#/play/${data.game.code}`
   useEffect(() => { hostSay('express', ORION.join, 'queue') }, [])
   const rows = crews(data), on = aboard(data), b = data.live.boarded ?? {}
-  const late = notJoined(data)
   const called = id => data.live.nudge?.team === id && now - data.live.nudge.at < 6000
   const latest = on.at(-1), fresh = latest && b[latest.id].photo && now - b[latest.id].at < 6000
+  const board = useRef(null)
+  useBoardFit(board, rows.map(c => [c.team.name, c.state, called(c.team.id), c.people.map(p => p.name)].join()).join('|'))
+  // The whole train is there from the start. Each carriage is dark until its team gets on.
+  const waiting = rows.map((c, i) => ({ id: c.team.id, name: `Team ${i + 1}`, colour: c.team.colour, waiting: c.at == null })).filter(t => t.waiting)
+  const cars = [...on, ...waiting]
   return (
     <div className="open-join">
-      <div className="open-orion side"><Orion /></div>
-      <div className="tv-card join-card">
-        <Qr link={url} alt="QR code to join the game" />
-        <div><h1>Scan to join!</h1><ol><li>Point your camera at the code</li><li>Tap your name</li><li>Find your team</li></ol></div>
-      </div>
-      <div className={`join-sign${rows.length > 6 ? ' many' : ''}`}>
-        {rows.map(({ team: t, people, state }, i) => (
-          <div key={t.id} className={`is-${state}${called(t.id) ? ' called' : ''}`} style={{ '--team': t.colour }}>
-            <strong>{state === 'aboard' ? `✓ ${t.name}` : `Team ${i + 1}`}<em>{called(t.id) ? 'we’re waiting for you!' : DOING[state]}</em></strong>
-            <span>{people.map((p, k) => <span key={p.id} className={p.joined || state === 'aboard' ? 'in' : ''}>{k > 0 && ', '}{p.name}</span>)}</span>
-          </div>
-        ))}
-        {on.length < rows.length && late.length > 0 && late.length < 6 && <p>Still waiting for {late.map(p => p.name).join(', ')}</p>}
+      <div className="join-top">
+        <div className="open-orion side"><Orion /></div>
+        <div className="join-card">
+          <h1>Scan to join!</h1>
+          <Qr link={url} alt="QR code to join the game" />
+          <p>Then tap your name</p>
+        </div>
+        <div className="join-sign" ref={board}>
+          {rows.map(({ team: t, people, state }, i) => (
+            <div key={t.id} className={`is-${state}${called(t.id) ? ' called' : ''}`} style={{ '--team': t.colour }}>
+              {state === 'aboard' && <img src={teamArt(t, data.game)} alt="" />}
+              <strong>{state === 'aboard' ? t.name : `Team ${i + 1}`}</strong>{(called(t.id) || DOING[state]) && <em> {called(t.id) ? 'we’re waiting for you!' : DOING[state]}</em>}
+              <p>{people.map((p, k) => <span key={p.id} className={p.joined || state === 'aboard' ? 'in' : ''}>{p.name}{k < people.length - 1 && ', '}</span>)}</p>
+            </div>
+          ))}
+        </div>
       </div>
       {fresh && <div className="polaroid" key={latest.id}><img src={b[latest.id].photo} alt="" /><span>{latest.name}</span></div>}
-      <div className="boarding-train" style={{ width: `${trainWidth(on.length) / trainWidth(Math.max(rows.length, 4)) * 95}vw` }}><MagicTrain key={on.length} teams={on} rails={false} game={data.game} /></div>
+      <div className="boarding-train" style={{ width: `min(97vw, ${trainWidth(cars.length) / 222 * 23}vh)` }}><MagicTrain teams={cars} rails={false} rolling={false} game={data.game} /></div>
     </div>
   )
 }

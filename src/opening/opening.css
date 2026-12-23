@@ -89,26 +89,33 @@
 .open-bubble.father { left: auto; right: calc(50% + min(17vw, 26vh)); background: #7d1523; color: #fff6e0 }
 .open-bubble.father::before { display: none }
 .open-bubble small { display: block; font-size: 1.25vw; color: #ffd9b8 }
+/* Everyone joins from here: the code first, Orion on the platform, and names big enough to
+   read from the couch (lib/useBoardFit.js). */
 .open-join { position: absolute; inset: 0; z-index: 2 }
-.open-orion.side { position: absolute; left: 1.5vw; top: 12vh; width: min(16vw, 34vh) }
-.join-card { position: absolute; left: 19vw; top: 11vh; width: 43vw; box-sizing: border-box; display: flex; align-items: center; gap: 1.6vw; padding: 1.2vw 1.4vw }
-.join-card .open-qr { flex: none; width: min(21vw, 42vh); height: min(21vw, 42vh); margin: 0 }
-.join-card h1 { font-size: 3.4vw; line-height: 1; margin: 0 0 .3em }
-.join-card ol { margin: 0; padding-left: 1.2em; font-weight: 700; font-size: 1.75vw; line-height: 1.25 }
-.join-card li { margin: .35em 0 }
-.join-sign { position: absolute; right: 1.5vw; top: 11vh; width: 34vw; max-height: 56vh; overflow: hidden; box-sizing: border-box; padding: 1vh 1vw; background: linear-gradient(#8A5A2E, #6B3E1E); border: .4vw solid #4A2A12; border-radius: 1vw; color: #FFF3D2; font-size: 1.35vw; line-height: 1.22; box-shadow: 0 10px 24px rgba(0,0,0,.5) }
-.join-sign > div { padding: .55vh .7vw; border-left: .5vw solid var(--team) }
-.join-sign > div + div { margin-top: .5vh }
-.join-sign strong { display: block; font-size: 1.12em }
-.join-sign em { margin-left: .6em; font-style: normal; font-weight: 500; color: #ffd36b }
-.join-sign > div > span { color: rgba(255,243,210,.72) }
-.join-sign .in { color: #9ff3c4; font-weight: 700 }
-.join-sign.many { font-size: 1.18vw }
-.join-sign.many > div { padding-block: .25vh }
-.join-sign p { margin: .8vh 0 0; font-weight: 800; color: #ffd36b }
+.join-top { position: absolute; left: 1vw; right: 1.6vw; top: 10.5vh; height: 60vh; display: flex; gap: 1.6vw }
+.open-orion.side { position: relative; flex: none; align-self: flex-end; width: min(42vh, 23vw); margin-bottom: -2vh }
+.open-orion.side::before { content: ''; position: absolute; left: 12%; right: 12%; bottom: -1vh; height: 4vh; border-radius: 50%; background: radial-gradient(closest-side, rgba(20,8,40,.7), transparent) }
+.join-card { flex: none; width: min(52vh, 31vw); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 1.2vh 1.2vh 1vh; border-radius: 2.6vh; background: #fff6e0; color: #2a1a33; box-shadow: 0 0 0 .7vh #ffc94a, 0 0 6vh 1vh rgba(255,201,74,.55) }
+.join-card h1 { margin: 0; font-size: min(6.6vh, 4vw); line-height: 1; color: #b0123f; white-space: nowrap }
+.join-card .open-qr { flex: none; width: min(46vh, 29.5vw); height: min(46vh, 29.5vw); margin: 0; border-radius: 0 }
+.join-card p { margin: 0; font: 800 min(3.7vh, 2.3vw)/1 'Baloo 2', sans-serif }
+.join-sign { flex: 1; min-width: 0; box-sizing: border-box; display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); grid-auto-rows: minmax(min-content, 1fr); gap: .28em; padding: .35em; overflow: hidden; border-radius: 2.6vh; background: #1d1036; box-shadow: inset 0 0 0 .7vh #c99a3c, 0 1.4vh 3vh rgba(0,0,0,.5); color: #fff6e0; font: 600 3vh/1.14 'Baloo 2', sans-serif }
+.join-sign > div { align-content: center; min-width: 0; padding: .18em .4em .18em .5em; border-left: .32em solid var(--team); border-radius: .35em; background: #35225a }
+.join-sign strong { font-weight: 800; color: #ffe3a0 }
+.join-sign em { font-style: normal; font-size: .74em; color: #ffd9b8 }
+.join-sign p { margin: 0 }
+.join-sign p span { display: inline-block; white-space: pre }
+.join-sign .in { color: #9ff3c4 }
+.join-sign .is-aboard { background: color-mix(in srgb, var(--team) 34%, #35225a) }
+.join-sign img { float: right; width: 1.8em; height: 2.3em; object-fit: contain; margin-left: .3em }
+.join-sign .called { position: relative; z-index: 1; animation: called 1s ease-in-out 6 }
+.join-sign .called em { color: #ffe08a; font-weight: 800 }
+@keyframes called { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,201,74,0) } 50% { box-shadow: 0 0 0 .5vh #ffc94a, 0 0 3vh 1vh rgba(255,201,74,.85); background: #7a5a1c } }
+.open-join .boarding-train { left: 1.5vw; bottom: 6.5vh }
+.mt-wait { opacity: .78 } .mt-on { transition: opacity 1s }
+/* A new picture never covers the code or the names. */
+.open-join .polaroid { left: 12.5vw; top: 22vh; width: 23vw; z-index: 3 }
 @media (prefers-reduced-motion: reduce) { .gold-play-disc { animation: none } .sparkles i { animation: none; opacity: .6 } }
-/* A new picture never covers the code. */
-.open-join .polaroid { left: 81vw; top: 24vh; width: 24vw; z-index: 3 }
 @media (max-height: 640px) { .gold-play-disc { width: 70px; height: 70px } .ask.magic .ask-scene { height: 215px } .ask.magic h1 { font-size: 1.95rem } }
 
 /* The host's computer using this phone, and its camera (Webcam in JoinOpening.jsx) */
@@ -120,6 +127,3 @@
 .text-them .ask-btn { display: grid; place-items: center; text-align: center; text-decoration: none; background: #b0123f; color: #fff6e0; box-shadow: 0 4px 0 #6d0a26 }
 .text-them .row { display: flex; flex-wrap: wrap; gap: 6px 20px }
 .text-them .ask-remove { color: #7d1523 }
-.join-sign .called { border-radius: 10px; animation: called 1s ease-in-out 6 }
-.join-sign .called em { color: #ffe08a }
-@keyframes called { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,201,74,0) } 50% { box-shadow: 0 0 0 .4vh #ffc94a, 0 0 3vh .8vh rgba(255,201,74,.85); background: rgba(255,201,74,.28) } }
