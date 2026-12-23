@@ -790,6 +790,10 @@ input.age-missing { border-color: #e88 ; background: #fff2f2 }
 .qr-card img { width: 220px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.35) }
 .qr-card > div { flex: 1 1 240px }
 .qr-card p { margin: 0 0 12px }
+.remote-qr { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 6px }
+.remote-qr p { margin: 0 0 8px; flex: 1 1 100% }
+.remote-qr img { width: 220px; border-radius: 14px }
+.no-remote p { margin: 8px 0 14px }
 
 /* What a fun fact is for, and the suggestions at the bottom of its box. */
 .fact-help { margin: 4px 0 0; font-size: 19px; font-weight: 600; line-height: 1.35 }

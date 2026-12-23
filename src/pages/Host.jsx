@@ -24,6 +24,7 @@ import { ageOf, isKid, kidsManagedBy, describeLink, parentsOf, generations, hous
 import { Profiles, Profile } from '../components/Profiles.jsx'
 import { setRole, BY_GM } from '../lib/people.js'
 import { sortFacts } from '../lib/sortFacts.js'
+import RemoteQr from '../components/RemoteQr.jsx'
 import AwayNote from '../components/AwayNote.jsx'
 import Garland from '../components/Garland.jsx'
 import Titled from '../components/HowTo.jsx'
@@ -661,12 +662,15 @@ function CoHost({ code, game }) {
 
 function PhoneLink({ code }) {
   const link = gameMasterLink(code, true)
+  const [copied, setCopied] = useState(false)
+  const copy = async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { /* the other buttons still work */ } }
   const text = `My game master remote: ${link}`
   return (
     <div className="row">
       <a className="btn small" href={`sms:?&body=${encodeURIComponent(text)}`}>Text it to myself</a>
       <a className="btn ghost small" href={`mailto:?subject=${encodeURIComponent('My game master remote')}&body=${encodeURIComponent(text)}`}>Email it to myself</a>
-      <button type="button" className="btn ghost small" onClick={() => navigator.clipboard?.writeText(link)}>Copy link</button>
+      <button type="button" className="btn ghost small" onClick={copy}>{copied ? 'Copied!' : 'Copy link'}</button>
+      <RemoteQr link={link} />
     </div>
   )
 }

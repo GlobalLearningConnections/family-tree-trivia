@@ -28,14 +28,16 @@ export function addDemo(code, doc) {
 const demoKey = k => isDemo(k.split(':').pop())
 export function getNote(k) {
   if (demoKey(k)) return box().keys[k] ?? null
-  try { return localStorage.getItem(k) } catch { return null }
+  try { return localStorage.getItem(k) ?? box().keys[k] ?? null } catch { return box().keys[k] ?? null }
 }
 export function setNote(k, v) {
   if (demoKey(k)) { box().keys[k] = v; return }
-  try { localStorage.setItem(k, v) } catch { /* private mode */ }
+  // A browser that won't save anything still remembers it until the page closes.
+  try { localStorage.setItem(k, v); delete box().keys[k] } catch { box().keys[k] = v }
 }
 export function removeNote(k) {
-  if (demoKey(k)) { delete box().keys[k]; return }
+  delete box().keys[k]
+  if (demoKey(k)) return
   try { localStorage.removeItem(k) } catch { /* private mode */ }
 }
 

@@ -59,6 +59,7 @@ export async function createGame({ family, date }) {
 }
 
 export const loadGame = async code => read(code)
+export const has = code => !!read(code)
 // How the live game stands this very moment.
 export const liveNow = code => read(code)?.live ?? null
 // A whole game at once (round previews).
