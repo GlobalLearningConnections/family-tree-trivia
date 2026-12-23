@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import QRCode from 'qrcode'
 import { useGame } from '../lib/useGame.js'
-import { current, goTo, skipIndex } from '../lib/night.js'
+import { current, goTo, skipIndex, backIndex, resting, canGoOn, firstStep } from '../lib/night.js'
 import { timeLeft, clueIndex } from '../lib/steps.js'
 import { clockHeld } from '../lib/clock.js'
 import { totals, trainOrder, leadersOf, scoreQuestion, winnersOf, pollTop, awards } from '../lib/score.js'
@@ -62,6 +62,7 @@ export default function Tv() {
   const [go, setGo] = useState(() => watching || showStarted())
   useCastLive(data, go && !watching)
   useMapClock(data, now, go && !watching)
+  useArrowKeys(data, go && !watching)
   useEffect(() => tellDesk(code.toUpperCase(), go), [code, go])
   useEffect(() => { fetchMusic() }, []) // ready before the click, so the show opens on the drums
   useEffect(() => { for (const src of [MAP_ART, ...Object.keys(SCENES).concat('jar').map(darkArt)]) new Image().src = src }, []) // and the village map, so it never pops in
@@ -72,7 +73,7 @@ export default function Tv() {
       <span className="tv-card curtain-card">
         <span className="curtain-title">{data?.game ? `The ${data.game.family} Christmas Village` : 'The Christmas Village'}</span>
         <span className="curtain-go">✨ Click anywhere to start the show ✨</span>
-        <span className="curtain-note">Turns on the sound and full screen, and keeps this laptop awake. After this, run everything from your phone.</span>
+        <span className="curtain-note">Turns on the sound and full screen, and keeps this laptop awake. After this, run everything from your phone, or press the right arrow key here for Next.</span>
       </span>
     </button>
   )
@@ -132,6 +133,25 @@ function useMapClock(data, now, on) {
   const leave = !!c && c.go && !!c.picked
   useEffect(() => { if (stuck) pickStop(data, c.choices[Math.floor(Math.random() * c.choices.length)]) }, [stuck, at]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (leave) chooseStop(data, c.picked) }, [leave, at]) // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+// The computer's arrow keys (or a slide clicker) work like the remote's Next and Back, for a
+// host who is standing beside it. Nothing about it shows on the TV.
+function useArrowKeys(data, on) {
+  const latest = useRef(data)
+  useEffect(() => { latest.current = data })
+  useEffect(() => {
+    if (!on) return
+    const press = e => {
+      const d = latest.current, dir = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[e.key]
+      if (!dir || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.target.closest?.('input, textarea, select, .seal-menu')) return
+      if (!d?.live || d.game.preview || isOpening(d) || !canDrive(d.game.code, d.game.settings) || resting(d)) return
+      e.preventDefault()
+      if (dir > 0 ? canGoOn(d) : d.live.step > firstStep(d)) goTo(d, dir > 0 ? d.live.step + 1 : backIndex(d))
+    }
+    window.addEventListener('keydown', press)
+    return () => window.removeEventListener('keydown', press)
+  }, [on])
 }
 
 // Father Christmas says who is choosing, once the lights have gone out.

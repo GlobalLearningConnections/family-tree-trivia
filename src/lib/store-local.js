@@ -1,7 +1,7 @@
 // Browser-only store: everything lives in this browser, with tabs kept in sync.
 // Used for tests and when no online database is set up.
 import { defaultStops } from './challenges.js'
-import { ops, liveOps, uid, newPlayer, newSub, freshLive, nameTaken, fingerprint } from './ops.js'
+import { ops, liveOps, uid, newPlayer, newSub, freshLive, nameTaken, fingerprint, sameScreen, ALSO_MS } from './ops.js'
 import { hostKey } from './keys.js'
 import { now } from './clock.js'
 import { isDemo, readDemo, writeDemo, addDemo } from './demoStore.js'
@@ -105,6 +105,11 @@ export const joeStatus = async () => ({ error: 'preview' })
 
 // Game night
 export const setLive = async (code, patch) => mutateLive(code, liveOps.patch(patch))
+export const moveLive = async (code, from, patch) => {
+  if (!sameScreen(read(code)?.live, from)) return false
+  await setLive(code, patch)
+  return true
+}
 export const answer = async (code, qid, teamId, value, extra = {}) => mutateLive(code, liveOps.answer(qid, teamId, value, extra, now()))
 export const vote = async (code, qid, playerId, optionId) => mutateLive(code, liveOps.vote(qid, playerId, optionId))
 export const placeBet = async (code, teamId, n) => mutateLive(code, liveOps.bet(teamId, n))
@@ -114,7 +119,11 @@ export const board = async (code, teamId, patch) => {
   return true
 }
 export async function claim(code, ticket) {
-  const pass = await fingerprint(ticket)
+  const pass = await fingerprint(ticket), also = read(code)?.live?.also
+  if (also?.pass === pass && also.at > now() - ALSO_MS) {
+    mutateLive(code, liveOps.claimAlso())
+    return read(code).hostKey ?? hostKey(code)
+  }
   if (read(code)?.live?.opening?.pass !== pass) return null
   mutateLive(code, liveOps.claim(now()))
   return read(code).hostKey ?? hostKey(code)

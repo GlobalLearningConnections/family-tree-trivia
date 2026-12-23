@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useGame } from '../lib/useGame.js'
 import { isHost, isPreview, keyState, setLive, adjustScore, board, now as clockNow, gmRole, canDrive, updateGame } from '../lib/store.js'
-import { current, goTo, skipIndex, backIndex } from '../lib/night.js'
+import { current, goTo, skipIndex, backIndex, resting, firstStep } from '../lib/night.js'
 import { appOf, songLink, youtubeId } from '../lib/music.js'
 import { timeLeft } from '../lib/steps.js'
 import { totals, trainOrder, trainRole, scoreQuestion } from '../lib/score.js'
@@ -64,6 +64,7 @@ function Remote({ code }) {
   const arriving = step.type === 'stop' && now - data.live.at < (rolls ? readyAt(step.stop) : step.stop === 'jar' ? ARRIVE_MS : 0)
   const choosing = step.type === 'map' && choiceAt(data).choices.length > 0
   const drive = canDrive(code, data.game.settings)
+  const rest = !data.game.preview && resting(data, now)
   const main = gmRole(code) === 'main'
   return (
     <div className="scene">
@@ -110,8 +111,8 @@ function Remote({ code }) {
           {step.type === 'q' && <p><strong>{left}s left</strong>{data.live.pausedLeft != null && ' (paused)'} · {Object.values(ans).filter(a => a.locked).length} of {teams.length} teams locked in</p>}
           {choosing && <StopChooser data={data} now={now} />}
           <div className="row" style={{ marginTop: 10 }}>
-            <button className="btn ghost" onClick={() => goTo(data, backIndex(data))} disabled={i <= (data.live.opening ? 3 : 0)}>Back</button>
-            {step.type !== 'rest' && !choosing && <button className="btn" style={{ flex: 1, justifyContent: 'center', fontSize: 20, minHeight: 56 }} onClick={() => goTo(data, i + 1)} disabled={i >= steps.length - 1}>{step.type === 'q' ? 'Reveal the answer' : arriving ? 'Skip to the question' : 'Next'}</button>}
+            <button className="btn ghost" onClick={() => goTo(data, backIndex(data))} disabled={rest || i <= firstStep(data)}>Back</button>
+            {step.type !== 'rest' && !choosing && <button className="btn" style={{ flex: 1, justifyContent: 'center', fontSize: 20, minHeight: 56 }} onClick={() => goTo(data, i + 1)} disabled={rest || i >= steps.length - 1}>{step.type === 'q' ? 'Reveal the answer' : arriving ? 'Skip to the question' : 'Next'}</button>}
           </div>
           {step.type === 'intro' && data.live.chooser && <p className="small muted">{teams.find(t => t.id === data.live.chooser)?.name} were first aboard, so they’re choosing the first stop on their phones. Press Next when everyone knows how to play.</p>}
           {step.type === 'rest' && <p style={{ margin: '10px 0 0' }}>The TV is waiting, and nobody can see the scores. When everyone is ready, press <strong>Finish the game</strong> at the bottom of this page.</p>}
@@ -122,7 +123,7 @@ function Remote({ code }) {
               {data.live.pausedLeft == null
                 ? <button className="btn ghost small" onClick={() => setLive(code, { pausedLeft: left })}>Pause</button>
                 : <button className="btn ghost small" onClick={() => setLive(code, { endsAt: clockNow() + data.live.pausedLeft * 1000, pausedLeft: null })}>Resume</button>}
-              <button className="btn ghost small" onClick={() => goTo(data, skipIndex(data))}>Skip this question</button>
+              <button className="btn ghost small" disabled={rest} onClick={() => goTo(data, skipIndex(data))}>Skip this question</button>
             </div>
           )}
           {step.type === 'train' && (

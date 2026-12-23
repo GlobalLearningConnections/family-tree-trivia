@@ -60,6 +60,9 @@ export const saveState = key => B.saveState(key)
 
 // A frame that only watches never moves the game.
 export const setLive = (code, ...a) => watching ? Promise.resolve() : by(code).setLive(code, ...a)
+// Moves the night on from the screen this remote was looking at. If the host's other remote
+// already moved it, nothing happens.
+export const moveLive = (code, ...a) => watching ? Promise.resolve() : by(code).moveLive(code, ...a)
 export const answer = (code, ...a) => by(code).answer(code, ...a)
 // The host's one-time code: gives back the game master key, or null if it's been used.
 export const claim = (code, ...a) => by(code).claim(code, ...a)

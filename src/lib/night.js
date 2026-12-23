@@ -1,10 +1,11 @@
 // Moving the night forward. Used by the game master panel.
-import { setLive } from './store.js'
+import { moveLive } from './store.js'
+import { screenOf } from './ops.js'
 import { now } from './clock.js'
 import { makeSteps } from './steps.js'
 import { totals, trainOrder } from './score.js'
 import { grandOn, restIndex } from './finale.js'
-import { planOf, chooserAt } from './chooseStop.js'
+import { planOf, chooserAt, choiceAt } from './chooseStop.js'
 
 const OPENED = 3 // how to play
 
@@ -20,8 +21,8 @@ export async function goTo(data, idx, extra) {
   // A run-through stays inside its own stop, whoever presses the buttons. Going past its last
   // screen finishes it.
   // A game that opened the easy way (lib/opening.js) never goes Back into the old lobby.
-  const { start = data.live.opening ? OPENED : 0, end = steps.length - 1 } = data.game.preview ?? {}
-  if (data.game.preview && idx > end) return setLive(data.game.code, { over: true })
+  const { start = firstStep(data), end = steps.length - 1 } = data.game.preview ?? {}
+  if (data.game.preview && idx > end) return moveLive(data.game.code, screenOf(data.live), { over: true })
   let i = Math.max(start, Math.min(end, idx))
   // Nothing but "Finish the game" goes past the last question.
   const rest = restIndex(steps)
@@ -45,8 +46,20 @@ export async function goTo(data, idx, extra) {
     const { sum } = totals(data.deck, live, data.teams)
     patch.history = [...(data.live.history ?? []).filter(h => h.stop !== st.stop), { stop: st.stop, order: trainOrder(sum, data.teams).map(t => t.id) }]
   }
-  return setLive(data.game.code, patch)
+  // Only from the screen this remote was showing, so a phone and a computer can both be remotes.
+  return moveLive(data.game.code, screenOf(data.live), patch)
 }
+
+// For a moment after the screen changes the buttons rest. If the host's other remote just
+// moved the night on, a press meant for the last screen doesn't skip this one.
+export const REST_MS = 1200
+export const resting = (data, at = now()) => Math.abs(at - data.live.at) < REST_MS
+// Can Next be pressed? The last question waits for "Finish the game", and the map for a stop.
+export const canGoOn = data => {
+  const { steps, step } = current(data)
+  return step.type !== 'rest' && !(step.type === 'map' && choiceAt(data).choices.length > 0) && data.live.step < steps.length - 1
+}
+export const firstStep = data => (data.live.opening ? OPENED : 0)
 
 // The host's button. It works at any time, and remembers where the night was in case it was
 // pressed by mistake.

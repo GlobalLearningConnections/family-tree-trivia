@@ -3,7 +3,7 @@
 // are saved a moment later; other screens hear about them through a Realtime ping.
 import { createClient } from '@supabase/supabase-js'
 import { defaultStops } from './challenges.js'
-import { ops, liveOps, uid, newPlayer, newSub, freshLive } from './ops.js'
+import { ops, liveOps, uid, newPlayer, newSub, freshLive, sameScreen } from './ops.js'
 import { now, syncClock } from './clock.js'
 import { hostKey, setHostKey, rememberGame } from './keys.js'
 import { teamOf } from './teams.js'
@@ -256,6 +256,8 @@ async function liveChange(code, fn, send) {
 }
 export const setLive = (code, patch) => liveChange(code, liveOps.patch(patch),
   () => rpc('ftt_live_set', { p_code: code, p_key: hostKey(code), p_patch: patch, p_reset: false }))
+export const moveLive = (code, from, patch) => liveChange(code, l => { if (sameScreen(l, from)) Object.assign(l, patch) },
+  () => rpc('ftt_live_if', { p_code: code, p_key: hostKey(code), p_step: from.step, p_stage: from.stage, p_patch: patch }))
 export const answer = (code, qid, teamId, value, extra = {}) => liveChange(code, liveOps.answer(qid, teamId, value, extra, now()),
   () => rpc('ftt_answer', { p_code: code, p_qid: qid, p_team: teamId, p_value: value ?? null, p_extra: JSON.parse(JSON.stringify(extra)) }))
 export const vote = (code, qid, playerId, optionId) => liveChange(code, liveOps.vote(qid, playerId, optionId),

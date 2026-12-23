@@ -28,4 +28,9 @@
 .desk-teams img { flex: none; width: 34px; height: 40px; object-fit: contain }
 .desk-teams strong { display: block; font-size: 16px }
 .desk-teams small { color: #ffd9b8; font-size: 14px }
+.desk-remote { position: relative }
+.desk-also { position: absolute; z-index: 3; inset: 46px 8px 8px; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 18px; border-radius: 24px; background: #fff6e0; color: #2a1a33; text-align: center; font-weight: 600; font-size: 18px; overflow: auto }
+.desk-also h3 { margin: 0; font-size: 28px; line-height: 1.1; color: #b0123f; text-wrap: balance }
+.desk-also p { margin: 0; text-wrap: balance }
+.desk-also img { width: min(100%, 290px); border-radius: 14px }
 @media (max-width: 960px) { .desk { position: static; grid-template-columns: 1fr } .desk section { min-height: 720px } .desk .desk-tv { min-height: 0 } }

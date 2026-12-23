@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { putPreview, loadGame, claim, join, board, teamPick } from './store.js'
 import { current, goTo } from './night.js'
 import { fingerprint, nameTaken } from './ops.js'
-import { settleTeams, moveTo, crews, allAboard, notJoined, placeOf, beginGame, setStage, patterAt, PATTER, isOpening, INTRO } from './opening.js'
+import { settleTeams, moveTo, crews, allAboard, notJoined, placeOf, beginGame, setStage, alsoTicket, patterAt, PATTER, isOpening, INTRO } from './opening.js'
 import { choiceAt, chooseStop, mapClock, pickStop, knownAhead, CALL_MS, CHOOSE_MS, LIGHTS_MS, SHOW_MS } from './chooseStop.js'
 import { teamArt } from './challenges.js'
 import { withBoarding, unboarded } from './teams.js'
@@ -141,4 +141,35 @@ it('the stage only moves when the host says so', async () => {
   await begin({ opening: { stage: 'mirror', at: 0, night: 'n', os: 'mac' } })
   await setStage(await load(), 'gather')
   expect((await load()).live.opening).toMatchObject({ stage: 'gather', night: 'n', os: 'mac' })
+})
+
+describe('a computer and a phone, both remotes', () => {
+  const playing = { step: 4, at: 1000, opening: { stage: 'done' } }
+  it('the same press on both moves the night on once', async () => {
+    await begin(playing)
+    const phone = await load(), computer = await load()
+    await goTo(phone, phone.live.step + 1)
+    await goTo(computer, computer.live.step + 1)
+    expect((await load()).live.step).toBe(5)
+  })
+  it('a remote that fell behind can’t pull the night back', async () => {
+    await begin(playing)
+    const behind = await load()
+    for (let n = 0; n < 3; n++) { const d = await load(); await goTo(d, d.live.step + 1) }
+    await goTo(behind, behind.live.step + 1)
+    expect((await load()).live.step).toBe(7)
+    await begin({ opening: { stage: 'mirror', at: 0, night: 'n' } })
+    const old = await load()
+    await setStage(old, 'gather'); await setStage(await load(), 'join'); await setStage(old, 'gather')
+    expect((await load()).live.opening.stage).toBe('join')
+  })
+  it('a phone can join in the middle of a game, once, and the game stays where it is', async () => {
+    await begin(playing)
+    const t = await alsoTicket(CODE), before = await load()
+    expect(JSON.stringify(before.live)).not.toContain(t)
+    await claim(CODE, t)
+    const { also: _, ...rest } = before.live
+    expect((await load()).live).toEqual(rest)
+    expect((await load()).live.also).toBeUndefined()
+  })
 })
