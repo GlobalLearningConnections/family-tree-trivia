@@ -5,7 +5,7 @@ import { readSeconds, helloMs } from './reading.js'
 import { STOPS, inGame, LIKELY_PROMPTS } from './challenges.js'
 import { ageOf } from './family.js'
 import { songsOf } from './songs.js'
-import { lineUps } from './treeOrder.js'
+import { lineUps, agePairs, isOlder } from './treeOrder.js'
 
 function rng(seed) {
   let s = seed >>> 0 || 7
@@ -28,6 +28,8 @@ export function nameOptions(answerId, players, r, n = 4) {
 
 export function buildDeck({ game, players, links = [], subs, teams = [] }, seed = 1) {
   const r = rng(seed)
+  // Their own luck, so a change to one stop never changes what the others ask.
+  const townLuck = rng(seed + 9237), treeLuck = rng(seed + 211)
   const living = players.filter(p => !p.memorial)
   const isMem = id => players.find(p => p.id === id)?.memorial
   // A question about someone we've lost carries their name, so the TV can show it gently.
@@ -52,7 +54,7 @@ export function buildDeck({ game, players, links = [], subs, teams = [] }, seed 
   }
   const name = id => players.find(p => p.id === id)?.name ?? '?'
   // Shuffled, and never by luck already in the right order.
-  const mixed = ids => { const m = shuffle(ids, r); return m.join() === ids.join() ? [...m.slice(1), m[0]] : m }
+  const mixed = ids => { const m = shuffle(ids, treeLuck); return m.join() === ids.join() ? [...m.slice(1), m[0]] : m }
   const sec = S.seconds ?? 30, nsec = S.numberSeconds ?? 60
   let qn = 0
   const Q = (stop, q) => {
@@ -111,28 +113,34 @@ export function buildDeck({ game, players, links = [], subs, teams = [] }, seed 
       return out
     },
     lightup: n => {
-      const out = []
-      const aged = living.filter(p => ageOf(p) != null)
-      for (let i = 0; i < n * 4 && out.length < n; i++) {
-        const t = r()
-        if (t < 0.5 && aged.length >= 2) {
-          const [a, b] = shuffle(aged, r)
-          if (ageOf(a) === ageOf(b)) continue
-          const truth = ageOf(a) > ageOf(b)
-          out.push(Q('lightup', { kind: 'choice', prompt: `True or false: ${a.name} is older than ${b.name}.`, options: [{ id: 'T', label: 'True' }, { id: 'F', label: 'False' }], answer: truth ? 'T' : 'F', points: 1, seconds: 10, about: [a.id, b.id] }))
-        } else {
-          const withFav = living.filter(p => p.profile?.favMovie || p.profile?.favSong)
-          if (withFav.length < 2) continue
+      const r = townLuck
+      const out = [], asked = new Set()
+      const ask = (key, statement, truth, about) => {
+        if (asked.has(key)) return
+        asked.add(key)
+        out.push(Q('lightup', { kind: 'choice', prompt: `True or false: ${statement}`, options: [{ id: 'T', label: 'True' }, { id: 'F', label: 'False' }], answer: truth ? 'T' : 'F', points: 1, seconds: 10, about }))
+      }
+      const askAge = pairs => {
+        const [a, others] = shuffle(pairs, r)[0], [b] = shuffle(others, r)
+        ask([a.id, b.id].sort().join(), `${a.name} is older than ${b.name}.`, isOlder(a, b), [a.id, b.id])
+      }
+      const near = agePairs(living, links)
+      const withFav = living.filter(p => p.profile?.favMovie || p.profile?.favSong)
+      for (let i = 0; i < n * 6 && out.length < n; i++) {
+        if (r() < 0.5 && near.length) askAge(near)
+        else if (withFav.length > 1) {
           const [a, b] = shuffle(withFav, r)
           const fa = a.profile.favMovie || a.profile.favSong, fb = b.profile.favMovie || b.profile.favSong
-          const truth = r() < 0.5 || fa === fb
-          out.push(Q('lightup', { kind: 'choice', prompt: `True or false: ${a.name}'s favourite is "${truth ? fa : fb}".`, options: [{ id: 'T', label: 'True' }, { id: 'F', label: 'False' }], answer: truth ? 'T' : 'F', points: 1, seconds: 10, about: [a.id] }))
+          const truth = r() < 0.5 || fa === fb, said = truth ? fa : fb
+          ask(`${a.id}:${said}`, `${a.name}'s favourite is "${said}".`, truth, [a.id])
         }
       }
-      const seen = new Set()
-      return out.filter(q => !seen.has(q.prompt) && seen.add(q.prompt))
+      // Too few of those to fill the usual round: any two people will do.
+      const anyone = agePairs(living, links, true)
+      for (let i = 0; i < 60 && anyone.length && out.length < Math.min(n, 8); i++) askAge(anyone)
+      return out
     },
-    trim: n => lineUps({ players, links }, n, a => shuffle(a, r)).map(({ by, ids }) => Q('trim', {
+    trim: n => lineUps({ players, links }, n, a => shuffle(a, treeLuck)).map(({ by, ids }) => Q('trim', {
       kind: 'order', by, prompt: by === 'height' ? 'Hang them tallest at the top to shortest at the bottom.' : 'Hang them oldest at the top to youngest at the bottom.',
       options: mixed(ids).map(id => ({ id, label: name(id) })), answer: ids, points: 1, about: ids,
     })),

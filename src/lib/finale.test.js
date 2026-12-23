@@ -162,7 +162,7 @@ describe('Memory Scroll', () => {
     answers: Object.fromEntries(full.map((q, n) => [q.id, { t1: { value: answerFor(q, right(n)) }, t2: { value: answerFor(q, false) } }])),
   })
   it('adds up to exactly the team’s total, bets and the game master’s points included', () => {
-    const live = { ...play(n => n % 3 > 0), adjust: [{ team: 't1', points: 2, reason: 'singing' }] }, data = { deck: full, live, ...cast }
+    const live = { ...play(n => n % 3 > 0 || n === full.length - 1), adjust: [{ team: 't1', points: 2, reason: 'singing' }] }, data = { deck: full, live, ...cast }
     for (const t of cast.teams) {
       const s = scrollOf(data, t)
       expect(s.stops.flatMap(x => x.lines).reduce((n, l) => n + l.points, 0)).toBe(totals(full, live, cast.teams).sum[t.id])
