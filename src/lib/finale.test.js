@@ -137,9 +137,9 @@ describe('Santa’s Awards', () => {
     thrown.deck = thrown.deck.map(q => ({ ...q, spoiled: true }))
     expect(awardsOf(thrown)).toEqual([])
   })
-  it('records typed team names ahead of time, with Father Christmas for Wick', () => {
+  it('records typed team names ahead of time, in each character’s own voice', () => {
     const data = night({ letters: [2], lightup: [2], jar: [0] })
-    expect(awardNames(data)).toEqual([['letters', 'Grandma’s Gang.'], ['father', 'Grandma’s Gang.']])
+    expect(awardNames(data)).toEqual([['letters', 'Grandma’s Gang.'], ['lightup', 'Grandma’s Gang.']])
     data.live.step = makeSteps(qs, true).findIndex(s => s.type === 'gates')
     expect(comingUp(data)).toEqual(awardNames(data))
     for (const a of awardsOf(night({ letters: [0], lightup: [0, 1, 3], jar: [3], snowball: [] }))) for (const [who, line] of a.lines) expect(clipFor(who, line), line).toBeTruthy()

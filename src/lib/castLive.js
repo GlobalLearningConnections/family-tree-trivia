@@ -2,7 +2,7 @@
 // few screens early, so they're ready in the character's own voice. They're recorded by
 // the "joe" server function, kept privately, and never saved in the site.
 import { useEffect, useLayoutEffect } from 'react'
-import { isHost, recordCast, recordJoe } from './store.js'
+import { isHost, recordCast } from './store.js'
 import { current } from './night.js'
 import { knownAhead } from './chooseStop.js'
 import { setLiveVoice } from './hostVoice.js'
@@ -112,9 +112,9 @@ export function useCastLive(data, on) {
   // Before the screen's own effects, so a line on the very first screen can use it too.
   useLayoutEffect(() => {
     if (!ready) return
-    const ask = makeAsker((who, text) => (who === 'father' ? recordJoe(code, text, saved) : recordCast(code, who, text, saved)), download)
+    const ask = makeAsker((who, text) => recordCast(code, who, text, saved), download)
     asker = ask
-    setLiveVoice(ask, saved)
+    setLiveVoice(ask)
     return () => { asker = null; setLiveVoice(null) }
   }, [ready, code, saved])
   const lines = ready ? comingUp(data) : []
