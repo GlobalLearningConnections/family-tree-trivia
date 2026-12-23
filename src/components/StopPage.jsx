@@ -1,3 +1,4 @@
+import SingNudge from './SingNudge.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { STOPS } from '../lib/challenges.js'
@@ -135,6 +136,7 @@ function SongList({ game }) {
         <input type="checkbox" checked={!!game.settings?.carolHideLine} onChange={e => updateGame(game.code, { settings: { carolHideLine: e.target.checked } })} style={{ width: 20, height: 20 }} />
         <span><strong>Harder game: hide the team’s line</strong> <span className="small muted">(off: the words stay on the TV the whole song, karaoke style)</span></span>
       </label>
+      <SingNudge game={game} />
       <div className="small" style={{ marginTop: 10 }}><strong>Backup for songs without Studio files</strong></div>
       <div className="music-app" role="radiogroup" aria-label="Music app">
         {MUSIC_APPS.map(a => <button key={a.id} role="radio" aria-checked={app.id === a.id} className={`btn small ${app.id === a.id ? 'gold' : 'ghost'}`} onClick={() => updateGame(game.code, { settings: { musicApp: a.id } })}>{a.label}</button>)}

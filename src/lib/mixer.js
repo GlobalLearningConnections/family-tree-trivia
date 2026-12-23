@@ -6,6 +6,10 @@ export const audioCtx = () => (ctx ??= new (window.AudioContext || window.webkit
 export const unlockAudio = () => audioCtx().resume()
 export const audioOn = () => ctx?.state === 'running'
 
+// The moment coming out of the speakers right now. currentTime is what has been handed to
+// them, which on a TV or Bluetooth speaker can be a good part of a second ahead.
+export const heardAt = c => c.currentTime - (c.outputLatency || 0)
+
 const cache = new Map()
 export async function decode(blob) {
   if (cache.has(blob)) return cache.get(blob)
@@ -33,7 +37,7 @@ export class Mix {
     this.nodes = [v, i]; this.t0 = at; this.from = from
   }
   // Where in the song we are now, in seconds.
-  pos() { return this.nodes ? this.from + Math.max(0, audioCtx().currentTime - this.t0) : null }
+  pos() { return this.nodes ? this.from + Math.max(0, heardAt(audioCtx()) - this.t0) : null }
   playing() { return !!this.nodes }
   stop() { if (this.nodes) for (const n of this.nodes) { try { n.s.stop() } catch { /* not started */ } } this.nodes = null }
 }

@@ -1,6 +1,6 @@
 import MagicTrain from '../components/MagicTrain.jsx'
 import { trainWidth } from '../lib/trainSize.js'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import QRCode from 'qrcode'
 import { useGame } from '../lib/useGame.js'
@@ -20,6 +20,7 @@ import { appOf, youtubeId, pauseSeconds } from '../lib/music.js'
 import { isHost, setLive, now as clockNow } from '../lib/store.js'
 import YouTubePlayer from '../components/YouTubePlayer.jsx'
 import Karaoke from '../components/Karaoke.jsx'
+import { nudgeOf } from '../lib/singTime.js'
 import { loadStudio, studioStatus, startOf, dropOf, endOf } from '../lib/studio.js'
 import { decode, Mix, unlockAudio, audioOn } from '../lib/mixer.js'
 import { showStarted, startShow } from '../lib/tvSession.js'
@@ -587,7 +588,10 @@ function Studio(props) {
   const start = async () => { await unlockAudio(); begin(); setTick(Date.now()) }
   // The game master's "Play on the TV" button.
   useEffect(() => { if (playAt && mix && rec && !reveal) unlockAudio().then(begin) }, [playAt, mix, rec]) // eslint-disable-line react-hooks/exhaustive-deps
-  // Redraw often so the words keep time, and call for the team at the drop.
+  // Where the singing is right now, for the words and the bell. They ask at every screen refresh.
+  const nudge = nudgeOf(game)
+  const getPos = useCallback(() => { const p = mix?.pos() ?? paused; return p == null ? null : p + nudge }, [mix, paused, nudge])
+  // Keep an eye on the song: call for the team at the drop, and end it.
   useEffect(() => {
     if (!mix) return
     const id = setInterval(() => {
@@ -631,7 +635,7 @@ function Studio(props) {
   return (
     <div className="lyrics studio-tv">
       <div className="lyrics-title">🎵 {q.song.title}</div>
-      {!reveal && !doneAt && <Karaoke rec={rec} pos={pos} big hide={!!game.settings?.carolHideLine} />}
+      {!reveal && !doneAt && <Karaoke rec={rec} getPos={getPos} big hide={!!game.settings?.carolHideLine} />}
       {!reveal && !mix.playing() && paused == null && !doneAt && <button className="btn gold tv-play" onClick={start}>▶ Play when {props.team?.name ?? 'the team'} is ready</button>}
       {!reveal && paused != null && <button className="btn gold tv-play" onClick={resume}>▶ Keep going</button>}
       {!reveal && doneAt && <div className="vote-count">⭐ Vote now! {left}s</div>}
@@ -642,7 +646,7 @@ function Studio(props) {
       </div>}
       {!reveal && mix.playing() && !audioOn() && <button className="btn gold tv-play" onClick={start}>🔊 Click once to let the music play</button>}
       {singing && !reveal && <div className="star-count">Everyone else: rate them on your phone · {Object.keys(props.votes).length} in</div>}
-      {reveal && <><div style={{ opacity: .75, fontSize: "2.6vh" }}>The line was</div><Karaoke rec={rec} pos={null} answer big /><StarResult {...props} /></>}
+      {reveal && <><div style={{ opacity: .75, fontSize: "2.6vh" }}>The line was</div><Karaoke rec={rec} answer big /><StarResult {...props} /></>}
     </div>
   )
 }
