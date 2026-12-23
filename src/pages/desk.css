@@ -1,0 +1,31 @@
+/* The host's computer view (Desk.jsx) */
+.desk { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 27vw, 410px) clamp(250px, 23vw, 370px); gap: 16px; padding: 14px 16px 16px; box-sizing: border-box; background: #1c0f2e; color: #fff6e0 }
+.desk section { display: flex; flex-direction: column; min-width: 0; min-height: 0 }
+.desk h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-height: 38px; margin: 0 0 8px; font-size: 23px; line-height: 1.1; color: #ffe3a0 }
+.desk h2 small { font: 600 15px 'Baloo 2', sans-serif; color: #fff6e0 }
+.desk h2 .ok { color: #9ff3c4 }
+.desk h2 small button { margin-left: 8px; padding: 0; border: 0; background: none; color: #ffc94a; font: inherit; text-decoration: underline; cursor: pointer }
+.desk-phone h2 { padding-right: 64px }
+.desk h2 select { max-width: 190px; padding: 4px 8px; font: 700 16px 'Baloo 2', sans-serif; width: auto }
+.desk h2 label { margin: 0; font: inherit; color: inherit }
+.desk-frame { position: relative; overflow: hidden; width: 100%; min-height: 0; border-radius: 16px; background: #0e122a }
+.desk-frame iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0 }
+:is(.desk-remote, .desk-phone) .desk-frame { border-radius: 24px; box-shadow: 0 0 0 5px #0a0618, 0 0 0 7px #6d5fa8 }
+.desk-remote .desk-frame { box-shadow: 0 0 0 5px #0a0618, 0 0 0 8px #ffc94a }
+.desk :is(.desk-remote, .desk-phone) { padding: 0 8px 8px }
+.desk-tv { overflow-y: auto }
+.desk-screen { position: relative; flex: none; aspect-ratio: 16 / 9; border-radius: 16px; background: #0e122a; box-shadow: 0 0 0 4px #0a0618 }
+.desk-setup, .desk-over { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 10px; padding: 16px 24px; border-radius: 16px; background: #fff6e0; color: #2a1a33; text-align: center; font-weight: 600; font-size: 17px; overflow: auto }
+.desk-over { background: rgba(255,246,224,.94) }
+.desk :is(.desk-setup, .desk-over) h3 { margin: 0; font-size: 30px; line-height: 1.1; color: #b0123f }
+.desk-setup ol { margin: 0; padding-left: 24px; text-align: left; font-size: 18px; line-height: 1.5 }
+.desk-setup p, .desk-over p { margin: 0; text-wrap: balance }
+.desk-setup .row { justify-content: center }
+.desk-warn { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; background: #ffc94a; color: #2a1a33 }
+.desk-teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 9px; margin: 14px 3px 3px }
+.desk-teams button { display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 4px 10px; border: 2px solid transparent; border-left: 8px solid var(--team); border-radius: 12px; background: #35225a; color: #fff6e0; font: 600 14px/1.15 'Baloo 2', sans-serif; text-align: left; cursor: pointer }
+.desk-teams [aria-pressed=true] { background: #59408c; box-shadow: 0 0 0 2px #ffc94a }
+.desk-teams img { flex: none; width: 34px; height: 40px; object-fit: contain }
+.desk-teams strong { display: block; font-size: 16px }
+.desk-teams small { color: #ffd9b8; font-size: 14px }
+@media (max-width: 960px) { .desk { position: static; grid-template-columns: 1fr } .desk section { min-height: 720px } .desk .desk-tv { min-height: 0 } }

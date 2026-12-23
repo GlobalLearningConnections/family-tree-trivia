@@ -9,7 +9,7 @@ import { isHost, canDrive, onPhone } from '../lib/store.js'
 import { STOPS } from '../lib/challenges.js'
 import { stopPictures } from '../lib/stopArt.js'
 import { readiness } from '../lib/start.js'
-import { beginOpening, isOpening, playersOf } from '../lib/opening.js'
+import { beginOpening, isOpening, openingOf, playersOf } from '../lib/opening.js'
 import { isRunning, now } from '../lib/store.js'
 import { startShow } from '../lib/tvSession.js'
 import { BUILDINGS, KEEPERS, STATION_BUTTON, MAP_W, MAP_H, MAP_ART, placeOf, pieceOf, signOf } from '../lib/villageMap.js'
@@ -161,16 +161,16 @@ function StartBox({ data, onClose }) {
   const today = going && now() - data.live.at < 6 * 3600e3
   const phone = onPhone()
   const few = playersOf(data).length < 2, noQuestions = !readiness(data).questions
-  const back = useCallback(() => { if (!phone) startShow(); nav(phone ? `/gm/${code}` : `/tv/${code}`) }, [phone, nav, code])
-  async function start(sure) {
+  const back = useCallback(() => { const desk = !!openingOf(data)?.desk; if (!phone && !desk) startShow(); nav(`/${phone ? 'gm' : desk ? 'desk' : 'tv'}/${code}`) }, [phone, nav, code, data])
+  async function start(sure, desk = false) {
     // The click that starts it also switches on the sound and fills the screen.
-    startShow()
+    if (!desk) startShow()
     setBusy(true); setErr('')
     try {
       // Another device may have started one since this page last heard.
       if (!sure && !data.live && await isRunning(code)) return setBusy(false)
-      await beginOpening(data)
-      nav(`/tv/${code}`)
+      await beginOpening(data, { desk })
+      nav(`/${desk ? 'desk' : 'tv'}/${code}`)
     } catch (e) { console.warn(e); setErr("That didn't go through. Check your internet and try again."); setBusy(false) }
   }
   if (few || noQuestions) return (
@@ -202,13 +202,14 @@ function StartBox({ data, onClose }) {
   )
   return (
     <Box label="Start a new game" onClose={onClose}>
-      <h2>{over ? 'Start again from the beginning?' : 'Start a new game?'}</h2>
-      <p>{over ? 'The scores and answers so far will be gone. Your family, their facts and the teams stay.' : 'All you need is this computer and your phone.'}</p>
+      <h2>{over ? 'Start again from the beginning?' : 'Start a new game'}</h2>
+      <p>{over ? 'The scores and answers so far will be gone. Your family, their facts and the teams stay.' : 'Who has the remote tonight?'}</p>
       {err && <p role="alert" className="form-err">{err}</p>}
-      <div className="row">
-        <button type="button" className="btn ghost" disabled={busy} onClick={onClose}>Not yet</button>
-        <button type="button" className="btn gold" disabled={busy} onClick={() => start(over)}>{busy ? 'All aboard…' : 'Start a new game'}</button>
+      <div className="start-ways">
+        <button type="button" className="btn gold" disabled={busy} onClick={() => start(over)}><strong>{busy ? 'All aboard…' : 'My phone'}</strong><span>Scan a code. This computer becomes the TV.</span></button>
+        <button type="button" className="btn ghost" disabled={busy} onClick={() => start(over, true)}><strong>This computer</strong><span>See the TV, the remote and players’ phones side by side.</span></button>
       </div>
+      <button type="button" className="start-not" disabled={busy} onClick={onClose}>Not yet</button>
     </Box>
   )
 }

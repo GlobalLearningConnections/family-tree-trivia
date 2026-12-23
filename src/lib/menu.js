@@ -6,7 +6,7 @@ export const SETUP = [['people', 'People'], ['profiles', 'Profiles'], ['connecti
 const safe = s => { try { return decodeURIComponent(s) } catch { return s } }
 export function whereAmI(pathname) {
   const [, page = '', one = '', two = ''] = pathname.split('/')
-  const coded = ['host', 'tv', 'play', 'gm', 'preview', 'board', 'village'].includes(page)
+  const coded = ['host', 'tv', 'play', 'gm', 'desk', 'preview', 'board', 'village'].includes(page)
   return {
     page: page || 'home', path: pathname,
     code: coded ? one.toUpperCase() : '',
@@ -32,6 +32,7 @@ export function menuFor({ at, code, host, villages, families, canLogIn, loggedIn
     add('The village', [{ label: 'Village map', to: `/village/${host}` }], 'gold one')
     add('Game night', [
       { label: 'Game master remote', to: `/gm/${host}` },
+      { label: 'Run it from this computer', to: `/desk/${host}` },
       // Never a second TV beside the one that's playing: both would talk.
       ...(at.page === 'tv' ? [] : [{ label: 'TV screen', to: `/tv/${host}`, tab: true }]),
     ], 'gold')

@@ -4,6 +4,7 @@ import * as local from './store-local.js'
 import * as remote from './store-remote.js'
 import { setHostKey, captureHostLink, rememberGame } from './keys.js'
 import { isDemo } from './demoStore.js'
+import { watching } from './watch.js'
 export { isHost, gameMasterLink, gmRole, canDrive, onPhone } from './keys.js'
 export { now } from './clock.js'
 
@@ -57,7 +58,8 @@ export const meRemoveSub = (...a) => B.meRemoveSub(...a)
 export const uploadPhoto = (...a) => B.uploadPhoto(...a)
 export const saveState = key => B.saveState(key)
 
-export const setLive = (code, ...a) => by(code).setLive(code, ...a)
+// A frame that only watches never moves the game.
+export const setLive = (code, ...a) => watching ? Promise.resolve() : by(code).setLive(code, ...a)
 export const answer = (code, ...a) => by(code).answer(code, ...a)
 // The host's one-time code: gives back the game master key, or null if it's been used.
 export const claim = (code, ...a) => by(code).claim(code, ...a)

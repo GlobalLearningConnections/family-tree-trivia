@@ -1,6 +1,7 @@
 // The painted phone screen every question sits on: a painting with its character on top, a
 // snowy edge, and cranberry red below. Used by the question pages and the family QR code.
 import { useEffect, useRef } from 'react'
+import { watching } from '../lib/watch.js'
 import '../ask.css'
 
 const ART = `${import.meta.env.BASE_URL}art/`
@@ -9,7 +10,7 @@ const BULBS = ['pink', 'amber', 'blue', 'green']
 export default function AskScreen({ scene, who, name, look = '', top, title, children, actions }) {
   const h = useRef(null)
   // A new question starts at the top, and is read out by screen readers.
-  useEffect(() => { window.scrollTo(0, 0); h.current?.focus({ preventScroll: true }) }, [])
+  useEffect(() => { window.scrollTo(0, 0); if (!watching) h.current?.focus({ preventScroll: true }) }, [])
   return (
     <div className="ask-page">
       <main className={`ask ${look}`}>

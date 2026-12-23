@@ -48,6 +48,7 @@ import Safely from '../components/Safely.jsx'
 import { rollsUp, arrivalPart, insideAt } from '../lib/arrival.js'
 import SweetShop, { ShopArrival } from '../components/SweetShop.jsx'
 import { TURN_AT, HELLO_AT, WALK_AT } from '../lib/sweetShop.js'
+import { watching, tellDesk } from '../lib/watch.js'
 import '../tv.css'
 import '../shop.css'
 
@@ -58,9 +59,10 @@ export default function Tv() {
   const { code } = useParams()
   const data = useGame(code)
   const now = useNow(250)
-  const [go, setGo] = useState(showStarted)
-  useCastLive(data, go)
-  useMapClock(data, now, go)
+  const [go, setGo] = useState(() => watching || showStarted())
+  useCastLive(data, go && !watching)
+  useMapClock(data, now, go && !watching)
+  useEffect(() => tellDesk(code.toUpperCase(), go), [code, go])
   useEffect(() => { fetchMusic() }, []) // ready before the click, so the show opens on the drums
   useEffect(() => { for (const src of [MAP_ART, ...Object.keys(SCENES).concat('jar').map(darkArt)]) new Image().src = src }, []) // and the village map, so it never pops in
   // One click on the laptop starts the show: sound, voices, full screen, stays awake.
@@ -743,7 +745,7 @@ function Lyrics({ q, team, votes, reveal, singing, game, playAt }) {
   return (
     <div className="lyrics">
       <div className="lyrics-title">🎵 {q.song.title}</div>
-      {yt && !reveal && <YouTubePlayer key={yt} ref={player} id={yt} end={pauseSeconds(q.song.pause)} onEnded={ended} className="tv-yt" />}
+      {yt && !reveal && !watching && <YouTubePlayer key={yt} ref={player} id={yt} end={pauseSeconds(q.song.pause)} onEnded={ended} className="tv-yt" />}
       {!yt && !singing && !reveal && <div className="small" style={{ opacity: .8 }}>Music from {app.label}</div>}
       {q.song.studio && !reveal && <div className="studio-warn tv">⚠ This song’s Studio files aren’t on this laptop, so it plays from {yt ? 'YouTube' : app.label} instead.</div>}
       {!singing && !reveal && <div className="lyric now">♪ Sing along ♪</div>}

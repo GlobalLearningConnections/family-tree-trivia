@@ -22,6 +22,7 @@ import HostOpening from '../opening/HostOpening.jsx'
 import { isFinal } from '../lib/finale.js'
 import StopChooser from '../components/StopChooser.jsx'
 import SingNudge from '../components/SingNudge.jsx'
+import { inDesk, ownScreen } from '../lib/watch.js'
 import SoundBoard from '../components/SoundBoard.jsx'
 
 const STEP_LABEL = { lobby: 'Lobby: everyone joins', rollcall: 'Roll call: Conductor Orion reads out the captains', boarding: 'Captains board: team photos and names', intro: 'Christmas Eve Express: how to play', map: 'The village map', stop: 'Arrive at a new stop', q: 'Question open', reveal: 'Answer revealed', train: 'All aboard: the train leaderboard', mailbox: 'The Enchanted Mailbox reads the scrolls', key: 'The Golden Key', rest: 'That was the last question!', home: 'The train goes back to town', gates: 'Through the gates to the North Pole', northpole: 'Welcome to the North Pole', awards: 'Opening the presents' }
@@ -41,6 +42,7 @@ function Gate({ code }) {
 function Remote({ code }) {
   const data = useGame(code)
   const now = useNow(500)
+  const [peek, setPeek] = useState(null) // the answer the host uncovered on the computer
   const [fix, setFix] = useState({ team: '', points: 1, reason: '' })
   if (data === undefined) return <div className="scene" />
   const key = keyState(code)
@@ -68,7 +70,7 @@ function Remote({ code }) {
       <div className="wrap" style={{ maxWidth: 760 }}>
         <div className="row gm-top" style={{ justifyContent: 'space-between' }}>
           <h2 style={{ margin: 0 }}>Game master</h2>
-          <span className="row small"><a className="btn gold small" href={`#/tv/${code}`} target="_blank" rel="noreferrer" onClick={e => { if (data.game.preview) e.preventDefault() /* a demo’s TV is right beside it */ }}>Open TV screen</a><Link className="btn ghost small" style={{ background: 'var(--paper)' }} to={`/host/${code}/people`}>Setup</Link></span>
+          {!inDesk && <span className="row small"><a className="btn gold small" href={`#/tv/${code}`} target="_blank" rel="noreferrer" onClick={e => { if (data.game.preview) e.preventDefault() /* a demo’s TV is right beside it */ }}>Open TV screen</a><Link className="btn ghost small" style={{ background: 'var(--paper)' }} to={`/host/${code}/people`}>Setup</Link></span>}
         </div>
         {!drive && <div className="paper" style={{ marginTop: 12, background: '#FFF4D6' }}><strong>👀 Watching only.</strong> The main game master has the remote right now. They can share it with you under "Let the second game master drive" on their phone.</div>}
         <fieldset disabled={!drive} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
@@ -76,7 +78,7 @@ function Remote({ code }) {
           <div className="small muted">Step {i + 1} of {steps.length}{stop ? ` · ${stop.name}` : ''}</div>
           <h3>{STEP_LABEL[step.type]}</h3>
           {q && <p style={{ fontSize: 20, margin: '4px 0' }}>{q.prompt}{q.quote && <em> "{q.quote}"</em>}</p>}
-          {q && q.kind !== 'sing' && <p style={{ margin: '4px 0' }}><strong>Answer:</strong> {answerLabel}</p>}
+          {q && q.kind !== 'sing' && <p style={{ margin: '4px 0' }}><strong>Answer:</strong> {inDesk && step.type === 'q' && !ownScreen() && peek !== q.id ? <button type="button" className="btn ghost small" onClick={() => setPeek(q.id)}>Covered. Tap to see it</button> : answerLabel}</p>}
           {q?.kind === 'sing' && step.type === 'q' && (
             <div className="sing-gm">
               <p style={{ margin: '4px 0', fontSize: 20 }}>🎵 <strong>{q.song.title}</strong> for <strong>{teams.find(t => t.id === q.team)?.name ?? 'the team'}</strong></p>

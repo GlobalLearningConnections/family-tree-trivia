@@ -9,6 +9,7 @@ import { teamArt } from '../lib/challenges.js'
 import { hostSay } from '../lib/hostVoice.js'
 import { ORION } from '../lib/hosts.js'
 import { openingOf, setStage, playersOf, suggestedCount, settleTeams, saveTeams, moveTo, crews, allAboard, notJoined, beginGame, nudge } from '../lib/opening.js'
+import { inDesk } from '../lib/watch.js'
 import AskScreen, { Back } from '../components/AskScreen.jsx'
 import GoldPlay from './GoldPlay.jsx'
 import Mirror from './Mirror.jsx'
@@ -28,6 +29,9 @@ export default function HostOpening({ data, now }) {
     <AskScreen key="scan" scene="station" who="orion" name="Conductor Orion" look="tall mid" title="Ready to begin?" actions={<GoldPlay label="Play" onClick={act(() => { hostSay('express', ORION.mirror, 'now'); return setStage(data, 'mirror') })} />}>
       <p>This phone is your remote for the night.</p>{oops}
     </AskScreen>
+  )
+  if (stage === 'mirror' && inDesk) return (
+    <AskScreen key="desk" scene="station" who="orion" name="Conductor Orion" look="tall mid" title="First, the TV"><p>Follow the steps on the left. Your remote starts here by itself.</p></AskScreen>
   )
   if (stage === 'mirror') return (
     <AskScreen key="mirror" scene="station" who="orion" name="Conductor Orion" look="short host" title="Put the computer on the TV" actions={<GoldPlay label="It’s on the TV" onClick={act(() => setStage(data, 'gather'))} />}>
