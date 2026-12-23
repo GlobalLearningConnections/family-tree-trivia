@@ -330,7 +330,7 @@ function Question({ q, data, now, reveal }) {
     return (
       <Scene q={q} reveal={reveal} clock={!reveal && <Timer left={left} total={q.seconds} />}
         crew={{ teams, answers: ans, points: pts, reveal, game: data.game }}
-        picture={q.globe && <SnowGlobe q={q} reveal={reveal} clue={clue} />}
+        clue={clue}
         before={round.filter(x => live.revealed[x.id] && x.id !== q.id).slice(-2).reverse()}
         told={q.stop === 'tales' ? startedBy(storyTimes(q).starts, now - live.at) : 0}
         lights={q.stop === 'lightup' ? townLights(data) : []} finished={reveal && round.at(-1) === q}
