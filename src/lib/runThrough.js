@@ -107,8 +107,13 @@ export function runTick({ data, steps, step, q, i, end, quiet, once, gm, phone }
     // Every team drops its scroll. The phone on show looks through its own first.
     if (step.grand && step.type === 'mailbox') {
       them.forEach((x, k) => { if (t > 5000 + k * 1500) once('drop ' + x.id, () => vote(code, SCROLLS, x.members[0], 'in')) })
-      if (t > 7000) once('look', () => phone?.contentDocument?.querySelector('[aria-label="Next page"]')?.click())
-      if (t > 12000 && !isIn(data.live, us)) once('drop us', () => tap(phone, x => x === DROP) || vote(code, SCROLLS, me, 'in'))
+      // The phone on show taps every ornament on its scroll, then drops it.
+      const doc = phone?.contentDocument, more = doc?.querySelector('.mem-seal:not(.on)')
+      if (t > 6500) once('look', () => doc?.querySelector('[aria-label="Next page"]')?.click())
+      const n = Math.floor((t - 8000) / 1400)
+      if (n >= 0 && more) once('add ' + n, () => tap(phone, (x, b) => b.matches('.mem-seal:not(.on)')))
+      if (t > 10000 && !more && !isIn(data.live, us)) once('drop us', () => tap(phone, x => x === DROP) || vote(code, SCROLLS, me, 'in'))
+      if (t > 60000) once('drop us anyway', () => vote(code, SCROLLS, me, 'in'))
       if (t < 17000 || !isIn(data.live, us)) return
     }
     const singNext = q?.kind === 'sing' && steps[i + 1]?.type === 'q'
