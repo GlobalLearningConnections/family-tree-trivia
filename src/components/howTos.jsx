@@ -116,6 +116,11 @@ export const HOW_TOS = {
     title: 'Checking what came in',
     steps: [
       {
+        say: 'Press By question or By person to organize the answers. Press a name or a question under that to jump to it.',
+        frames: [{}, { at: 'who', tap: true }, { who: true }, { who: true }],
+        draw: f => <><div className="hd-row"><Btn kind={f.who ? 'ghost' : 'gold'}>By question</Btn><Btn spot="who" kind={f.who ? 'gold' : 'ghost'}>By person</Btn></div><div className="hd-row hd-line"><strong>{f.who ? 'Aunt Becky' : 'Unsigned Letters'}</strong><span>{f.who ? 'Letter, Prediction' : 'Aunt Becky, Uncle Bob'}</span></div></>,
+      },
+      {
         say: 'Everything here goes in the game. Press Skip to leave one out, and Use it to bring it back.',
         frames: [{}, { at: 'skip', tap: true }, { off: true }, { off: true, at: 'skip', tap: true }, {}],
         draw: f => <div className={`hd-row hd-line${f.off ? ' faded' : ''}`}><span>“I once drove to the wrong airport.”</span><Btn spot="skip" kind="ghost">{f.off ? 'Use it' : 'Skip'}</Btn></div>,

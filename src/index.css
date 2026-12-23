@@ -174,6 +174,26 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
 .view-switch { display: inline-flex; background: rgba(0,0,0,.08); border-radius: 99px; padding: 3px }
 .view-switch button { font: inherit; font-weight: 800; font-size: 14px; border: 0; background: transparent; color: inherit; padding: 5px 12px; border-radius: 99px; cursor: pointer }
 .view-switch button.on { background: var(--gold); color: var(--ink) }
+.facts-switch { margin-top: 4px }
+.facts-switch button { font-size: 17px; padding: 7px 20px }
+.facts-jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px }
+.facts-jump button { font: inherit; font-size: 15px; font-weight: 700; color: var(--ink); background: var(--paper2); border: 1px solid var(--line); border-radius: 99px; padding: 5px 14px; cursor: pointer }
+.facts-jump button:hover { border-color: var(--red) }
+.facts-jump b { color: var(--red); margin-left: 3px }
+.facts-group { margin-top: 26px; scroll-margin-top: 20px }
+.facts-group h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding-bottom: 6px; border-bottom: 2px solid var(--gold); color: var(--red) }
+.facts-count { font: 800 15px 'Baloo 2', sans-serif; background: var(--gold); color: var(--ink); border-radius: 99px; padding: 1px 11px }
+.facts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 14px }
+.fact-tile { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; overflow-wrap: anywhere }
+.fact-tile-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px }
+.fact-tile-top strong { font-size: 18px }
+.fact-tile-body { flex: 1 }
+.fact-tile-body ol, .fact-tile-body ul { padding-left: 24px }
+.fact-tile-end { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 8px }
+.fact-tile.skipped { background: transparent; border-style: dashed }
+.fact-tile.skipped .fact-tile-top, .fact-tile.skipped .fact-tile-body { opacity: .5 }
+.fact-out { margin-right: auto; font-weight: 700 }
+.facts-quiet { margin-top: 24px }
 .stop-lines { display: grid; gap: 18px }
 .stop-line { display: grid; grid-template-columns: minmax(260px, 42%) 1fr; gap: 26px; align-items: center; background: var(--paper); color: var(--ink); border-radius: 22px; padding: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.3); transition: transform .2s, opacity .2s }
 .stop-line:hover { transform: translateY(-2px) }
