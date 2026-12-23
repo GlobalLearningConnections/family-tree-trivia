@@ -1,6 +1,6 @@
 import { readingOf } from '../lib/reading.js'
 import { ARRIVE_MS } from '../lib/sweetShop.js'
-import { trainArrives, readyAt } from '../lib/arrival.js'
+import { rollsUp, readyAt } from '../lib/arrival.js'
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useGame } from '../lib/useGame.js'
@@ -33,7 +33,7 @@ export default function Gm() {
   const answerLabel = q ? (q.kind === 'number' ? q.answer : q.kind === 'order' ? q.answer.map(id => q.options.find(o => o.id === id)?.label).join(', ') : q.kind === 'poll' ? 'Family vote' : q.kind === 'sing' ? 'Audience stars' : q.options?.find(o => o.id === q.answer)?.label) : null
   const pts = q && step.type === 'reveal' ? scoreQuestion(q, ans, teams, data.live.votes[q.id], data.live.bets) : null
   const i = data.live.step
-  const rolls = trainArrives(data.game)
+  const rolls = rollsUp(data)
   const arriving = step.type === 'stop' && now - data.live.at < (rolls ? readyAt(step.stop) : step.stop === 'jar' ? ARRIVE_MS : 0)
   const drive = canDrive(code, data.game.settings)
   const main = gmRole(code) === 'main'

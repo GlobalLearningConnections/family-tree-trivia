@@ -36,7 +36,7 @@ import JoeCue from '../components/JoeCue.jsx'
 import { SCENES } from '../scenes/index.js'
 import { Arrive } from '../scenes/Stage.jsx'
 import RollUp from '../scenes/RollUp.jsx'
-import { trainArrives, arrivalPart, insideAt } from '../lib/arrival.js'
+import { rollsUp, arrivalPart, insideAt } from '../lib/arrival.js'
 import SweetShop, { ShopArrival } from '../components/SweetShop.jsx'
 import { TURN_AT, HELLO_AT, WALK_AT } from '../lib/sweetShop.js'
 import '../tv.css'
@@ -74,7 +74,7 @@ export default function Tv() {
   // begins on some other screen: everyone stays on the platform until it's started.
   const t = now - data.live.at
   const wait = !!data.live.arriving
-  const rolling = trainArrives(data.game) && (wait || step.type === 'stop')
+  const rolling = rollsUp(data) && (wait || step.type === 'stop')
   const part = rolling ? arrivalPart(step.stop ?? 'express', t) : 'inside'
   const talk = rolling && (wait || part !== 'inside') ? null : lineFor(step, q, leadersOf(sum, teams))
   const travelling = part === 'ride' ? ':ride' : ''
