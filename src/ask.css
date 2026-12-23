@@ -104,3 +104,9 @@
 .ask.mid .ask-field span { font-size: 1.3rem }
 .ask.mid .ask-field input { min-height: 62px; border-radius: 31px; text-align: center }
 .ask.who h1 { text-align: center; font-size: 2.6rem }
+/* The welcome has the most words, so Pip makes a little room. */
+@media (min-height: 641px) { .ask.first .ask-scene { height: clamp(230px, 41dvh, 400px) } }
+.ask.first h1 { font-size: 2.6rem }
+/* The password box must never hide behind the button on a small phone or with large text. */
+.ask.first .ask-actions { position: static }
+@media (max-height: 640px) { .ask.first .ask-scene { height: 130px } .ask.first .ask-who { display: none } .ask.first h1 { font-size: 1.9rem } }
