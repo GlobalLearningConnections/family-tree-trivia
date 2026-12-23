@@ -12,6 +12,7 @@ import { readiness } from '../lib/start.js'
 import { beginOpening, isOpening, openingOf, playersOf } from '../lib/opening.js'
 import { isRunning, now } from '../lib/store.js'
 import { startShow } from '../lib/tvSession.js'
+import { packOrion } from '../lib/orion3d.js'
 import { BUILDINGS, KEEPERS, STATION_BUTTON, MAP_W, MAP_H, MAP_ART, placeOf, pieceOf, signOf, iceOnMap } from '../lib/villageMap.js'
 import { isFrozen } from '../lib/night.js'
 import Keeper from '../components/Keeper.jsx'
@@ -41,6 +42,11 @@ function HostVillage({ code }) {
   const { status } = useAccount()
   const [asking, setAsking] = useState(false)
   useEffect(() => { openedGroup(code) }, [code, status])
+  useEffect(() => {
+    if (onPhone()) return
+    const t = setTimeout(packOrion, 2000) // the map's own pictures first
+    return () => clearTimeout(t)
+  }, [])
   if (data === undefined || (data && !data.subs)) return <div className="scene" />
   if (!data) return <NotHere loggedIn={status === 'in'} />
   return (

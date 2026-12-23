@@ -44,7 +44,11 @@ function screenFor(canvas) {
   }
 }
 
-let broken = false // once it has let us down, the painted Orion does the rest of the night
+let broken = false // this computer can't draw him at all, so the painted Orion does the night
+// On a struggling computer he's first drawn smaller and less often. If that's still too much
+// he takes a rest, with the painted one in his place, and then tries again.
+const SETTLE = 3000 // ms: every page is slow while it opens, which says nothing about him
+let light = false, rest = 20000, restUntil = 0
 
 // `walksIn`: he comes on from the left the first time he's seen.
 // `story`: the picture is wide enough for him to walk across it, and this says where the
@@ -54,19 +58,23 @@ export default function Orion3d({ walksIn = false, story = null, children }) {
   useEffect(() => {
     const el = box.current
     if (broken || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const size = () => { canvas.current.width = (story ? 1522 : 1280) / (light ? 2 : 1); canvas.current.height = light ? 360 : 720 }
+    size()
     let screen = null
     try { screen = screenFor(canvas.current) } catch (e) { console.warn(e) }
     if (!screen) return
     const said = story ?? speaker
     const clips = new Map(), urls = []
-    const fail = why => { console.warn('Orion 3D', why); broken = true; el.classList.remove('on', 'coming'); cancelAnimationFrame(id) }
+    const stop = why => { console.warn('Orion 3D', why); now?.v.pause(); from?.v.pause(); now = from = null; el.classList.remove('on', 'coming', 'walking') }
+    const fail = why => { stop(why); broken = true; cancelAnimationFrame(id) }
+    const nap = why => { stop(why); restUntil = performance.now() + rest; rest *= 2; slow = late = 0 }
     const ready = src => {
       const v = document.createElement('video')
       Object.assign(v, { muted: true, playsInline: true, preload: 'auto', src: URL.createObjectURL(clipFile(src)) })
       urls.push(v.src)
       v.onerror = () => { clips.delete(src) }
       // Only a new frame of the clip is worth drawing, which is half the work or less.
-      if (v.requestVideoFrameCallback) { const next = () => { v.drawn = false; v.requestVideoFrameCallback(next) }; next() }
+      if (v.requestVideoFrameCallback) { let n = 0; const next = () => { if (!light || ++n % 2) v.drawn = false; v.requestVideoFrameCallback(next) }; next() }
       clips.set(src, v)
       v.load()
     }
@@ -81,14 +89,17 @@ export default function Orion3d({ walksIn = false, story = null, children }) {
     // The story is the biggest, so it's fetched while everyone is still finding a seat.
     fetchClips(mine, ready, () => !gone).then(() => !gone && !story && fetchClips([WALK, ...tale]))
 
-    let id, now = null, from = null, mixAt = 0, walkAt = null, late = 0, idle = 0, last = 0, slow = 0
+    let id, now = null, from = null, mixAt = 0, walkAt = null, late = 0, idle = 0, begun = 0, last = 0, slow = 0
     const look = ms => {
       id = requestAnimationFrame(look)
-      // A computer that can't keep up gets the painted Orion. (A long gap is only a covered window.)
+      // Can this computer keep up? (A long gap is only a covered window.)
       const gap = ms - last
       last = ms
-      slow = gap > 100 && gap < 1000 ? slow + 1 : Math.max(0, slow - 0.1)
-      if (slow > 25) return fail('drawing too slowly')
+      begun ||= ms
+      if (ms < restUntil) return
+      if (ms - begun > SETTLE) slow = gap > (light ? 200 : 100) && gap < 1000 ? slow + 1 : Math.max(0, slow - 0.1)
+      if (slow > 12 && !light) { light = true; slow = 0; size() }
+      if (slow > 25) return nap('drawing too slowly')
       const walk = clips.get(WALK), s = said()
       if (walksIn && walkAt == null && walk?.readyState >= 3) walkAt = ms
       // One wait runs into the next just before it ends.
@@ -114,7 +125,7 @@ export default function Orion3d({ walksIn = false, story = null, children }) {
         const off = v.currentTime - want.seconds
         late = Math.max(0, late - gap / 3000)
         if (v.ended || v.seeking) v.playbackRate = 1
-        else if (Math.abs(off) > 0.4) { v.currentTime = want.seconds; if (++late > 6) return fail('behind the voice') }
+        else if (Math.abs(off) > 0.4) { v.currentTime = want.seconds; if (++late > 6) return nap('behind the voice') }
         else v.playbackRate = Math.abs(off) > 0.06 ? (off > 0 ? 0.9 : 1.1) : 1
       }
       if (!now || now.v.readyState < 2) return
@@ -143,7 +154,7 @@ export default function Orion3d({ walksIn = false, story = null, children }) {
   return (
     <div className={`orion3d${story ? ' wide' : ''}`} ref={box}>
       <div className="orion3d-paint">{children}</div>
-      <canvas ref={canvas} width={story ? 1522 : 1280} height="720" aria-hidden="true" />
+      <canvas ref={canvas} aria-hidden="true" />
     </div>
   )
 }
