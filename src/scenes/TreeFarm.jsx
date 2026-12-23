@@ -7,7 +7,7 @@ const LIT = [[24.5, 63], [40.2, 58], [57.2, 51], [77, 41]]
 export default function TreeFarm({ q, reveal, clock, after, crew }) {
   const answer = q.answer
   return (
-    <Stage q={q} stop="trim" paintings={[['trim-2', true], ['trim-3', reveal]]} after={after}>
+    <Stage q={q} stop="trim" paintings={[['trim-2', true], ['trim-3', reveal]]} hosted after={after}>
       <Prompt q={q} clock={clock} max={0.034} className="plank" />
       {q.options.map((o, i) => {
         const rank = answer.indexOf(o.id), n = answer.length

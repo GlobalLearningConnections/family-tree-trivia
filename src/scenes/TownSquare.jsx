@@ -13,7 +13,7 @@ export default function TownSquare({ q, reveal, clock, after, crew, lights, fini
   const at = i => (i * 17) % BULBS.length
   const lit = new Map(lights.slice(0, BULBS.length).map((c, i) => [at(i), c]))
   return (
-    <Stage q={q} stop="lightup" paintings={[['lightup-2', true]]} className={finished ? 'all-lit' : ''} after={after}>
+    <Stage q={q} stop="lightup" paintings={[['lightup-2', true]]} hosted className={finished ? 'all-lit' : ''} after={after}>
       <div className="tree-lights" aria-hidden="true">
         {BULBS.map(([x, y], i) => <i key={i} className={lit.has(i) ? 'on' : ''} style={{ left: `${x}%`, top: `${y}%`, '--c': lit.get(i) ?? '#FFC94A', '--i': i }} />)}
       </div>

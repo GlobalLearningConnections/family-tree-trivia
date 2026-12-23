@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { pickVoice, CAST, hostSay, hushHost, setLiveVoice } from './hostVoice.js'
 import { readdirSync } from 'node:fs'
-import { sayable, clipId, clipFor, clipParts, LINES, PRETEND, RECORDED } from './castClips.js'
+import { sayable, clipId, clipFor, clipParts, readerFor, LINES, PRETEND, RECORDED } from './castClips.js'
 import { makeAsker, comingUp, rollLines, familyLines } from './castLive.js'
 import { readingOf } from './reading.js'
-import { puffReveal } from './hosts.js'
+import { puffReveal, helloOf } from './hosts.js'
 import { sayJoe, stopJoe } from './narrator.js'
 
 const v = (name, lang = 'en-US') => ({ name, lang })
@@ -152,18 +152,19 @@ describe('recordings', () => {
     vi.doMock('./studio.js', () => ({ loadStudio: async () => ({ ready: m.has('mine') }), studioStatus: s => ({ ready: s.ready }) }))
     const { makePreview } = await import('./preview.js')
     const missing = []
-    const check = (who, text) => { if (!clipParts(who, text).every(p => clipFor(who, p))) missing.push(`${who}: ${text}`) }
+    const check = (who, text) => { if (!clipParts(who, text).every(p => clipFor(readerFor(who, p), p))) missing.push(`${who}: ${text}`) }
     for (const stop of ['express', 'letters', 'lightup', 'trim', 'snowball', 'tales', 'jar', 'portraits', 'globe', 'carols', 'carols mine']) {
       if (stop === 'carols mine') m.set('mine', '1')
       const songs = [{ title: 'It’s Beginning to Look a Lot Like Christmas' }]
       const id = stop.split(' ')[0]
       const code = await makePreview({ game: { code: 'AAAAA', family: 'X', settings: { songs } } }, id, true)
       const d = JSON.parse(m.get('ftt:games'))[code]
-      if (id === 'express') rollLines(d).flat().forEach(l => check('pip', l))
+      if (id === 'express') rollLines(d).flat().forEach(l => check('express', l))
       const qs = d.deck.filter(q => q.stop === id)
       if (id !== 'express') expect(qs.length, stop).toBeGreaterThan(0)
       const [a, b] = d.teams.map(t => t.name)
       for (const q of qs) {
+        for (const [who, line] of helloOf(q)) expect(clipFor(who, line), line).toBeTruthy()
         familyLines(q, d.teams).forEach(l => check(...l))
         if (id === 'jar') for (const [w, guessed] of [[[a], true], [[b], true], [[a, b], true], [[], true], [[], false]]) check('jar', puffReveal(q, w, guessed))
       }
@@ -188,11 +189,28 @@ describe('recordings', () => {
     expect(parts.join(' ')).toBe(long)
     expect(letterParts('')).toEqual([])
   })
+  it('says hello once per stop, and never over a letter from someone we’re remembering', () => {
+    expect(helloOf({ stop: 'letters', first: true })).toHaveLength(1)
+    expect(helloOf({ stop: 'letters' })).toEqual([])
+    expect(helloOf({ stop: 'letters', first: true, remembering: ['Nan'] })).toEqual([])
+    expect(helloOf({ stop: 'snowball', first: true }).map(l => l[0])).toEqual(['flip', 'flop', 'flip'])
+  })
+  it('lets Father Christmas read in a run-through, and only there', () => {
+    expect(readerFor('letters', 'Pass the gravy and nobody gets hurt.')).toBe('father')
+    expect(readerFor('letters', 'A letter nobody recorded')).toBe('letters')
+    const said = []
+    setLiveVoice(who => { said.push(who); return Promise.resolve(null) })
+    globalThis.window = { speechSynthesis: { getVoices: () => MAC, speak: () => {}, cancel: () => {} } }
+    globalThis.SpeechSynthesisUtterance = class {}
+    hostSay('letters', 'Pass the gravy and nobody gets hurt.', 'now')
+    expect(said).toEqual(['letters'])
+    setLiveVoice(null); hushHost(); delete globalThis.window; delete globalThis.SpeechSynthesisUtterance
+  })
   it('gets the roll call and the next stories ready ahead of time', () => {
     const players = [{ id: 'a', name: 'Ann' }, { id: 'b', name: 'Bo' }, { id: 'c', name: 'Cy' }]
     const teams = [{ id: 't', captain: 'a', members: ['a', 'b', 'c'] }]
     expect(rollLines({ teams, players })[0][1]).toBe('Captain Ann, with Bo and Cy!')
     const data = { teams, players, live: { step: 0 }, deck: [{ id: 'tales-0', stop: 'tales', options: [{ id: 'l0', label: 'X' }], answer: 'l0' }] }
-    expect(comingUp(data)).toEqual([['pip', 'Captain Ann, with Bo and Cy!'], ['tales', 'X']])
+    expect(comingUp(data)).toEqual([['express', 'Captain Ann, with Bo and Cy!'], ['tales', 'X']])
   })
 })

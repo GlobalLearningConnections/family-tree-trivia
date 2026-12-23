@@ -4,9 +4,30 @@ export const HOSTS = {
   tales: { name: 'Barnaby Bellweather', short: 'Barnaby' },
   jar: { name: 'Miss Peppermint Puff', short: 'Miss Puff' },
   portraits: { name: 'Monsieur Flashbulb', short: 'Flashbulb' },
-  globe: { name: 'Professor Flurry', short: 'Flurry' },
+  globe: { name: 'Tilly Tinker', short: 'Tilly' },
   carols: { name: 'Maestro Figgy', short: 'Figgy' },
+  express: { name: 'Conductor Orion', short: 'Orion' },
+  letters: { name: 'Postmaster Hoot', short: 'Hoot' },
+  lightup: { name: 'Wick the lamplighter', short: 'Wick' },
+  trim: { name: 'Bristle the tree keeper', short: 'Bristle' },
+  snowball: { name: 'Flip and Flop', short: 'Flip and Flop' },
+  mailbox: { name: 'Pip the elf', short: 'Pip' },
 }
+
+// What a stop's character says before its first question: [who, line], in turn. The other
+// characters say hello in their own boxes on the TV.
+export const HELLO = {
+  letters: [['letters', 'Hoo-hoo! A letter with no name on it. Now, who could have written this?']],
+  lightup: [['lightup', 'Gather round, my friends. Every right answer lights another little flame.']],
+  trim: [['trim', 'Hmm. Too short. Too wide. A perfect tree takes perfect order. Off you go.']],
+  snowball: [['flip', 'Flop. Snowball report.'], ['flop', 'Twelve ready, Flip. I sat on the other two.'], ['flip', 'Outstanding. Nobody panic. One last question.']],
+}
+// A letter from someone we're remembering is opened gently, by Father Christmas.
+export const helloOf = q => (q.first && !(q.stop === 'letters' && q.remembering) ? HELLO[q.stop] ?? [] : [])
+
+// Pip keeps the Enchanted Mailbox, and lets the winners into the North Pole.
+export const PIP_MAIL = 'Post your scrolls, dear friends. If you remembered well, the North Pole will open.'
+export const PIP_KEY = 'The key fits. The gates of the North Pole are open.'
 
 // Miss Puff's lines for Peppermint Predictions. She teases the guesses and the jar,
 // never the person, and a question about someone we're remembering gets a gentle line.
@@ -41,19 +62,17 @@ export function flashReveal(q, name) {
   return `It is ${name}! Magnificent!`
 }
 
-// Professor Flurry's lines for Snow Globe Memories. He's forgetful and gets far too
-// close to everything; someone we're remembering gets a gentle line.
+// Tilly Tinker's lines for Snow Globe Memories. She's a very excited little toymaker;
+// someone we're remembering gets a gentle line.
 export const PEER = [
-  'Hmm… is that a nose? Or a snowflake? Let me get closer…',
-  'Oh! The snow is settling! I can almost see who it is!',
-  'Now where did I put my… oh, they’re on my face.',
-  'Nearly clear now! Tap that name, quick as a snowflake!',
+  'Is that a nose? Or a snowflake? Get closer!',
+  'The snow is settling! Can you see who it is?',
 ]
-export const flurryOpen = () => 'Hoo-hoo! Welcome to my toy shop! Who’s hiding in the snow globe?'
-export const flurryDuring = (q, stage) => PEER[Math.min(PEER.length - 1, stage)]
-export function flurryReveal(q, name) {
+export const tillyOpen = () => 'Come in, come in! Somebody you love is hiding inside my snow globe!'
+export const tillyDuring = (q, stage) => PEER[stage > 1 ? 1 : 0]
+export function tillyReveal(q, name) {
   if (q.remembering) return `Ah… it’s ${name}. A memory we keep safe, right here in the globe.`
-  return `Hoo! It’s ${name}! I knew it all along… probably!`
+  return `Look! It’s ${name}!`
 }
 
 // Maestro Figgy's lines for Cardinal Carol-oke. He conducts every song with great

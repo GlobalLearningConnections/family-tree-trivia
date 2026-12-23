@@ -2,7 +2,7 @@
 // Everything moves in silence. Point at them or tap them for their name.
 import { KEEPERS, MAP_W, MAP_H } from '../lib/villageMap.js'
 
-const V = 2 // go up by one when a picture in art/map is replaced, or browsers keep the old one
+const V = 3 // go up by one when a picture in art/map is replaced, or browsers keep the old one
 const pct = (n, of) => `${(n / of) * 100}%`
 const at = (delay, more) => ({ animationDelay: `${delay}s`, ...more })
 const Spark = ({ x, y, r, d }) => (
@@ -42,13 +42,26 @@ const FX = {
     <radialGradient id="fx-flash"><stop offset="0" stopColor="#fff" /><stop offset=".25" stopColor="#fff6d8" stopOpacity=".85" /><stop offset="1" stopColor="#ffe9a8" stopOpacity="0" /></radialGradient>
     <circle className="fx-flash" cx="415" cy="65" r="330" fill="url(#fx-flash)" />
   </>,
-  // Professor Flurry: his snow globe glitters and a few flakes escape
-  globe: <>
-    <Spark x={365} y={90} r={40} d={0} /><Spark x={500} y={120} r={48} d={1} /><Spark x={440} y={50} r={34} d={2} />
-    {[[400, 0], [450, 1.2], [490, 2.3]].map(([x, d]) => <circle key={x} className="fx-flake" style={at(d)} cx={x} cy="120" r="13" fill="#fff" />)}
-  </>,
-  // Pip: the crew list writes itself
-  express: <g fill="none" stroke="#7a3b1c" strokeWidth="13" strokeLinecap="round">
+  // Tilly Tinker: magic paint sparkles off her brush
+  globe: <><Spark x={396} y={150} r={40} d={0} /><Spark x={350} y={90} r={30} d={1} /><Spark x={60} y={110} r={34} d={2} /></>,
+  // Conductor Orion: the stars in his antlers twinkle
+  express: <><Spark x={47} y={134} r={48} d={0} /><Spark x={413} y={68} r={48} d={0.8} /><Spark x={139} y={79} r={34} d={1.6} /><Spark x={382} y={116} r={40} d={2.4} /></>,
+  // Postmaster Hoot: letters flutter off to find their owners
+  letters: [[480, 0], [560, 1.3], [430, 2.6]].map(([x, d]) => (
+    <g key={d} transform={`translate(${x} 110)`}>
+      <g className="fx-note" style={at(d)} stroke="#5a2408" strokeWidth="6" fill="#fff8e6"><rect x="-42" y="-28" width="84" height="56" rx="6" /><path d="M-42-24L0 10L42-24" fill="none" /></g>
+    </g>
+  )),
+  // Wick: the lantern glimmers
+  lightup: <><Spark x={53} y={102} r={62} d={0} /><Spark x={95} y={40} r={34} d={1.2} /><Spark x={14} y={60} r={34} d={2.3} /></>,
+  // Bristle: the perfect little tree sparkles
+  trim: <><Spark x={503} y={14} r={56} d={0} /><Spark x={462} y={120} r={34} d={1.1} /><Spark x={536} y={150} r={34} d={2.1} /></>,
+  // Flip and Flop: snowballs fly
+  snowball: [[0, 150], [1.2, 230], [2.4, 110]].map(([d, dx]) => (
+    <g key={d} transform="translate(558 200)"><g className="fx-sweet" style={at(d, { '--dx': `${dx}px` })}><circle r="34" fill="#fff" stroke="#9fb4dc" strokeWidth="6" /></g></g>
+  )),
+  // Pip: the list of who's allowed in writes itself
+  mailbox: <g fill="none" stroke="#7a3b1c" strokeWidth="13" strokeLinecap="round">
     {[0, 1, 2, 3].map(i => <path key={i} className="fx-ink" pathLength="1" style={at(i * 0.7)}
       d={`M${290 + i * 3} ${450 + i * 72}q28-24 56 0t56 0t${i % 2 ? 40 : 60} 0`} />)}
   </g>,

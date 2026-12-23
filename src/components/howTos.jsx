@@ -190,9 +190,9 @@ export const HOW_TOS = {
         draw: f => <><div className="hd-row"><Btn spot="go">✨ Suggest captains</Btn></div><div className="hd-row even"><Box label="Team 1">{f.on ? '⭐ Becky' : 'Pick a captain…'}</Box><Box label="Team 2">{f.on ? '⭐ Bob' : 'Pick a captain…'}</Box></div></>,
       },
       {
-        say: 'Text each captain their boarding link. When Pip calls their name at the station, they tap it to board their team.',
+        say: 'Text each captain their boarding link. When Conductor Orion calls their name at the station, they tap it to board their team.',
         frames: [{}, { at: 'text', tap: true }, { on: true }],
-        draw: f => <><div className="hd-row hd-line"><strong>⭐ Becky</strong><Btn spot="text">💬 Text Becky</Btn></div>{f.on && <div className="hd-row hd-msg"><span>You’re a team captain! When Pip calls your name, tap this link…</span></div>}</>,
+        draw: f => <><div className="hd-row hd-line"><strong>⭐ Becky</strong><Btn spot="text">💬 Text Becky</Btn></div>{f.on && <div className="hd-row hd-msg"><span>You’re a team captain! When Conductor Orion calls your name, tap this link…</span></div>}</>,
       },
     ],
   },

@@ -12,4 +12,4 @@ export function timeline(lines, firstAt, minGap = 0) {
 // How many have started by now.
 export const startedBy = (starts, t) => starts.filter(s => t >= s).length
 
-export const ROLL_OPEN = 'Hear ye, hear ye! Roll call for the Christmas Eve Express!'
+export const ROLL_OPEN = 'Welcome aboard, dear travellers. The stars have saved a seat for each of you.'

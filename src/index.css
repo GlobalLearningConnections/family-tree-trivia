@@ -442,7 +442,16 @@ input.age-missing { border-color: #e88 ; background: #fff2f2 }
 .globe-shine { position: absolute; left: 14%; top: 10%; width: 32%; height: 22%; border-radius: 50%; background: radial-gradient(ellipse, rgba(255,255,255,.7), transparent 70%); transform: rotate(-25deg) }
 .globe-base { margin-top: -1.2vh; z-index: 1; min-width: 26vh; text-align: center; padding: 1vh 2.4vh; border-radius: 1.4vh 1.4vh 2.4vh 2.4vh;
   background: linear-gradient(#8a4b22, #5b2e14); border: .4vh solid #e8b33a; color: #fff4d6; font-family: 'Berkshire Swash', serif; font-size: 3vh; box-shadow: 0 1vh 2vh rgba(0,0,0,.35) }
-.host-char.flurry { aspect-ratio: 952 / 1443 }
+.host-char.tilly { aspect-ratio: 431 / 514 }
+.host-char.orion { aspect-ratio: 496 / 712 }
+.host-char.hoot { aspect-ratio: 571 / 651 }
+.host-char.wick { aspect-ratio: 483 / 645 }
+.host-char.bristle { aspect-ratio: 572 / 582 }
+.host-char.flipflop { aspect-ratio: 599 / 456 }
+.crier-box.at-snowball { width: 21vw }
+.crier-box.at-mailbox { width: 15vw }
+.crier-bubble.by-flip::after { left: 22% } .crier-bubble.by-flop::after { left: 70% }
+.tv-center.with-pip { right: 19vw } .with-pip .crier-box { right: 2vw }
 @media (prefers-reduced-motion: reduce) { .globe-snow span { animation: none } }
 
 @keyframes globe-shake { 0% { transform: rotate(0) } 15% { transform: rotate(-5deg) } 35% { transform: rotate(4deg) } 55% { transform: rotate(-2deg) } 75% { transform: rotate(1deg) } 100% { transform: rotate(0) } }

@@ -6,10 +6,11 @@ import { ARRIVE_MS } from './sweetShop.js'
 import { goTo } from './night.js'
 import { now } from './clock.js'
 import { storyTimes } from './crier.js'
+import { helloMs } from './reading.js'
 import { answerFor, voteFor, ourTeamOf, theOthers } from './preview.js'
 
 // Shortest time each screen stays up. It also waits for whoever is talking to finish.
-const SHOW = { lobby: 9000, boarding: 24000, intro: 12000, stop: 7000, reveal: 7000, train: 9000, mailbox: 9000, key: 7000, northpole: 9000, awards: 14000 }
+const SHOW = { lobby: 9000, boarding: 24000, intro: 12000, stop: 7000, reveal: 7000, train: 9000, mailbox: 9000, key: 9000, northpole: 9000, awards: 14000 }
 // Some browsers never notice a voice has finished, so an answer doesn't wait long for one.
 const longestWait = step => (step.type === 'reveal' ? 8000 : 40000)
 // Two teams board seven seconds apart. A big family's teams come quicker.
@@ -33,8 +34,9 @@ export function pace(q) {
     : q.kind === 'poll' ? { them: [6000, 14000], us: [9000, 9000], reveal: 18000 }
     : { them: [9000, 11000], us: [12000, 15000], reveal: 18000 }
   // Shorter question times in Settings squeeze everything to fit.
-  const k = Math.min(1, (q.seconds * 1000 - 1500) / p.reveal)
-  return { them: p.them.map(x => x * k), us: p.us.map(x => x * k), reveal: p.reveal * k }
+  // Everyone listens to the character's hello first.
+  const h = helloMs(q), k = Math.min(1, (q.seconds * 1000 - h - 1500) / p.reveal)
+  return { them: p.them.map(x => h + x * k), us: p.us.map(x => h + x * k), reveal: h + p.reveal * k }
 }
 
 // Presses a real button in one of the frames, with a fingertip so it's easy to follow.

@@ -75,7 +75,7 @@
 .mail-signed { position: absolute; right: 7%; bottom: 3%; margin: 0; font-family: 'Berkshire Swash', serif; font-size: calc(2.7 * var(--u)); line-height: 1.1; color: #7a6a58 }
 .mail-signed.on { color: #A8152A; animation: ink-sign .9s .2s both }
 @keyframes ink-sign { from { clip-path: inset(-20% 100% -20% 0) } to { clip-path: inset(-20% -5% -20% 0) } }
-.envelopes { position: absolute; left: 6%; right: 6%; top: 62.5%; height: 13%; display: flex; gap: 1.4%; justify-content: center }
+.envelopes { position: absolute; left: 6%; right: 24%; top: 62.5%; height: 13%; display: flex; gap: 1.4%; justify-content: center }
 .envelopes .name-prop { width: 24%; max-width: 24%; box-sizing: border-box; padding: 0 1.4%; border-radius: calc(.4 * var(--u)); background: linear-gradient(168deg, transparent 49.4%, rgba(120,70,20,.22) 50%, transparent 51.5%) 0 0 / 50% 60% no-repeat, linear-gradient(192deg, transparent 49.4%, rgba(120,70,20,.22) 50%, transparent 51.5%) 100% 0 / 50% 60% no-repeat, linear-gradient(#FFF8E6, #F0DDB4); box-shadow: 0 .7vh 1.2vh rgba(10,0,10,.55), inset 0 0 0 calc(.12 * var(--u)) rgba(120,70,20,.35) }
 
 /* The Perfect Tree */

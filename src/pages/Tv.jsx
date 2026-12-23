@@ -11,9 +11,9 @@ import { totals, trainOrder, leadersOf, scoreQuestion, winnersOf, pollTop, award
 import { STOPS, teamArt } from '../lib/challenges.js'
 import { useNow } from '../lib/useNow.js'
 import Garland from '../components/Garland.jsx'
-import Character from '../components/Character.jsx'
+import Character, { Pair } from '../components/Character.jsx'
 import { PAINTED } from '../lib/stopArt.js'
-import { HOSTS, PUFF_OPEN, PUFF_GASP, puffDuring, puffReveal, flashOpen, flashDuring, flashReveal, flurryOpen, flurryDuring, flurryReveal, figgyOpen, figgyYourTurn, figgyDuring, figgyReveal } from '../lib/hosts.js'
+import { HOSTS, PUFF_OPEN, PUFF_GASP, puffDuring, puffReveal, flashOpen, flashDuring, flashReveal, tillyOpen, tillyDuring, tillyReveal, helloOf, PIP_MAIL, PIP_KEY, figgyOpen, figgyYourTurn, figgyDuring, figgyReveal } from '../lib/hosts.js'
 import { singScore } from '../lib/songs.js'
 import { appOf, youtubeId, pauseSeconds } from '../lib/music.js'
 import { isHost, setLive, now as clockNow } from '../lib/store.js'
@@ -24,7 +24,8 @@ import { decode, Mix, unlockAudio, audioOn } from '../lib/mixer.js'
 import { showStarted, startShow } from '../lib/tvSession.js'
 import { crierOpen, crierFib, storyTimes, taleLine, ASK } from '../lib/crier.js'
 import { narrate, lineFor, narratorOn, stopNarrator } from '../lib/narrator.js'
-import { hostSay, hushHost } from '../lib/hostVoice.js'
+import { hostSay, hushHost, speaker } from '../lib/hostVoice.js'
+import { sayable } from '../lib/castClips.js'
 import { rollLines, useCastLive } from '../lib/castLive.js'
 import { readingOf } from '../lib/reading.js'
 import { timeline, startedBy, sayMs } from '../lib/pace.js'
@@ -126,7 +127,10 @@ function useHostVoice(who, line, turn) {
 function Reader({ q, readAt, told, on }) {
   const { who, parts } = readingOf(q)
   const heard = useRef(readAt)
-  useEffect(() => { if (on) hostSay(who, parts, 'queue') }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    for (const [w, line] of helloOf(q)) hostSay(w, line, 'queue')
+    if (on) hostSay(who, parts, 'queue')
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => hushHost(), [])
   useEffect(() => {
     if (!readAt || readAt === heard.current) return
@@ -139,17 +143,17 @@ function Reader({ q, readAt, told, on }) {
 const crewOf = (data, t) => t.members.filter(id => id !== t.captain).map(id => data.players.find(p => p.id === id)?.name).filter(Boolean)
 const nameOfP = (data, id) => data.players.find(p => p.id === id)?.name ?? ''
 
-// Pip the elf unrolls the magic scroll and reads each captain and their crew.
+// Conductor Orion welcomes everyone aboard and reads each captain and their crew.
 function RollCall({ data, now }) {
   const teams = data.teams
   const lines = rollLines(data)
   const { starts } = timeline(lines.map(l => l.join(' ')), 2500, 5200)
   const t = now - data.live.at
   const shown = startedBy(starts, t)
-  const [voice, setVoice] = useHostVoice('pip', lines[shown - 1], 'queue')
+  const [voice, setVoice] = useHostVoice('express', lines[shown - 1], 'queue')
   return (
     <div className="rollcall">
-      <div className="rollcall-elf"><Character who="pip" art="elf/pip" className="elf" label="Pip the station elf" /></div>
+      <div className="rollcall-elf"><Character who="express" art="orion/orion" className="host-char orion" label={HOSTS.express.name} /></div>
       <div className="scroll-big">
         <div className="scroll-rod top" />
         <div className="scroll-paper" style={{ '--rows': teams.length }}>
@@ -166,7 +170,7 @@ function RollCall({ data, now }) {
         </div>
         <div className="scroll-rod bottom" />
       </div>
-      {!voice && 'speechSynthesis' in window && <button className="voice-btn" onClick={() => setVoice(true)}>🔊 Tap for Pip's voice</button>}
+      {!voice && 'speechSynthesis' in window && <button className="voice-btn" onClick={() => setVoice(true)}>🔊 Tap for {HOSTS.express.short}'s voice</button>}
     </div>
   )
 }
@@ -290,9 +294,9 @@ function Question({ q, data, now, reveal }) {
   const host = {
     tales: () => <CrierBox q={q} reveal={reveal} now={now} at={live.at} />,
     portraits: () => <FlashBox q={q} reveal={reveal} now={now} at={live.at} />,
-    globe: () => <FlurryBox q={q} reveal={reveal} now={now} at={live.at} clue={clue} />,
+    globe: () => <TillyBox q={q} reveal={reveal} now={now} at={live.at} clue={clue} />,
     carols: () => <FiggyBox q={q} team={teams.find(t => t.id === q.team)} votes={votes} reveal={reveal} now={now} singAt={live.q === q.id ? live.singAt : null} at={live.at} />,
-  }[q.stop]?.()
+  }[q.stop]?.() ?? (STANDS[q.stop] && <HostBox q={q} reveal={reveal} />)
   const flash = q.stop === 'portraits' && reveal && !q.remembering && <div className="soft-flash" key={q.id} />
   const studio = q.kind === 'sing' && <Studio key={q.id} q={q} team={teams.find(t => t.id === q.team)} votes={votes} reveal={reveal} singing={live.singAt != null && live.q === q.id} game={data.game} playAt={live.playAt} data={data} />
   if (SCENES[q.stop]) {
@@ -310,7 +314,7 @@ function Question({ q, data, now, reveal }) {
     )
   }
   return (
-    <div className={`tv-q${['tales', 'portraits', 'globe', 'carols'].includes(q.stop) ? ' with-crier' : ''}`}>
+    <div className={`tv-q${host ? ' with-crier' : ''}`}>
       <div className="tv-card qcard">
         {q.remembering && <div className="remembering">✦ In loving memory of {q.remembering.join(' and ')} ✦</div>}
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -449,6 +453,37 @@ function FlashBox({ q, reveal, now, at }) {
   )
 }
 
+// The characters who say hello and read the questions, and stand by while teams answer.
+const STANDS = {
+  letters: () => <Character who="letters" art="hoot/hoot" className="host-char hoot" label={HOSTS.letters.name} />,
+  lightup: () => <Character who="lightup" art="wick/wick" className="host-char wick" label={HOSTS.lightup.name} />,
+  trim: () => <Character who="trim" art="bristle/bristle" className="host-char bristle" label={HOSTS.trim.name} />,
+  snowball: () => <Pair art="flipflop/flipflop" pair={[['flip', 'flipflop/flip'], ['flop', 'flipflop/flop']]} className="host-char flipflop" label={HOSTS.snowball.name} />,
+}
+function HostBox({ q, reveal }) {
+  // The bubble shows their hello while it's being said. The question is already on the set.
+  const saying = speaker()?.line
+  const hello = !reveal && helloOf(q).find(([, line]) => sayable(line) === saying)
+  return (
+    <div className={`crier-box at-${q.stop}`}>
+      {hello && <div className={`crier-bubble by-${hello[0]}`} key={hello[1]}>{hello[1]}</div>}
+      {STANDS[q.stop]()}
+    </div>
+  )
+}
+
+// Pip at the Enchanted Mailbox, and at the gates of the North Pole.
+function PipBox({ line = '' }) {
+  const [voice, setVoice] = useHostVoice('pip', line, 'queue')
+  return (
+    <div className="crier-box at-mailbox">
+      {line && <div className="crier-bubble">{line}</div>}
+      <Character who="pip" art="elf/pip" className="elf" label={HOSTS.mailbox.name} />
+      {line && !voice && 'speechSynthesis' in window && <button className="voice-btn" onClick={() => setVoice(true)}>🔊 {HOSTS.mailbox.short}'s voice</button>}
+    </div>
+  )
+}
+
 // Snow Globe Memories: the photo sits inside a glass globe behind swirling snow that
 // thins out stage by stage, and clears completely on the reveal.
 function SnowGlobe({ q, reveal, clue }) {
@@ -467,16 +502,16 @@ function SnowGlobe({ q, reveal, clue }) {
   )
 }
 
-function FlurryBox({ q, reveal, now, at, clue }) {
+function TillyBox({ q, reveal, now, at, clue }) {
   const t = now - at
   const H = HOSTS.globe
   const name = q.options.find(o => o.id === q.answer)?.label ?? ''
-  const line = reveal ? flurryReveal(q, name) : t < 6000 ? flurryOpen() : flurryDuring(q, clue)
+  const line = reveal ? tillyReveal(q, name) : t < 6000 ? tillyOpen() : tillyDuring(q, clue)
   const [voice, setVoice] = useHostVoice('globe', line, reveal ? 'now' : 'chat')
   return (
     <div className="crier-box">
       <div className="crier-bubble" key={line}>{line}</div>
-      <Character who="globe" art="flurry/flurry" className="host-char flurry" label={H.name} />
+      <Character who="globe" art="tilly/tilly" className="host-char tilly" label={H.name} />
       {!voice && 'speechSynthesis' in window && <button className="voice-btn" onClick={() => setVoice(true)}>🔊 {H.short}'s voice</button>}
     </div>
   )
@@ -727,7 +762,7 @@ function Train({ data, sum, stop }) {
 function Mailbox({ data, sum }) {
   const order = [...trainOrder(sum, data.teams)].reverse()
   return (
-    <div className="tv-center">
+    <div className="tv-center with-pip">
       <div className="tv-card wide">
         <h1>The Enchanted Mailbox</h1>
         <p className="big">Every crew posts its Memory Scroll. The mailbox reads them one by one…</p>
@@ -735,6 +770,7 @@ function Mailbox({ data, sum }) {
           {order.map((t, i) => <div key={t.id} className="scroll" style={{ animationDelay: `${i * 1.2}s`, borderColor: t.colour }}><strong>{t.name}</strong><span>{sum[t.id]} lines</span></div>)}
         </div>
       </div>
+      <PipBox line={PIP_MAIL} />
     </div>
   )
 }
@@ -744,13 +780,14 @@ function KeyScene({ data, sum }) {
   const best = sum[top[0]?.id]
   const winners = top.filter(t => sum[t.id] === best)
   return (
-    <div className="tv-center">
+    <div className="tv-center with-pip">
       <div className="tv-card keycard">
         <svg className="key" viewBox="0 0 120 60" aria-hidden="true"><circle cx="24" cy="30" r="18" fill="none" stroke="#FFC94A" strokeWidth="8" /><rect x="40" y="26" width="70" height="8" rx="3" fill="#FFC94A" /><rect x="88" y="34" width="8" height="14" fill="#FFC94A" /><rect x="100" y="34" width="8" height="10" fill="#FFC94A" /></svg>
         <p className="kicker">The Golden Key goes to</p>
         <h1>{winners.map(t => t.name).join(' and ')}!</h1>
-        <p className="big">Turn it in the clock tower…</p>
+        <p className="big">Pip turns it in the gates…</p>
       </div>
+      <PipBox line={PIP_KEY} />
     </div>
   )
 }
@@ -762,7 +799,7 @@ function NorthPole({ data, sum }) {
   return (
     <div className="northpole">
       <div className="aurora" aria-hidden="true" />
-      <div className="tv-center">
+      <div className="tv-center with-pip">
         <div className="tv-card">
           <p className="kicker">The village melts away into…</p>
           <h1>The North Pole!</h1>
@@ -770,6 +807,7 @@ function NorthPole({ data, sum }) {
           <p>{winners.flatMap(t => t.members).map(id => data.players.find(p => p.id === id)?.name).filter(Boolean).join(' · ')}</p>
         </div>
       </div>
+      <PipBox />
     </div>
   )
 }

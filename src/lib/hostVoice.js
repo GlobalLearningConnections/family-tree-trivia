@@ -1,10 +1,10 @@
-// The characters' voices on the TV: Pip and the hosts of the stops. Each one has a
+// The characters' voices on the TV: the hosts of the stops. Each one has a
 // natural pitch and an easy pace. A line plays as a recording when there is one: ready-made
 // (public/voice/cast), or made privately for this family (castLive.js). Otherwise the
 // clearest English voice on this laptop says it.
 import { narratorBusy, onJoe } from './narrator.js'
 import { duckFor } from './voice.js'
-import { clipFor, clipParts, sayable } from './castClips.js'
+import { clipFor, clipParts, readerFor, sayable } from './castClips.js'
 
 // `like` lists good voices for the character, best first (Mac, Edge and Chrome names).
 export const CAST = {
@@ -12,8 +12,14 @@ export const CAST = {
   tales: { pitch: 0.95, rate: 0.94, like: ['Oliver', 'Daniel', 'Microsoft Ryan', 'Google UK English Male', 'Microsoft George', 'Arthur'] },
   jar: { pitch: 1, rate: 0.95, like: ['Serena', 'Kate', 'Moira', 'Microsoft Sonia', 'Microsoft Libby', 'Google UK English Female', 'Karen', 'Microsoft Hazel'] },
   portraits: { pitch: 1, rate: 0.93, like: ['Evan', 'Tom', 'Alex', 'Microsoft Guy', 'Google UK English Male', 'Daniel', 'Microsoft David'] },
-  globe: { pitch: 0.92, rate: 0.9, like: ['Nathan', 'Lee', 'Daniel', 'Microsoft Christopher', 'Microsoft Thomas', 'Google UK English Male', 'Microsoft Mark'] },
+  globe: { pitch: 1.1, rate: 0.98, like: ['Ava', 'Samantha', 'Microsoft Jenny', 'Microsoft Aria', 'Google US English', 'Microsoft Zira'] },
   father: { pitch: 0.85, rate: 0.9, like: ['Daniel', 'Arthur', 'Microsoft Ryan', 'Microsoft George', 'Google UK English Male'] }, // Father Christmas, when he reads a question
+  express: { pitch: 0.88, rate: 0.9, like: ['Daniel', 'Oliver', 'Microsoft George', 'Google UK English Male'] },
+  letters: { pitch: 0.92, rate: 0.9, like: ['Nathan', 'Lee', 'Daniel', 'Microsoft Christopher', 'Google UK English Male'] },
+  lightup: { pitch: 0.95, rate: 0.9, like: ['Arthur', 'Daniel', 'Microsoft Ryan', 'Google UK English Male'] },
+  trim: { pitch: 0.9, rate: 0.95, like: ['Lee', 'Tom', 'Daniel', 'Microsoft Guy', 'Google UK English Male'] },
+  flip: { pitch: 0.95, rate: 1, like: ['Evan', 'Alex', 'Daniel', 'Microsoft Eric', 'Google UK English Male'] },
+  flop: { pitch: 1.1, rate: 0.98, like: ['Aaron', 'Tom', 'Daniel', 'Microsoft Guy', 'Google UK English Male'] },
   carols: { pitch: 0.9, rate: 0.95, like: ['Aaron', 'Alex', 'Daniel', 'Microsoft Eric', 'Google UK English Male', 'Microsoft David'] },
 }
 
@@ -50,6 +56,7 @@ export function hostSay(who, text, turn = 'chat') {
   if (turn === 'now') hushHost()
   else if (turn === 'chat' && (talking || waiting.length)) return
   for (const line of parts) {
+    if (!live) who = readerFor(who, line)
     const src = clipFor(who, line)
     waiting.push({ who, line, src, coming: src ? null : live?.(who, line) })
   }
@@ -78,7 +85,7 @@ function next() {
   // Grandfather Joe always finishes first.
   if (narratorBusy()) { timer = setTimeout(() => { timer = null; next() }, 200); return }
   const item = waiting.shift()
-  const me = talking = { who: item.who }
+  const me = talking = { who: item.who, line: item.line }
   if (item.src) return playClip(me, item, item.src)
   if (!item.coming) return browserSay(me, item)
   Promise.race([item.coming, new Promise(r => { me.guard = setTimeout(r, LIVE_WAIT) })]).catch(() => null).then(src => {
@@ -95,7 +102,7 @@ function next() {
 // many seconds in. Null when it's quiet. The characters' mouths follow this.
 export function speaker() {
   const seconds = talking?.at?.()
-  return seconds == null ? null : { who: talking.who, src: talking.src, seconds }
+  return seconds == null ? null : { who: talking.who, src: talking.src, line: talking.line, seconds }
 }
 
 function finish(me) {

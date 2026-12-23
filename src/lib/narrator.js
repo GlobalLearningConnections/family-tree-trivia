@@ -3,6 +3,7 @@
 // sound the same on every laptop. One line plays at a time.
 import { duckFor } from './voice.js'
 import { MASCOTS } from './mascots.js'
+import { helloOf } from './hosts.js'
 
 const BASE = import.meta.env.BASE_URL
 const V = 3
@@ -20,7 +21,7 @@ export const LINES = new Set(['lobby', 'boarding', 'intro', 'reveal', 'mailbox',
 export const narratorOn = game => game?.settings?.narrator !== false
 
 // The stops whose own character asks the question.
-const ASKS_ITSELF = new Set(['tales', 'jar', 'portraits', 'globe'])
+const ASKS_ITSELF = new Set(['tales', 'jar', 'portraits', 'globe', 'letters', 'trim', 'snowball'])
 
 // "And our Conductors are... The Penguins! Great job, Conductors! Now, lead us to our next
 // stop!" Put together from short clips. A team name we have no recording of is left for the
@@ -39,11 +40,12 @@ export function lineFor(step, q, leaders) {
   if (step.type === 'train') return trainLine(leaders)
   if (step.type === 'stop') return 'stop-' + step.stop
   if (step.type === 'q') {
-    if (!q || q.kind === 'sing' || ASKS_ITSELF.has(q.stop)) return null
-    if (q.stop === 'letters' && q.remembering?.length) return 'q-letters-mem'
+    if (q?.stop === 'letters' && q.remembering?.length) return 'q-letters-mem'
+    if (!q || q.kind === 'sing' || ASKS_ITSELF.has(q.stop) || helloOf(q).length) return null
     return 'q-' + q.stop
   }
   if (step.type === 'reveal') return q?.kind === 'sing' ? null : 'reveal'
+  if (step.type === 'mailbox') return null // Pip's
   return step.type
 }
 
