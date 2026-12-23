@@ -25,7 +25,7 @@ export function placeOf(id, pad = 0) {
   return { left: pct(x - pad, MAP_W), top: pct(y - pad, MAP_H), width: pct(w + pad * 2, MAP_W), height: pct(h + pad * 2, MAP_H) }
 }
 // The building's own piece of the painting.
-export const MAP_ART = `${import.meta.env.BASE_URL}art/village-map.jpg`
+export const MAP_ART = `${import.meta.env.BASE_URL}art/village-map.jpg?v=2` // raise it when the painting changes
 export function pieceOf(id) {
   const [x, y, w, h] = BUILDINGS[id].box
   return { backgroundImage: `url(${MAP_ART})`, backgroundSize: `${pct(MAP_W, w)} ${pct(MAP_H, h)}`, backgroundPosition: `${pct(x, MAP_W - w)} ${pct(y, MAP_H - h)}` }
@@ -38,6 +38,13 @@ export function signOf(id) {
 // a little bigger than the building, to take its glow off the snow, and fades out at the edges.
 export const DARK_PAD = 60
 export const darkArt = id => `${import.meta.env.BASE_URL}art/map/dark/${id}.webp`
+// The ice over the North Pole castle until the Golden Key is won (components/IceCastle.jsx).
+// Made by tools/ice_castle.py, which also paints the castle under it into the map.
+const ICE_ON_MAP = [1143.4, 0, 281.7, 192]
+export function iceOnMap() {
+  const [x, y, w, h] = BUILDINGS.northpole.box, [l, t, iw, ih] = ICE_ON_MAP
+  return { left: pct(l - x, w), top: pct(t - y, h), width: pct(iw, w), height: pct(ih, h) }
+}
 // Who stands at each stop, doing their thing. Small copies in public/art/map/<stop>.webp are
 // already lit like the painting. feet: where they stand [x, y]. tall: their height,
 // always less than door, the height of the door there (or the nearest thing to one).

@@ -2,6 +2,7 @@ import SingNudge from './SingNudge.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { STOPS } from '../lib/challenges.js'
+import { isFrozen } from '../lib/night.js'
 import { stopPictures, stationTrack } from '../lib/stopArt.js'
 import { HOW_TO_PLAY } from '../lib/howToPlay.js'
 import StopGallery from './StopGallery.jsx'
@@ -45,7 +46,7 @@ export default function StopPage({ data }) {
         </span>
       </div>
       <div className="stop-hero">
-        <StopGallery key={s.id} pics={stopPictures(s.id)} place={s.place}>
+        <StopGallery key={s.id} pics={stopPictures(s.id, isFrozen(data))} place={s.place}>
           <div className="gallery-caption"><span className="stop-place">Stop {i + 1} · {s.place}</span></div>
         </StopGallery>
         <div className="stop-magic">

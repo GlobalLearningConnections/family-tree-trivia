@@ -4,9 +4,10 @@
 import { useState } from 'react'
 import { STOPS, teamArt } from '../lib/challenges.js'
 import { choiceAt, mapClock, LIGHTS_MS } from '../lib/chooseStop.js'
-import { KEEPERS, BUILDINGS, MAP_ART, DARK_PAD, placeOf, pieceOf, signOf, darkArt } from '../lib/villageMap.js'
+import { KEEPERS, BUILDINGS, MAP_ART, DARK_PAD, placeOf, pieceOf, signOf, darkArt, iceOnMap } from '../lib/villageMap.js'
 import { LAST_STOP } from '../lib/steps.js'
 import Keeper from '../components/Keeper.jsx'
+import IceCastle, { ICE_SIGN } from '../components/IceCastle.jsx'
 import '../village.css'
 import './villagenight.css'
 
@@ -56,6 +57,10 @@ export default function VillageNight({ data, t }) {
               </div>
             )
           })}
+          <div className="vmap-spot night-spot later" style={placeOf('northpole')}>
+            <span className="vmap-building"><IceCastle style={iceOnMap()} /></span>
+            <span className="vmap-sign" style={signOf('northpole')}>{ICE_SIGN}</span>
+          </div>
           {STOPS.filter(s => KEEPERS[s.id] && BUILDINGS[s.id] && !done.includes(s.id)).map((s, i) => <Keeper key={s.id} stop={s} i={i} />)}
         </div>
       </div>

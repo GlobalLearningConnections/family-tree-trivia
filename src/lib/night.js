@@ -16,6 +16,11 @@ export function current(data) {
   return { steps, step, q }
 }
 
+// The North Pole castle is locked in ice until the winners bring it the Golden Key. This only
+// reads where the night is, so going Back freezes it again and so does a new game.
+const THAWED = ['gates', 'northpole', 'awards']
+export const isFrozen = data => !data?.live || !THAWED.includes(current(data).step.type)
+
 // `wait` holds the next screen back that long, while Silly Goose is on (lib/goose.js).
 export async function goTo(data, idx, extra, wait = 0) {
   const { steps } = current(data)

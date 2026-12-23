@@ -1,11 +1,12 @@
 import { trainOrder, leadersOf } from '../lib/score.js'
-import { homeOrder, isIn, waitingFor, pointsText, winnersTitle, NAMED_MS, POINTS_MS, SCORES_MS, TOWN_MS, GATES_MS } from '../lib/finale.js'
+import { homeOrder, isIn, waitingFor, pointsText, winnersTitle, NAMED_MS, POINTS_MS, SCORES_MS, TOWN_MS, GATES_MS, THAW_MS } from '../lib/finale.js'
 import { stopArt as art } from '../lib/stopArt.js'
 import { Ride, Track, Train } from './RollUp.jsx'
 import { Fit } from './Stage.jsx'
 import { Place, Title, Mascot } from './Place.jsx'
 import { ScrollBoard, Crowd } from './Verdict.jsx'
 import Confetti from '../components/Confetti.jsx'
+import IceCastle, { Thaw } from '../components/IceCastle.jsx'
 
 // The grand finale on the TV, scene by scene (lib/finale.js has the order and the times).
 const Key = () => (
@@ -72,11 +73,12 @@ export function GoldenKey({ data, sum, t }) {
 }
 
 // The key turns, the gates swing open, and the winners drive everyone through to the castle.
+// It's still locked in ice, so the same key opens the big lock and the castle comes free.
 export function Gates({ data, sum, t, pip }) {
   const order = trainOrder(sum, data.teams), winners = leadersOf(sum, data.teams)
   if (t < GATES_MS) return (
     <Place painting="mailbox-1" className="opening" after={pip}>
-      <div className="beyond"><img src={art('northpole-1')} alt="" /></div>
+      <div className="beyond"><div><img src={art('northpole-1')} alt="" /><IceCastle className="on-painting" /></div></div>
       <div className="gate left"><img src={art('mailbox-1')} alt="" /></div>
       <div className="gate right"><img src={art('mailbox-1')} alt="" /></div>
       <div className="gate-box"><img src={art('mailbox-1')} alt="" /></div>
@@ -84,9 +86,13 @@ export function Gates({ data, sum, t, pip }) {
       <div className="whiteout" />
     </Place>
   )
+  const free = t >= GATES_MS + THAW_MS
   return (
     <Place painting="northpole-1" className="roll-up arrived" after={<><Track><Train teams={order} sum={sum} scores={sum} game={data.game} className="stopping" /></Track>
-      <Title kicker={`${winnersTitle(winners, data.teams)}${winners.length > 3 || winners.length === 1 ? '' : ','}`} className="lead">Conductors, lead the way!</Title></>} />
+      {free ? <Title key="free" className="lead">The North Pole is free!</Title>
+        : <Title kicker={`${winnersTitle(winners, data.teams)}${winners.length > 3 || winners.length === 1 ? '' : ','}`} className="lead">Conductors, lead the way!</Title>}</>}>
+      <Thaw t={t - GATES_MS}><Key /></Thaw>
+    </Place>
   )
 }
 
