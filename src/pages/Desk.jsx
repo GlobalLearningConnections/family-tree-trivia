@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useGame } from '../lib/useGame.js'
 import { isHost, keyState } from '../lib/store.js'
-import { openingOf, setStage, crews } from '../lib/opening.js'
+import QRCode from 'qrcode'
+import { openingOf, setStage, crews, alsoTicket, ticketLink } from '../lib/opening.js'
 import { current } from '../lib/night.js'
 import { teamArt } from '../lib/challenges.js'
 import { hearTv, openTv, ownScreen } from '../lib/watch.js'
@@ -47,10 +48,50 @@ function View({ code }) {
         {tv === 'on' && apart === false && <p className="desk-warn" role="alert"><strong>Is your TV copying this screen?</strong> Then everyone can see this page. The answers stay covered until the TV is its own screen.</p>}
         <Teams data={data} team={team} pick={setTeam} />
       </section>
-      <section className="desk-remote" aria-label="Your remote"><h2>Your remote</h2><Framed src={`#/gm/${code}?desk=1`} title="Your remote" w={390} /></section>
+      <section className="desk-remote" aria-label="Your remote"><AlsoPhone code={code} live={data.live} apart={apart} tv={tv} /><Framed src={`#/gm/${code}?desk=1`} title="Your remote" w={390} /></section>
       <Phone data={data} team={team} />
     </div>
   )
+}
+
+// "Use my phone too": a one-time code that makes the host's phone a second remote.
+function AlsoPhone({ code, live, apart, tv }) {
+  const [at, setAt] = useState('off') // off, sure, wait, on, late, joined, failed
+  const [img, setImg] = useState(null)
+  const pass = live.also?.pass, seen = useRef(null)
+  const show = async () => {
+    setAt('wait')
+    seen.current = null
+    try {
+      const t = await alsoTicket(code)
+      if (!t) return setAt('failed')
+      setImg(await QRCode.toDataURL(ticketLink(code, t), { margin: 2, width: 560, color: { dark: '#2A1A33', light: '#FFF6E0' } }))
+      setAt('on')
+    } catch (e) { console.warn(e); setAt('failed') }
+  }
+  // The code disappears from the game the moment a phone uses it.
+  useEffect(() => {
+    if (at !== 'on') return
+    if (pass) seen.current = pass
+    else if (seen.current) setAt('joined')
+  }, [at, pass])
+  useEffect(() => {
+    if (at !== 'on' && at !== 'joined') return
+    const t = setTimeout(() => setAt(at === 'on' ? 'late' : 'off'), at === 'on' ? 175000 : 6000)
+    return () => clearTimeout(t)
+  }, [at])
+  const close = <button type="button" className="btn ghost" onClick={() => setAt('off')}>Close</button>
+  return (<>
+    <h2>Your remote <small>{at === 'joined' ? <span className="ok" role="status">Your phone is a remote too</span> : <button type="button" onClick={() => (apart === false && tv !== 'off' ? setAt('sure') : show())}>Use my phone too</button>}</small></h2>
+    {!['off', 'joined'].includes(at) && <div className="desk-also" role="dialog" aria-label="Use my phone too">
+      {at === 'sure' && <><h3>Can everyone see this screen?</h3><p>Whoever scans the code gets the remote and the answers.</p><button type="button" className="btn gold" onClick={show}>Only I can, show it</button></>}
+      {at === 'wait' && <p>One moment…</p>}
+      {at === 'on' && <><h3>Scan this with your phone</h3><img src={img} alt="QR code that makes your phone a remote" /><p>Then use whichever is closer. Both stay on the same screen.</p></>}
+      {at === 'late' && <><h3>That code ran out</h3><button type="button" className="btn gold" onClick={show}>New code</button></>}
+      {at === 'failed' && <><h3>That didn’t go through</h3><p>Check the internet on this computer.</p><button type="button" className="btn gold" onClick={show}>Try again</button></>}
+      {at !== 'wait' && close}
+    </div>}
+  </>)
 }
 
 const MAC = ['Click the two little switches at the top right of the screen', 'Click Screen Mirroring, then your TV', 'Choose Extended or Separate Display, not Mirror']

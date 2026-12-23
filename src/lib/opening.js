@@ -7,9 +7,9 @@
 //   done    the game is on
 // The old way (lobby, roll call, captains) is still there for a game started without it.
 import { buildDeck } from './deck.js'
-import { startNight, setLive, saveDeck, setTeams, board, now } from './store.js'
+import { startNight, setLive, moveLive, saveDeck, setTeams, board, now } from './store.js'
 import { goTo } from './night.js'
-import { uid, fingerprint } from './ops.js'
+import { uid, fingerprint, screenOf } from './ops.js'
 import { playing } from './family.js'
 import { isGM, makeTeams, resizeTeams, pickCaptain, bonusKind, unboarded } from './teams.js'
 import { getNote, setNote } from './demoStore.js'
@@ -45,7 +45,12 @@ export async function newTicket(data) {
 }
 export function setStage(data, stage) {
   const { pass: _, ...o } = openingOf(data) ?? {}
-  return setLive(data.game.code, { opening: { ...o, stage, at: now() } })
+  return moveLive(data.game.code, screenOf(data.live), { opening: { ...o, stage, at: now() } })
+}
+// A code that makes a phone a second remote, at any time. It works once, for three minutes.
+export async function alsoTicket(code) {
+  const ticket = uid(24)
+  return await setLive(code, { also: { pass: await fingerprint(ticket), at: now() } }) === false ? null : ticket
 }
 
 // ---- Teams ----

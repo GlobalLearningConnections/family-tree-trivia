@@ -82,6 +82,12 @@ export async function fingerprint(s) {
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('')
 }
 
+// Which screen of the night a remote was looking at when somebody pressed its button.
+export const screenOf = live => ({ step: live?.step ?? 0, stage: live?.opening?.stage ?? '' })
+export const sameScreen = (live, from) => !!live && screenOf(live).step === from.step && screenOf(live).stage === from.stage
+// How long the code for a second remote works.
+export const ALSO_MS = 180000
+
 export const liveOps = {
   // A crew sends its photo and picks a name, in either order. Having both puts them on the
   // train, and that moment sets their place in line. A game master can board a stuck team.
@@ -101,6 +107,8 @@ export const liveOps = {
   },
   // The host's phone used the computer's one-time code.
   claim: at => l => { const { pass: _, ...o } = l.opening; l.opening = { ...o, stage: 'mirror', at } },
+  // The same, for a phone that joins as a second remote. The game stays where it is.
+  claimAlso: () => l => { delete l.also },
   join: (playerId, here, at) => l => { l.joined ??= {}; if (here) l.joined[playerId] ??= at; else delete l.joined[playerId] },
   // The winning team's own tap. Only they can, and only while it's their turn.
   teamPick: (teamId, stop, at) => l => { if (l.chooser === teamId) Object.assign(l, { pick: stop, pickAt: at }) },
