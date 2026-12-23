@@ -1,0 +1,30 @@
+/* The Memory Scroll on a team's phones: old gold parchment between two brass rods. */
+.finale-phone { margin-top: 12px; text-align: center; padding: 14px 18px }
+.finale-phone h2 { margin: 0 0 2px; font-size: 26px } .finale-phone p { margin: 0; font-size: 17px }
+.finale-phone.won { background: linear-gradient(135deg, #FFE9A8, #FFF6E0 45%, #FFD97A); box-shadow: 0 0 0 3px #E8B33A, 0 0 34px rgba(255,201,74,.6) }
+.mem-scroll { position: relative; margin: 20px 4px 0; animation: mem-open 1s ease-out both }
+@keyframes mem-open { from { opacity: 0; transform: translateY(16px) scaleY(.7) } }
+.mem-rod { position: relative; z-index: 2; height: 22px; margin: 0 -8px; border-radius: 99px; background: linear-gradient(90deg, #6d4511, transparent 7% 93%, #6d4511), linear-gradient(#8a5a14, #FFEBAE 28%, #D9A63C 55%, #6d4511); box-shadow: 0 5px 12px rgba(0,0,0,.5) }
+.mem-pages { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; margin: -8px 6px; height: min(56vh, 430px); min-height: 330px; box-shadow: 0 8px 26px rgba(0,0,0,.45) }
+.mem-pages::-webkit-scrollbar { display: none }
+.mem-page { flex: none; width: 100%; height: 100%; overflow-y: auto; scroll-snap-align: start; scroll-snap-stop: always; padding: 24px 24px 22px; color: #4a2a0c; background:
+  radial-gradient(circle at 12% 8%, rgba(140,86,16,.32), transparent 24%), radial-gradient(circle at 92% 34%, rgba(140,86,16,.22), transparent 20%), radial-gradient(circle at 80% 96%, rgba(140,86,16,.36), transparent 28%), radial-gradient(circle at 24% 78%, rgba(255,250,220,.5), transparent 30%),
+  linear-gradient(90deg, #B5832C, #E9C876 7%, #F6E2A6 24%, #FAEBBB 52%, #F3DA97 78%, #E2BC64 93%, #A87524) }
+.mem-page h4 { margin: 0 0 8px; padding-bottom: 6px; text-align: center; font: 400 25px/1.05 'Berkshire Swash', serif; color: #8c1730; border-bottom: 2px solid rgba(140,86,16,.5) }
+.mem-page h4 small { font-size: 15px }
+.mem-page ul { list-style: none; margin: 0; padding: 0; display: grid }
+.mem-page li { position: relative; display: grid; padding: 9px 48px 9px 0; line-height: 1.22; overflow-wrap: anywhere }
+.mem-page li + li { border-top: 1px dashed rgba(120,72,14,.45) }
+.mem-page li span { font-size: 16px; font-weight: 600 }
+.mem-page li strong { font: 400 21px/1.15 'Berkshire Swash', serif; color: #6b3a08 }
+.mem-page li em { font-size: 14px; font-style: normal; font-weight: 600; color: #7a5320 }
+.mem-seal { position: absolute; right: 0; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 48% 52% 50% 50% / 52% 48% 52% 48%; font-size: 16px; color: #FFF1D8; background: radial-gradient(circle at 35% 30%, #F0544F, #B3132B 55%, #7E0A1C); box-shadow: inset 0 0 0 3px rgba(90,0,14,.35), 0 2px 4px rgba(60,20,0,.4) }
+.mem-cover { height: 100%; display: grid; align-content: center; justify-items: center; gap: 6px; text-align: center }
+.mem-cover h3 { margin: 0; font-size: 36px; color: #8c1730; text-wrap: balance } .mem-cover i { font-size: 34px; font-style: normal; line-height: 1; color: #a97824 }
+.mem-cover strong { font: 400 27px/1.1 'Berkshire Swash', serif; color: #6b3a08 } .mem-cover span { font-weight: 600 }
+.mem-turn { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 12px; font-weight: 700 }
+.mem-turn button { width: 48px; height: 48px; border: 0; border-radius: 50%; font: 700 28px/1 'Baloo 2', sans-serif; color: #4a2a0c; background: linear-gradient(#FFEBAE, #D9A63C); box-shadow: 0 3px 8px rgba(0,0,0,.4) }
+.mem-turn button:disabled { opacity: .35 }
+.finish-card { margin-top: 18px; text-align: center } .finish-card .small { margin: 8px 0 0 }
+.finish-card.ready { background: linear-gradient(135deg, #FFE9A8, #FFF6E0 50%, #FFD97A); box-shadow: 0 0 0 3px #E8B33A, 0 0 34px rgba(255,201,74,.55) }
+@media (prefers-reduced-motion: reduce) { .mem-scroll { animation: none } }

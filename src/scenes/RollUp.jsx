@@ -48,19 +48,19 @@ export default function RollUp({ stop, set, t, teams, game, wait, children }) {
 }
 const Ready = () => <div className="crier-bubble">Ready to begin?</div>
 
-const Train = ({ teams, game, className }) => (
+export const Train = ({ teams, game, className, ...more }) => (
   <div className={`roll-train ${className}`} style={{ width: `${(trainWidth(teams.length) / trainWidth(Math.max(teams.length, 4))) * 92}%` }}>
-    <MagicTrain teams={teams} rails={false} game={game} />
+    <MagicTrain teams={teams} rails={false} game={game} {...more} />
   </div>
 )
-const Track = ({ children }) => <div className="roll-track"><i className="rail-bed" />{children}<i className="snow-bank" /></div>
+export const Track = ({ children }) => <div className="roll-track"><i className="rail-bed" />{children}<i className="snow-bank" /></div>
 
-function Ride({ stop, teams, game }) {
+export function Ride({ stop, teams, game, kicker = `Next stop: ${stop.place}`, labels }) {
   return (
     <div className="scene-set roll-up ride">
       <img className="ride-village" src={art('village')} alt="" />
-      <Track><Train teams={teams} game={game} className="passing" /></Track>
-      <div className="arrive-title"><span>Next stop: {stop.place}</span><strong>{stop.name}</strong></div>
+      <Track><Train teams={teams} game={game} className="passing" labels={labels} /></Track>
+      <div className="arrive-title"><span>{kicker}</span><strong>{stop.name}</strong></div>
     </div>
   )
 }

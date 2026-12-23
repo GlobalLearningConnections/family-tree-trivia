@@ -12,8 +12,8 @@ const deckFor = id => [...playedBefore(id), id].filter(x => STOPS.find(s => s.id
 
 describe('run-throughs', () => {
   it('covers every stop from the train rolling in to the end of the round', () => {
-    for (const { id } of STOPS) {
-      const steps = makeSteps(id === 'express' ? [{ id: 'q', stop: 'letters' }] : deckFor(id))
+    for (const grand of [false, true]) for (const { id } of STOPS) {
+      const steps = makeSteps(id === 'express' ? [{ id: 'q', stop: 'letters' }] : deckFor(id), grand)
       const a = startStep(steps, id), b = endStep(steps, id)
       expect(a, id).toBeGreaterThanOrEqual(0)
       expect(b, id).toBeGreaterThan(a)

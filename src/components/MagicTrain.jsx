@@ -76,7 +76,7 @@ function Car({ team, x, idx, role, last, pts, game }) {
 
 
 
-export default function MagicTrain({ teams, sum, rolling = true, rails = true, game }) {
+export default function MagicTrain({ teams, sum, rolling = true, rails = true, labels = true, game }) {
   const n = teams.length
   const W = trainWidth(n)
   return (
@@ -96,7 +96,7 @@ export default function MagicTrain({ teams, sum, rolling = true, rails = true, g
           <Engine />
           {teams.map((t, i) => (
             <Car game={game} key={t.id ?? i} idx={i} x={ENG_W + GAP + i * (CAR_W + GAP)} team={t}
-              role={sum ? trainRole(sum, teams, i) : n > 1 && i === 0 ? 'Conductor' : n > 1 && i === n - 1 ? 'Caboose' : null}
+              role={!labels ? null : sum ? trainRole(sum, teams, i) : n > 1 && i === 0 ? 'Conductor' : n > 1 && i === n - 1 ? 'Caboose' : null}
               last={n > 1 && i === n - 1} pts={sum ? (sum[t.id] ?? 0) : null} />
           ))}
         </g>

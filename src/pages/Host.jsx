@@ -5,6 +5,8 @@ import FamilyLogins from '../components/FamilyLogins.jsx'
 import { GroupSettings } from '../components/Groups.jsx'
 import { useParams, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom'
 import { useGame, inviteUrl } from '../lib/useGame.js'
+import { current } from '../lib/night.js'
+import { grandOn } from '../lib/finale.js'
 import { dayOf, showDay } from '../lib/dates.js'
 import { savePlayer, removePlayer, addLink, removeLink, updateGame, saveSub, removeSub, isHost, setTeams, gameMasterLink, online } from '../lib/store.js'
 import { readiness, startOver } from '../lib/start.js'
@@ -548,6 +550,18 @@ function Settings({ data }) {
   )
 }
 
+// Off gives the short ending. It can't change once the finale has begun.
+function GrandFinaleSwitch({ code, game }) {
+  const data = useGame(code)
+  const on = grandOn(game), late = !!data?.live && ['rest', 'home', 'mailbox', 'key', 'gates', 'northpole', 'awards'].includes(current(data).step.type)
+  return (
+    <label className="row" style={{ gap: 10, alignItems: 'center', marginTop: 10 }}>
+      <input type="checkbox" checked={on} disabled={late} onChange={e => updateGame(code, { settings: { grandFinale: e.target.checked } })} style={{ width: 22, height: 22 }} />
+      <span><strong>🎄 The North Pole grand finale</strong> <span className="small muted">{late ? '(the ending has started, so this can’t change now)' : '(after the last question, everything waits for “Finish the game” at the bottom of your phone. Off: the short ending)'}</span></span>
+    </label>
+  )
+}
+
 // A second game master (say, Dad) opens this once on their phone and can run the night too.
 function CoHost({ code, game }) {
   const [copied, setCopied] = useState(false)
@@ -574,6 +588,7 @@ function CoHost({ code, game }) {
         <input type="checkbox" checked={game?.settings?.trainArrives !== false} onChange={e => updateGame(code, { settings: { trainArrives: e.target.checked } })} style={{ width: 22, height: 22 }} />
         <span><strong>🚂 The train rolls up at every stop</strong> <span className="small muted">(like on the stop pages: a ride through the village and a hello before each round, about 10 seconds more per stop. Set it before you start the game)</span></span>
       </label>
+      <GrandFinaleSwitch code={code} game={game} />
       <label className="row" style={{ gap: 10, alignItems: 'center', marginTop: 10 }}>
         <input type="checkbox" checked={!!game?.settings?.helperControls} onChange={e => updateGame(code, { settings: { helperControls: e.target.checked } })} style={{ width: 22, height: 22 }} />
         <span><strong>Let the second game master drive</strong> <span className="small muted">(off: they can watch the answers and scores, but only your phone moves the game)</span></span>
