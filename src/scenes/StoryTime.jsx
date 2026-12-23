@@ -6,7 +6,7 @@ import Character from '../components/Character.jsx'
 import Orion3d from '../components/Orion3d.jsx'
 import { HOSTS } from '../lib/hosts.js'
 import { playLine, hushHost, speaker } from '../lib/hostVoice.js'
-import { STORY, LINES, storyAt } from '../lib/story.js'
+import { STORY, STORY_ENDS, LINES, storyAt } from '../lib/story.js'
 import { watching } from '../lib/watch.js'
 import './storytime.css'
 
@@ -15,6 +15,7 @@ const PLACES = { station: 'stops/express-2', village: 'village', path: 'stops/ex
 const FOG_ENDS = LINES.findLastIndex(l => l.picture === 'fog') + 2 // it has rolled away by then
 const placeOf = picture => (PLACES[picture] ? picture : { fog: 'village', key: 'mailbox', end: 'train' }[picture] ?? 'path')
 const LEAD = 4200 // ms before he begins, so he has time to walk on
+const TALE = { who: 'express', src: STORY, lines: LINES, ends: STORY_ENDS, lead: LEAD }
 const EARLY = 0.05 // seconds a word lights ahead of the voice, so it's never behind
 
 export default function StoryTime({ t, voice }) {
@@ -43,29 +44,29 @@ const Picture = memo(function Picture({ k, said, telling }) {
 // frame. If it can't be heard (the narrator is off, or the sound board cut in) they carry on
 // at the same pace. The host's computer can show this beside the real TV, whose voice is the
 // one you hear, so that copy follows the TV's.
-function useStory(t, voice) {
+export function useStory(t, voice, { who, src, lines, ends, lead } = TALE) {
   const last = useRef(null), clock = useRef(t - performance.now())
   const [at, setAt] = useState(() => storyAt(null))
   // Where he is right now, for the moving Orion.
-  const [telling] = useState(() => () => { const l = last.current; return l && { who: 'express', src: STORY, seconds: l.s + (clock.current + performance.now() - l.at) / 1000 } })
+  const [telling] = useState(() => () => { const l = last.current; return l && { who, src, seconds: l.s + (clock.current + performance.now() - l.at) / 1000 } })
   useEffect(() => { clock.current = t - performance.now() }, [t])
   useEffect(() => {
-    const start = voice ? setTimeout(() => playLine('express', 'story', STORY), LEAD) : null
+    const start = voice ? setTimeout(() => playLine(who, 'story', src), Math.max(0, lead - t)) : null
     const tv = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('ftt:story')
     let heard = null
-    if (tv && watching) tv.onmessage = e => { heard = { s: e.data.s, at: e.data.at - performance.timeOrigin } }
+    if (tv && watching) tv.onmessage = e => { if (e.data.src === src) heard = { s: e.data.s, at: e.data.at - performance.timeOrigin } }
     // On a timer, because a window with something on top of it stops drawing.
-    const sending = tv && !watching && setInterval(() => { const s = speaker(); if (s?.src === STORY) tv.postMessage({ s: s.seconds, at: performance.timeOrigin + performance.now() }) }, 400)
+    const sending = tv && !watching && setInterval(() => { const s = speaker(); if (s?.src === src) tv.postMessage({ src, s: s.seconds, at: performance.timeOrigin + performance.now() }) }, 400)
     let id
     const look = () => {
       id = requestAnimationFrame(look)
       const mine = speaker(), ms = performance.now(), at = clock.current + ms
-      const now = heard ? { src: STORY, seconds: heard.s + (ms - heard.at) / 1000 } : mine
-      if (now?.src === STORY) last.current = { s: now.seconds, at }
-      else if (!last.current && at > (voice ? LEAD + 6500 : LEAD)) last.current = { s: 0, at }
+      const now = heard ? { src, seconds: heard.s + (ms - heard.at) / 1000 } : mine
+      if (now?.src === src) last.current = { s: now.seconds, at }
+      else if (!last.current && at > (voice ? lead + 6500 : lead)) last.current = { s: 0, at }
       const l = last.current
       if (!l) return
-      const next = storyAt(l.s + (at - l.at) / 1000 + EARLY)
+      const next = storyAt(l.s + (at - l.at) / 1000 + EARLY, lines, ends)
       setAt(o => (o.k === next.k && o.said === next.said ? o : next))
     }
     look()

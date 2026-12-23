@@ -4,9 +4,9 @@ import QRCode from 'qrcode'
 import { canDrive } from '../lib/store.js'
 import { fingerprint } from '../lib/ops.js'
 import { HOSTS, ORION } from '../lib/hosts.js'
-import { hostSay, hushHost, playLine } from '../lib/hostVoice.js'
+import { hostSay, hushHost } from '../lib/hostVoice.js'
 import { trainWidth } from '../lib/trainSize.js'
-import { openingOf, ticketOf, ticketLink, newTicket, patterAt, crews, aboard } from '../lib/opening.js'
+import { openingOf, ticketOf, ticketLink, newTicket, patterAt, crews, aboard, allAboard, REMIND_MS } from '../lib/opening.js'
 import { teamArt } from '../lib/challenges.js'
 import { useBoardFit } from '../lib/useBoardFit.js'
 import Character from '../components/Character.jsx'
@@ -73,14 +73,13 @@ function Gather({ data, now }) {
   const n = line?.n
   useEffect(() => {
     if (!line) return
-    if (line.who === 'father') playLine('father', line.text, `${import.meta.env.BASE_URL}voice/joe/${line.id}.mp3`)
-    else hostSay('express', line.text, 'queue')
+    hostSay('express', line.text, 'queue')
   }, [n]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="open-gather">
       <h1>Gather round, everyone!</h1>
       <div className="open-orion big"><Orion3d walksIn><Orion /></Orion3d></div>
-      {line && <p key={n} className={`open-bubble ${line.who}`}>{line.who === 'father' && <small>Father Christmas, from the back</small>}{line.text}</p>}
+      {line && <p key={n} className="open-bubble">{line.text}</p>}
     </div>
   )
 }
@@ -89,6 +88,8 @@ const DOING = { waiting: '', photo: 'finding each other', mascot: 'choosing a ma
 function Join({ data, now }) {
   const url = `${location.origin}${location.pathname}#/play/${data.game.code}`
   useEffect(() => { hostSay('express', ORION.join, 'queue') }, [])
+  const round = Math.floor((now - openingOf(data).at) / REMIND_MS), all = allAboard(data)
+  useEffect(() => { if (round > 0 && !all) hostSay('express', ORION.room) }, [round]) // eslint-disable-line react-hooks/exhaustive-deps
   const rows = crews(data), on = aboard(data), b = data.live.boarded ?? {}
   const called = id => data.live.nudge?.team === id && now - data.live.nudge.at < 6000
   const latest = on.at(-1), fresh = latest && b[latest.id].photo && now - b[latest.id].at < 6000
@@ -102,7 +103,7 @@ function Join({ data, now }) {
       <div className="join-top">
         <div className="open-orion side"><Orion3d><Orion /></Orion3d></div>
         <div className="join-card">
-          <h1>Scan to join!</h1>
+          <h1>Scan to board!</h1>
           <Qr link={url} alt="QR code to join the game" />
           <p>Then tap your name</p>
         </div>

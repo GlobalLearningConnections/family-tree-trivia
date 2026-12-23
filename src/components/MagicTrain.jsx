@@ -15,13 +15,14 @@ const PIECES = {
   caboose: { src: 'caboose-tall.png', h: CAR_W * 535 / 720, win: [225.0, 174.8, 270.0, 202.8].map(v => v * CAR_W / 720) },
 }
 const ENG_H = ENG_W * 436 / 720
+const DRIVER = [505 / 720, 82 / 720, 208 / 720] // left, top and width, on the engine painting
 
 const Sparkle = ({ x, y, s = 1, d = 0, c = '#FFF6C8' }) => (
   <path className="mt-spark" style={{ animationDelay: `${d}s` }} transform={`translate(${x} ${y}) scale(${s})`}
     d="M0 -10 C1.5 -2 2 -1.5 10 0 C2 1.5 1.5 2 0 10 C-1.5 2 -2 1.5 -10 0 C-2 -1.5 -1.5 -2 0 -10Z" fill={c} />
 )
 
-function Engine() {
+function Engine({ driver }) {
   const top = BASE - ENG_H
   return (
     <g>
@@ -30,6 +31,8 @@ function Engine() {
       </g>
       <circle cx={ENG_W * 0.06} cy={top + ENG_H * 0.36} r="16" fill="#FFE9A8" opacity=".55" className="mt-twinkle" />
       <image href={`${ART}engine.png`} x="0" y={top} width={ENG_W} height={ENG_H} />
+      {/* Conductor Orion, looking out of the cab */}
+      {driver && <image className="mt-driver" href={`${import.meta.env.BASE_URL}art/ride/driver.png`} x={ENG_W * DRIVER[0]} y={top + ENG_W * DRIVER[1]} width={ENG_W * DRIVER[2]} height={ENG_W * DRIVER[2] * 335 / 430} />}
     </g>
   )
 }
@@ -78,7 +81,7 @@ function Car({ team, x, idx, role, last, pts, game }) {
 
 // `sum` only says who is the Conductor. `scores` shows everyone's points, which stay secret
 // until the Golden Key.
-export default function MagicTrain({ teams, sum, scores, rolling = true, rails = true, labels = true, game }) {
+export default function MagicTrain({ teams, sum, scores, rolling = true, rails = true, labels = true, driver, game }) {
   const n = teams.length
   const W = trainWidth(n)
   return (
@@ -95,7 +98,7 @@ export default function MagicTrain({ teams, sum, scores, rolling = true, rails =
           {Array.from({ length: Math.ceil(W / 22) + 1 }, (_, i) => <rect key={i} x={i * 22 - 8} y={BASE + 2} width="12" height="5" fill="#4A2E22" />)}
         </g>}
         <g className="mt-body">
-          <Engine />
+          <Engine driver={driver} />
           {teams.map((t, i) => (
             <Car game={game} key={t.id ?? i} idx={i} x={ENG_W + GAP + i * (CAR_W + GAP)} team={t}
               role={!labels || t.waiting ? null : sum ? trainRole(sum, teams, i) : n > 1 && i === 0 ? 'Conductor' : n > 1 && i === n - 1 ? 'Caboose' : null}

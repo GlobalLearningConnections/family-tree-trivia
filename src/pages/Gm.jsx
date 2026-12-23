@@ -27,9 +27,14 @@ import SingNudge from '../components/SingNudge.jsx'
 import { inDesk, ownScreen } from '../lib/watch.js'
 import SpoilerButton from '../components/SpoilerButton.jsx'
 import { gooseOn } from '../lib/goose.js'
+import { isRide, rideAt, rideNext } from '../lib/grandRide.js'
+import GoldPlay from '../opening/GoldPlay.jsx'
 import SoundBoard from '../components/SoundBoard.jsx'
 
 const STEP_LABEL = { lobby: 'Lobby: everyone joins', rollcall: 'Roll call: Conductor Orion reads out the captains', boarding: 'Captains board: team photos and names', intro: 'Christmas Eve Express: how to play', map: 'The village map', stop: 'Arrive at a new stop', q: 'Question open', reveal: 'Answer revealed', train: 'All aboard: the train leaderboard', mailbox: 'The teams count up and drop in their scrolls', verdict: 'Pip decides who saved Christmas', key: 'The Golden Key', rest: 'That was the last question!', home: 'The train goes back to town', gates: 'Through the gates to the North Pole', northpole: 'Welcome to the North Pole', awards: 'Santa’s Awards' }
+
+const RIDE_LABEL = { depart: 'Conductor Orion takes the front seat', tour: 'The train tours the village', gates: 'At the gates of the North Pole', welcome: 'Father Christmas welcomes everyone by name', ready: 'Is everyone ready to hear the rules?', rules: 'Father Christmas explains the rules', leave: 'Orion brings the train back' }
+const RIDE_NOTE = { ready: 'Press the golden button when everyone is listening.', rules: 'This takes about a minute. Then the TV goes to the village map by itself, and the first team aboard picks the first stop.', leave: 'The village map comes up by itself.' }
 
 export default function Gm() {
   const code = useParams().code.toUpperCase()
@@ -72,6 +77,7 @@ function Remote({ code }) {
   const rest = !data.game.preview && resting(data, now)
   const main = gmRole(code) === 'main'
   const goose = gooseOn(data, clockNow())
+  const ride = !isPreview(code) && isRide(data) ? rideAt(data, clockNow()) : null
   // The computer's screen may be the one on the television, so nothing secret shows by itself.
   const covered = inDesk && !ownScreen() && !scores && !isFinal(step)
   return (
@@ -89,7 +95,8 @@ function Remote({ code }) {
         </div>}
         <div className="paper" hidden={goose} style={{ marginTop: 12 }}>
           <div className="small muted">Step {i + 1} of {steps.length}{stop ? ` · ${stop.name}` : ''}</div>
-          <h3>{STEP_LABEL[step.type]}</h3>
+          <h3>{ride ? RIDE_LABEL[ride.part] : STEP_LABEL[step.type]}</h3>
+          {ride?.part === 'ready' && <GoldPlay label="Hear the rules" onClick={() => rideNext(data)} />}
           {q && <p style={{ fontSize: 20, margin: '4px 0' }}>{q.prompt}{q.quote && <em> "{q.quote}"</em>}</p>}
           {q && q.kind !== 'sing' && <p style={{ margin: '4px 0' }}><strong>Answer:</strong> {inDesk && step.type === 'q' && !ownScreen() && peek !== q.id ? <button type="button" className="btn ghost small" onClick={() => setPeek(q.id)}>Covered. Tap to see it</button> : answerLabel}</p>}
           {q?.kind === 'sing' && step.type === 'q' && (
@@ -124,9 +131,10 @@ function Remote({ code }) {
           {choosing && <StopChooser data={data} now={now} />}
           <div className="row" style={{ marginTop: 10 }}>
             <button className="btn ghost" onClick={() => goTo(data, backIndex(data))} disabled={rest || i <= firstStep(data)}>Back</button>
-            {step.type !== 'rest' && !choosing && <button className="btn" style={{ flex: 1, justifyContent: 'center', fontSize: 20, minHeight: 56 }} onClick={() => goTo(data, i + 1)} disabled={rest || i >= steps.length - 1}>{step.type === 'q' ? 'Reveal the answer' : arriving ? 'Skip to the question' : nextLabel(step)}</button>}
+            {step.type !== 'rest' && !choosing && <button className="btn" style={{ flex: 1, justifyContent: 'center', fontSize: 20, minHeight: 56 }} onClick={() => rideNext(data)} disabled={rest || i >= steps.length - 1}>{ride ? ride.part === 'ready' ? 'Start the rules' : data.live.rulesAt ? 'Skip to the village' : 'Skip to the rules' : step.type === 'q' ? 'Reveal the answer' : arriving ? 'Skip to the question' : nextLabel(step)}</button>}
           </div>
-          {step.type === 'intro' && data.live.chooser && <p className="small muted">{teams.find(t => t.id === data.live.chooser)?.name} were first aboard, so they’re choosing the first stop on their phones. Press Next when everyone knows how to play.</p>}
+          {ride && <p className="small muted">{RIDE_NOTE[ride.part] ?? 'The TV is taking everyone on a train ride. When Father Christmas has welcomed everybody, a golden button appears here for you to start the rules.'}</p>}
+          {!ride && step.type === 'intro' && data.live.chooser && <p className="small muted">{teams.find(t => t.id === data.live.chooser)?.name} were first aboard, so they’re choosing the first stop on their phones. Press Next when everyone knows how to play.</p>}
           {step.type === 'rest' && <p style={{ margin: '10px 0 0' }}>The TV is waiting, and nobody can see the scores. When everyone is ready, press <strong>Finish the game</strong> at the bottom of this page.</p>}
           {arriving && <p className="small muted">{rolls ? 'The train is rolling up on the TV. When everyone is ready to begin, press Next for the first question.' : 'The TV is taking everyone into the sweet shop. It’s about 20 seconds, then press Next for the first question.'}</p>}
           {step.type === 'q' && (

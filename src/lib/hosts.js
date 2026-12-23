@@ -70,7 +70,17 @@ export const ORION = {
   snowmen: 'What do snowmen eat for breakfast? Snowflakes. I will wait.',
   snack: 'I have waited four hundred years for this train to leave. I can wait for one more trip to the snack table.',
   elves: 'What do elves learn first at school? The elf-abet.',
-  join: 'Settle in now, we are ready. If you have a phone, point its camera at the code, and follow along.',
+  seats: 'Take your seats, please. The train will not wait for stragglers. I might. But the train will not.',
+  quiet: 'Quiet in the carriages, please. The whole village is listening.',
+  phones: 'Phones at the ready, travellers. You will need one for the journey. And mittens.',
+  reindeer: 'Why did the reindeer join the railway? He was very good at following tracks. That was me. I did that.',
+  join: 'Scan the code to board the train, everyone. Point your phone’s camera at it, then tap your name.',
+  room: 'There is still room on the train. Scan the code, find your team, and climb aboard.',
+  // The grand train ride (lib/grandRide.js)
+  allaboard: 'All aboard! That is everyone. I will take the front seat. Hold on to your mittens!',
+  wave: 'Welcome to the Christmas Village. Do wave back. They have been practising all year.',
+  gates: 'And here we are. The gates of the North Pole. Locked. Hmm… did it just get colder?',
+  again: 'All aboard again! First team on the train, the choice is yours. Where shall we go first?',
   aboard: 'Splendid work, crew. You are aboard.',
 }
 

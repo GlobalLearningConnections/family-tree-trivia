@@ -41,6 +41,9 @@ import Goose from '../scenes/Goose.jsx'
 import { gooseOn } from '../lib/goose.js'
 import RollUp from '../scenes/RollUp.jsx'
 import StoryTime from '../scenes/StoryTime.jsx'
+import GrandRide, { packRide } from '../scenes/GrandRide.jsx'
+import { isRide, rideAt, rideNext, rideOn } from '../lib/grandRide.js'
+import { useRideVoices } from '../lib/rideVoices.js'
 import { Rest, TrainHome, MailboxScene, GoldenKey, Gates, Party } from '../scenes/Finale.jsx'
 import { Verdict } from '../scenes/Verdict.jsx'
 import Awards, { AwardsCard } from '../scenes/Awards.jsx'
@@ -69,6 +72,10 @@ export default function Tv() {
   useCastLive(data, go && !watching)
   useMapClock(data, now, go && !watching)
   useVerdict(data, now, go && !watching)
+  useRide(data, now, go && !watching)
+  useRideVoices(data, go && !watching)
+  const packing = go && isOpening(data) && rideOn(data?.game)
+  useEffect(() => { if (packing) packRide() }, [packing])
   useArrowKeys(data, go && !watching)
   useEffect(() => tellDesk(code.toUpperCase(), go), [code, go])
   useEffect(() => { fetchMusic() }, []) // ready before the click, so the show opens on the drums
@@ -113,7 +120,9 @@ export default function Tv() {
   const wait = !!data.live.arriving
   const rolling = !goose && rollsUp(data) && (wait || step.type === 'stop')
   const part = rolling ? arrivalPart(step.stop ?? 'express', t) : 'inside'
-  const talk = goose || step.type === 'intro' || (rolling && (wait || part !== 'inside')) ? null : lineFor(step, q, step.type === 'map' ? callsOut(data) : leadersOf(sum, teams))
+  const talk = goose || step.type === 'intro' || data.live.pullIn || (rolling && (wait || part !== 'inside')) ? null : lineFor(step, q, step.type === 'map' ? callsOut(data) : leadersOf(sum, teams))
+  const riding = isRide(data) ? rideAt(data, now) : null // the ride has its own music
+  const rideMusic = riding && (['depart', 'tour', 'leave'].includes(riding.part) ? 'train' : riding.cold ? 'cold' : 'intro')
   const gathering = step.type === 'verdict' && t >= GATHER_MS // everybody comes running, to the drums
   const travelling = part === 'ride' ? ':ride' : ''
   const bg = FINALE_BG[step.grand && step.type] ?? (step.type === 'lobby' ? 'village' : ['rollcall', 'boarding'].includes(step.type) ? 'stops/express-2' : step.stop === 'snowball' && ['q', 'reveal'].includes(step.type) ? 'stops/snowball-in' : painted ? `stops/${step.stop}-${step.type === 'stop' || painted < 2 ? 1 : 2}` : stop?.art ?? 'village')
@@ -123,7 +132,7 @@ export default function Tv() {
       <Garland />
       <JoeCue say={data.say} />
       <NarratorCue on={narratorOn(data.game)} line={talk} id={`${data.game.code}:${data.live.step}:${data.live.at}`} wait={step.type === 'lobby' && musicOn(data.game) && musicVolume(data.game) > 0 ? OVERTURE : step.type === 'map' ? OUT_MS / 1000 : 0} />
-      <Soundtrack game={data.game} step={goose ? { type: 'q' } : travelling ? { type: 'train' } : wait ? { type: 'stop' } : gathering ? { type: 'gather' } : step} q={goose ? null : q} id={`${data.live.step}:${data.live.at}${travelling}${goose ? ':goose' : gathering ? ':gather' : ''}`} />
+      <Soundtrack game={data.game} step={goose ? { type: 'q' } : travelling || rideMusic === 'train' ? { type: 'train' } : rideMusic === 'cold' ? null : wait ? { type: 'stop' } : gathering ? { type: 'gather' } : step} q={goose ? null : q} id={`${data.live.step}:${data.live.at}${travelling}${rideMusic ?? ''}${goose ? ':goose' : gathering ? ':gather' : ''}`} />
       {goose ? <Goose key={data.live.geese} line={data.live.goose.line} /> : rolling
         ? <RollUp key={data.live.at} stop={stop ?? STOPS[0]} set={SCENES[step.stop]?.set} t={t} teams={step.type === 'lobby' ? [] : trainOrder(sum, teams)} game={data.game} wait={wait}>
           {step.stop === 'jar' && <SweetShopArrival data={data} stop={stop} t={t - insideAt('jar')} />}
@@ -152,6 +161,12 @@ function useVerdict(data, now, on) {
   useEffect(() => { if (ready) goTo(data, data.live.step + 1) }, [ready, data?.live?.at]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
+// After the rules, the TV follows the train to the village map by itself.
+function useRide(data, now, on) {
+  const ready = on && !!data?.live && !isOpening(data) && isRide(data) && !!data.live.rulesAt && !!rideAt(data, now).done && current(data).steps[data.live.step + 1]?.type === 'map' && canDrive(data.game.code, data.game.settings)
+  useEffect(() => { if (ready) goTo(data, data.live.step + 1) }, [ready, data?.live?.at]) // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 // The computer's arrow keys (or a slide clicker) work like the remote's Next and Back, for a
 // host who is standing beside it. Nothing about it shows on the TV.
 function useArrowKeys(data, on) {
@@ -164,6 +179,7 @@ function useArrowKeys(data, on) {
       if (!dir || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.target.closest?.('input, textarea, select, .seal-menu')) return
       if (!d?.live || d.game.preview || isOpening(d) || !canDrive(d.game.code, d.game.settings) || resting(d)) return
       e.preventDefault()
+      if (dir > 0 && isRide(d)) return rideNext(d)
       if (dir > 0 ? canGoOn(d) : d.live.step > firstStep(d)) goTo(d, dir > 0 ? d.live.step + 1 : backIndex(d))
     }
     window.addEventListener('keydown', press)
@@ -186,7 +202,9 @@ function Screen({ data, step, q, stop, sum, now }) {
       {step.type === 'lobby' && <Lobby data={data} />}
       {step.type === 'rollcall' && <RollCall data={data} now={now} />}
       {step.type === 'boarding' && <Boarding data={data} now={now} />}
-      {step.type === 'intro' && <StoryTime key={data.live.at} t={now - data.live.at} voice={narratorOn(data.game)} />}
+      {step.type === 'intro' && (isRide(data)
+        ? <Safely key={`ride${data.live.at}`} instead={<StoryTime t={now - data.live.at} voice={narratorOn(data.game)} />}><GrandRide data={data} now={now} voice={narratorOn(data.game)} /></Safely>
+        : <StoryTime key={data.live.at} t={now - data.live.at} voice={narratorOn(data.game)} />)}
       {step.type === 'stop' && (step.stop === 'jar'
         ? <SweetShopArrival data={data} stop={stop} t={now - data.live.at} />
         : SCENES[step.stop] ? <Arrive key={data.live.at} stop={stop} set={SCENES[step.stop].set} />

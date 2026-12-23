@@ -39,7 +39,7 @@ export async function goTo(data, idx, extra, wait = 0) {
   if (!data.game.preview && !extra && rest >= 0 && data.live.step <= rest) i = Math.min(i, rest)
   const st = steps[i]
   const t = now() + wait
-  const patch = { step: i, at: t, endsAt: null, pausedLeft: null, singAt: null, playAt: null, readAt: null, studioQ: null, studioCmd: null, trainTip: null, goose: null, pick: null, maps: planOf(data).maps, ...(data.game.preview && { over: null }), q: st.type === 'q' ? st.q : null, ...extra }
+  const patch = { step: i, at: t, endsAt: null, pausedLeft: null, singAt: null, playAt: null, readAt: null, rulesAt: null, roll: null, pullIn: null, studioQ: null, studioCmd: null, trainTip: null, goose: null, pick: null, maps: planOf(data).maps, ...(data.game.preview && { over: null }), q: st.type === 'q' ? st.q : null, ...extra }
   if (st.grand && st.type === 'mailbox') {
     patch.q = SCROLLS
     // Going back to it keeps the scrolls that are in.
@@ -49,6 +49,7 @@ export async function goTo(data, idx, extra, wait = 0) {
   if (patch.maps && ['intro', 'map'].includes(st.type)) {
     patch.chooser = chooserAt({ ...data, live: { ...data.live, ...patch } }, st.stop)?.team.id ?? null
     // The first crew aboard can choose while everyone hears how to play. That choice stands.
+    if (st.type === 'map' && steps[data.live.step].type === 'intro' && data.live.rulesAt) patch.pullIn = true
     if (st.type === 'map' && steps[data.live.step].type === 'intro') { delete patch.pick; delete patch.pickAt }
   }
   if (st.type === 'q') {

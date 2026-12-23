@@ -12,7 +12,7 @@ export const WALK = at('walk-in')
 export const IDLES = [at('idle'), at('look-round')]
 // What he does while he says each recording: its address => the clip.
 export const TALKS = Object.fromEntries(
-  ['gather', 'snowmen', 'snack', 'elves', 'join'].map(id => [clipFor('express', ORION[id]), at(id)]),
+  ['gather', 'seats', 'snowmen', 'quiet', 'snack', 'phones', 'elves', 'reindeer', 'join', 'room', 'allaboard'].map(id => [clipFor('express', ORION[id]), at(id === 'join' ? 'join-2' : id)]),
 )
 // The story is one recording in three clips: [when it starts, the clip, where he stands].
 // He walks across in the second one, so that one is the whole width.

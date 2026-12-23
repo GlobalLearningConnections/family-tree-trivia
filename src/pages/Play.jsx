@@ -8,6 +8,7 @@ import { current } from '../lib/night.js'
 import { getNote, setNote, removeNote } from '../lib/demoStore.js'
 import { timeLeft, clueIndex } from '../lib/steps.js'
 import { totals, trainOrder, trainRole, scoreQuestion } from '../lib/score.js'
+import { isRide } from '../lib/grandRide.js'
 import { teamOf } from '../lib/teams.js'
 import { isAway, playing } from '../lib/family.js'
 import { STOPS } from '../lib/challenges.js'
@@ -106,7 +107,7 @@ function Live({ data, me, team, now }) {
   )
   if (step.type === 'stop' && step.stop === 'snowball' && data.game.settings.bet) return <Bet data={data} team={team} sum={sum} />
   if ((step.type === 'q' || step.type === 'reveal') && q) return <Answer key={q.id} data={data} q={q} me={me} team={team} now={now} reveal={step.type === 'reveal'} />
-  if (step.type === 'map' || (step.type === 'intro' && data.live.chooser === team.id)) return <Choosing data={data} team={team} early={step.type === 'intro'} />
+  if (step.type === 'map' || (step.type === 'intro' && !isRide(data) && data.live.chooser === team.id)) return <Choosing data={data} team={team} early={step.type === 'intro'} />
   if (step.grand) return <FinalePhone data={data} step={step} team={team} me={me} sum={sum} now={now} />
   const order = trainOrder(sum, data.teams)
   const place = order.findIndex(t => t.id === team.id)

@@ -654,6 +654,10 @@ function CoHost({ code, game }) {
         <span><strong>🚂 The train rolls up at every stop</strong> <span className="small muted">(like on the stop pages: a ride through the village and a hello before each round, about 10 seconds more per stop. Set it before you start the game)</span></span>
       </label>
       <WinnersChooseSwitch code={code} game={game} />
+      <label className="row" style={{ gap: 10, alignItems: 'center', marginTop: 10 }}>
+        <input type="checkbox" checked={game?.settings?.grandRide !== false} onChange={e => updateGame(code, { settings: { grandRide: e.target.checked } })} style={{ width: 22, height: 22 }} />
+        <span><strong>🎅 The grand train ride opening</strong> <span className="small muted">(the train tours the village, then Father Christmas welcomes everyone by name and explains the rules, about 4 minutes. Off: Conductor Orion explains how to play)</span></span>
+      </label>
       <GrandFinaleSwitch code={code} game={game} />
       <label className="row" style={{ gap: 10, alignItems: 'center', marginTop: 10 }}>
         <input type="checkbox" checked={!!game?.settings?.helperControls} onChange={e => updateGame(code, { settings: { helperControls: e.target.checked } })} style={{ width: 22, height: 22 }} />
