@@ -113,7 +113,7 @@ function TeamJar({ team, i, art, answer, reveal, points, won }) {
   const shown = has ? String(guess) : '—'
   return (
     <div className={`jar ${locked ? 'locked' : has ? 'thinking' : ''} ${reveal ? 'told' : ''} ${won ? 'won' : ''}`} style={{ '--team': team.colour, '--i': i }}
-      role="img" aria-label={`${team.name}: ${reveal ? `guessed ${shown}, ${points} points` : locked ? 'locked in' : has ? 'thinking' : 'no guess yet'}`}>
+      role="img" aria-label={`${team.name}: ${reveal ? `guessed ${shown}${points > 0 ? ', and scored' : ''}` : locked ? 'locked in' : has ? 'thinking' : 'no guess yet'}`}>
       <div className="jar-glass">
         <svg viewBox="0 0 100 124" aria-hidden="true">
           <defs>
@@ -132,7 +132,7 @@ function TeamJar({ team, i, art, answer, reveal, points, won }) {
         </svg>
         <span className="jar-label"><img src={art} alt="" /></span>
         <span className="jar-guess" style={{ fontSize: `${Math.min(1, 3.6 / Math.max(1, shown.length))}em` }}><b>{shown}</b></span>
-        {reveal && points > 0 && <span className="jar-points">+{points}</span>}
+        {reveal && points > 0 && <span className="jar-points">★</span>}
       </div>
       <span className={`jar-name ${name.length > 18 ? 'wordy' : ''}`} style={{ '--long': name.length > 18 ? Math.ceil(name.length * 0.62) : name.length }}>{name}</span>
     </div>

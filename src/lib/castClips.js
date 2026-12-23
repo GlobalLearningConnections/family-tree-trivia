@@ -1,10 +1,11 @@
 // The characters' ready-made recordings: every line that never mentions the family.
 // Files are public/voice/cast/<id>.mp3, and the id comes from the words themselves, so a
 // reworded line falls back to another voice until it's recorded again.
-import { ORION, TREE_ASK, BABY_ASK, GLOBE_ASK, SNEAK, POSE, PEER, CHEER, flashOpen, flashReveal, tillyOpen, tillyReveal, figgyOpen, figgyYourTurn, figgyReveal, PUFF_OPEN, PUFF_GASP, HELLO, PIP_MAIL, PIP_KEY, GOOSE, GOOSE_SKIP } from './hosts.js'
+import { ORION, TREE_ASK, BABY_ASK, GLOBE_ASK, SNEAK, POSE, PEER, CHEER, flashOpen, flashReveal, tillyOpen, tillyReveal, figgyOpen, figgyYourTurn, figgyReveal, PUFF_OPEN, PUFF_GASP, HELLO, PIP_MAIL, PIP_THINK, PIP_KEY, AWARDS, AWARD_TIE, AWARD_BIG_TIE, GOOSE, GOOSE_SKIP } from './hosts.js'
 import { OPEN, FIB, GENTLE, ASK, taleLine } from './crier.js'
 import { ROLL_OPEN } from './pace.js'
 import { teamClip } from './narrator.js'
+import { MASCOTS } from './mascots.js'
 
 // Lines put together from short clips, with Father Christmas naming the teams: he has every
 // mascot recorded. Each is a list of [who, address].
@@ -36,9 +37,9 @@ export function standIn(who, line) {
   return null
 }
 
-export const LINES = {
+const HOSTED = {
   express: [ROLL_OPEN, ...Object.values(ORION)],
-  pip: [PIP_MAIL, PIP_KEY],
+  pip: [PIP_MAIL, ...PIP_THINK, PIP_KEY],
   goose: [...GOOSE, GOOSE_SKIP],
   ...Object.values(HELLO).flat().reduce((all, [who, line]) => ({ ...all, [who]: [...all[who] ?? [], line] }), {}),
   tales: [...OPEN, ...FIB, GENTLE, ASK, ...[0, 1, 2].map(i => taleLine({ label: '' }, i)[0])],
@@ -48,6 +49,10 @@ export const LINES = {
   globe: [tillyOpen(), GLOBE_ASK, 'Look!', ...PEER],
   carols: ['Ahem!', 'Music, please…', 'Sing the next line!', ...CHEER, ...[5, 4, 3, 1].map(figgyReveal)],
 }
+
+// Every award line, with every mascot's name in every voice, so an award costs nothing.
+const AWARD_LINES = Object.values(AWARDS).map(({ who, lead, none }) => [who, [lead, none, AWARD_TIE, AWARD_BIG_TIE, ...MASCOTS.map(m => `${m.name}.`)]])
+export const LINES = AWARD_LINES.reduce((all, [who, lines]) => ({ ...all, [who]: [...all[who] ?? [], ...lines] }), HOSTED)
 
 // The run-throughs' pretend family (preview.js), so a run-through uses the real voices too
 // and costs nothing to watch. A long line can be made of these, sentence by sentence.
@@ -78,6 +83,8 @@ export const clipId = (who, text) => `${who}-${sayable(text).toLowerCase().repla
 
 // What has been recorded so far. Bump V after recording a line again.
 export const RECORDED = new Set([
+  ...AWARD_LINES.flatMap(([who, lines]) => lines.map(l => clipId(who, l))),
+  ...PIP_THINK.map(l => clipId('pip', l)),
   'carols-ah-a-brave-and-bold-performance-bravo-for-trying',
   'carols-ahem',
   'carols-ahem-the-penguins-your-song-is-its-beginning-to-look-a-lot-l',

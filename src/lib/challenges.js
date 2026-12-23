@@ -76,12 +76,12 @@ const ALL_STOPS = [
   {
     id: 'mailbox', name: 'The Enchanted Mailbox', place: 'The Village Gate', art: 'gate',
     kind: 'finale', scored: false,
-    what: 'Every team posts its Memory Scroll. The mailbox counts them up and drops the Golden Key to the winners.',
+    what: 'Every team adds up its own points, then drops its scroll in the mailbox. Pip decides who saved Christmas.',
   },
   {
     id: 'northpole', name: 'Welcome to the North Pole', place: 'The whole village', art: 'moon',
     kind: 'awards', scored: false,
-    what: 'The village becomes the North Pole, and presents are opened one at a time to reveal the winners and prizes.',
+    what: 'The village becomes the North Pole, then it’s time for Santa’s Awards, where each character says who won their game.',
   },
 ]
 

@@ -12,6 +12,7 @@ import { flashReveal, tillyReveal, figgyOpen, figgyYourTurn, puffReveal } from '
 import { winnersOf } from './score.js'
 import { timeLeft } from './steps.js'
 import { ROLL_OPEN } from './pace.js'
+import { awardNames } from './awards.js'
 import { readingOf } from './reading.js'
 
 const listNames = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`)
@@ -55,6 +56,8 @@ const AHEAD = 8 // screens
 export function comingUp(data) {
   if (!data?.live || !data.deck) return []
   const { step, q: open } = current(data)
+  // From the Golden Key on, nothing can change who won what.
+  if (['key', 'gates', 'northpole', 'awards'].includes(step.type)) return awardNames(data)
   return puffAhead(data, step, open).concat(knownAhead(data).slice(0, AHEAD).flatMap(s => {
     if (s.type === 'rollcall') return rollLines(data).flat().filter(l => l !== ROLL_OPEN).map(l => ['express', l])
     if (s.type !== 'q') return []

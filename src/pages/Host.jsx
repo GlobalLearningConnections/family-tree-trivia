@@ -615,7 +615,7 @@ function WinnersChooseSwitch({ code, game }) {
 // Off gives the short ending. It can't change once the finale has begun.
 function GrandFinaleSwitch({ code, game }) {
   const data = useGame(code)
-  const on = grandOn(game), late = !!data?.live && ['rest', 'home', 'mailbox', 'key', 'gates', 'northpole', 'awards'].includes(current(data).step.type)
+  const on = grandOn(game), late = !!data?.live && ['rest', 'home', 'mailbox', 'verdict', 'key', 'gates', 'northpole', 'awards'].includes(current(data).step.type)
   return (
     <label className="row" style={{ gap: 10, alignItems: 'center', marginTop: 10 }}>
       <input type="checkbox" checked={on} disabled={late} onChange={e => updateGame(code, { settings: { grandFinale: e.target.checked } })} style={{ width: 22, height: 22 }} />

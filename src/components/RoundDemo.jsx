@@ -10,7 +10,7 @@ import { runTick } from '../lib/runThrough.js'
 import { stopPictures } from '../lib/stopArt.js'
 import { STOPS } from '../lib/challenges.js'
 
-const LABEL = { lobby: 'Waiting room', rollcall: 'Roll call', boarding: 'Boarding the train', intro: 'How to play', stop: 'The train arrives', q: 'Question', reveal: 'Answer and points', train: 'All aboard the train', mailbox: 'The mailbox', key: 'The golden key', gates: 'Through the gates', northpole: 'North Pole', awards: 'Awards' }
+const LABEL = { lobby: 'Waiting room', rollcall: 'Roll call', boarding: 'Boarding the train', intro: 'How to play', stop: 'The train arrives', q: 'Question', reveal: 'Answer and points', train: 'All aboard the train', mailbox: 'The mailbox', verdict: 'Pip thinks it over', key: 'The golden key', gates: 'Through the gates', northpole: 'North Pole', awards: 'Santa’s Awards' }
 
 // Watch the round play, right on the stop's page: the real TV, game master phone and player
 // phone, played by this village's own people (or a pretend family) in this browser only.

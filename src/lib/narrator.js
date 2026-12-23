@@ -6,14 +6,14 @@ import { MASCOTS } from './mascots.js'
 import { helloOf } from './hosts.js'
 
 const BASE = import.meta.env.BASE_URL
-const V = 4
+const V = 5
 let audio = null
 let last = ''
 let joe = null // the sound board line being said now
 let hush = () => {} // stops the character who is talking, so Joe can step in
 let queued = null // a screen's line, waiting for it to finish
 
-export const LINES = new Set(['lobby', 'boarding', 'intro', 'reveal', 'mailbox', 'key', 'northpole', 'awards',
+export const LINES = new Set(['lobby', 'boarding', 'intro', 'reveal', 'mailbox', 'key', 'northpole', 'awards', 'awards-end',
   'stop-letters', 'stop-lightup', 'stop-trim', 'stop-tales', 'stop-jar', 'stop-portraits', 'stop-globe', 'stop-carols', 'stop-likely', 'stop-ice', 'stop-snowball',
   'q-letters', 'q-letters-mem', 'q-lightup', 'q-trim', 'q-tales', 'q-jar', 'q-portraits', 'q-globe', 'q-likely', 'q-ice', 'q-snowball',
   'train-lead', 'train-tie', 'train-go', ...MASCOTS.map(m => 'team-' + m.id)])
@@ -29,6 +29,9 @@ export const plainAsk = q => {
   const key = q.stop === 'letters' && q.remembering ? 'q-letters-mem' : 'q-' + q.stop
   return LINES.has(key) ? `${BASE}voice/narrator/${key}.mp3?v=${V}` : null
 }
+
+// The very last words of the night, after the awards.
+export const GOODNIGHT = { line: 'Merry Christmas to all, and to all a good night!', src: `${BASE}voice/narrator/awards-end.mp3?v=${V}` }
 
 export const narratorOn = game => game?.settings?.narrator !== false
 
@@ -66,7 +69,7 @@ export function lineFor(step, q, leaders) {
   if (step.type === 'mailbox') return null // Pip's
   if (step.grand) {
     if (step.type === 'key') return ['key', ...teamClips(leaders ?? [])].join('+')
-    if (['rest', 'home', 'gates'].includes(step.type)) return null
+    if (['rest', 'home', 'verdict', 'gates'].includes(step.type)) return null
   }
   return step.type
 }

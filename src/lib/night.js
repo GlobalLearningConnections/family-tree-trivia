@@ -4,7 +4,7 @@ import { screenOf } from './ops.js'
 import { now } from './clock.js'
 import { makeSteps } from './steps.js'
 import { totals, trainOrder } from './score.js'
-import { grandOn, restIndex } from './finale.js'
+import { grandOn, restIndex, SCROLLS } from './finale.js'
 import { planOf, chooserAt, choiceAt } from './chooseStop.js'
 
 const OPENED = 3 // how to play
@@ -35,6 +35,11 @@ export async function goTo(data, idx, extra, wait = 0) {
   const st = steps[i]
   const t = now() + wait
   const patch = { step: i, at: t, endsAt: null, pausedLeft: null, singAt: null, playAt: null, readAt: null, studioQ: null, studioCmd: null, trainTip: null, goose: null, pick: null, maps: planOf(data).maps, ...(data.game.preview && { over: null }), q: st.type === 'q' ? st.q : null, ...extra }
+  if (st.grand && st.type === 'mailbox') {
+    patch.q = SCROLLS
+    // Going back to it keeps the scrolls that are in.
+    if (data.live.step < i) { const { [SCROLLS]: _, ...votes } = data.live.votes ?? {}; Object.assign(patch, { votes, dropped: null }) }
+  }
   Object.assign(patch, { chooser: null, more: null, nudge: null, pickAt: null })
   if (patch.maps && ['intro', 'map'].includes(st.type)) {
     patch.chooser = chooserAt({ ...data, live: { ...data.live, ...patch } }, st.stop)?.team.id ?? null
@@ -70,7 +75,12 @@ export const firstStep = data => (data.live.opening ? OPENED : 0)
 // The host's button. It works at any time, and remembers where the night was in case it was
 // pressed by mistake.
 export const finishGame = data => goTo(data, restIndex(current(data).steps) + 1, { finishFrom: data.live.step })
-export const backIndex = data => (current(data).step.type === 'home' ? data.live.finishFrom : null) ?? data.live.step - 1
+export function backIndex(data) {
+  const { step } = current(data), i = data.live.step
+  if (step.type === 'home') return data.live.finishFrom ?? i - 1
+  // Pip's thinking runs on to the key by itself, so Back goes to the mailbox before it.
+  return step.grand && step.type === 'key' ? i - 2 : i - 1
+}
 
 // Skip a question: jump past its reveal without scoring it.
 export function skipIndex(data) {

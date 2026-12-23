@@ -20,7 +20,7 @@ import FinishCard from '../components/FinishCard.jsx'
 import { choiceAt } from '../lib/chooseStop.js'
 import { isOpening } from '../lib/opening.js'
 import HostOpening from '../opening/HostOpening.jsx'
-import { isFinal } from '../lib/finale.js'
+import { isFinal, isIn, waitingFor, nextLabel } from '../lib/finale.js'
 import StopChooser from '../components/StopChooser.jsx'
 import SingNudge from '../components/SingNudge.jsx'
 import { inDesk, ownScreen } from '../lib/watch.js'
@@ -28,7 +28,7 @@ import SpoilerButton from '../components/SpoilerButton.jsx'
 import { gooseOn } from '../lib/goose.js'
 import SoundBoard from '../components/SoundBoard.jsx'
 
-const STEP_LABEL = { lobby: 'Lobby: everyone joins', rollcall: 'Roll call: Conductor Orion reads out the captains', boarding: 'Captains board: team photos and names', intro: 'Christmas Eve Express: how to play', map: 'The village map', stop: 'Arrive at a new stop', q: 'Question open', reveal: 'Answer revealed', train: 'All aboard: the train leaderboard', mailbox: 'The Enchanted Mailbox reads the scrolls', key: 'The Golden Key', rest: 'That was the last question!', home: 'The train goes back to town', gates: 'Through the gates to the North Pole', northpole: 'Welcome to the North Pole', awards: 'Opening the presents' }
+const STEP_LABEL = { lobby: 'Lobby: everyone joins', rollcall: 'Roll call: Conductor Orion reads out the captains', boarding: 'Captains board: team photos and names', intro: 'Christmas Eve Express: how to play', map: 'The village map', stop: 'Arrive at a new stop', q: 'Question open', reveal: 'Answer revealed', train: 'All aboard: the train leaderboard', mailbox: 'The teams count up and drop in their scrolls', verdict: 'Pip decides who saved Christmas', key: 'The Golden Key', rest: 'That was the last question!', home: 'The train goes back to town', gates: 'Through the gates to the North Pole', northpole: 'Welcome to the North Pole', awards: 'Santa’s Awards' }
 
 export default function Gm() {
   const code = useParams().code.toUpperCase()
@@ -46,6 +46,7 @@ function Remote({ code }) {
   const data = useGame(code)
   const now = useNow(500)
   const [peek, setPeek] = useState(null) // the answer the host uncovered on the computer
+  const [scores, setScores] = useState(false) // the scores, uncovered on the computer
   const [fix, setFix] = useState({ team: '', points: 1, reason: '' })
   if (data === undefined) return <div className="scene" />
   const key = keyState(code)
@@ -70,6 +71,8 @@ function Remote({ code }) {
   const rest = !data.game.preview && resting(data, now)
   const main = gmRole(code) === 'main'
   const goose = gooseOn(data, clockNow())
+  // The computer's screen may be the one on the television, so nothing secret shows by itself.
+  const covered = inDesk && !ownScreen() && !scores && !isFinal(step)
   return (
     <div className="scene">
       <div className="wrap" style={{ maxWidth: 760 }}>
@@ -120,7 +123,7 @@ function Remote({ code }) {
           {choosing && <StopChooser data={data} now={now} />}
           <div className="row" style={{ marginTop: 10 }}>
             <button className="btn ghost" onClick={() => goTo(data, backIndex(data))} disabled={rest || i <= firstStep(data)}>Back</button>
-            {step.type !== 'rest' && !choosing && <button className="btn" style={{ flex: 1, justifyContent: 'center', fontSize: 20, minHeight: 56 }} onClick={() => goTo(data, i + 1)} disabled={rest || i >= steps.length - 1}>{step.type === 'q' ? 'Reveal the answer' : arriving ? 'Skip to the question' : 'Next'}</button>}
+            {step.type !== 'rest' && !choosing && <button className="btn" style={{ flex: 1, justifyContent: 'center', fontSize: 20, minHeight: 56 }} onClick={() => goTo(data, i + 1)} disabled={rest || i >= steps.length - 1}>{step.type === 'q' ? 'Reveal the answer' : arriving ? 'Skip to the question' : nextLabel(step)}</button>}
           </div>
           {step.type === 'intro' && data.live.chooser && <p className="small muted">{teams.find(t => t.id === data.live.chooser)?.name} were first aboard, so they’re choosing the first stop on their phones. Press Next when everyone knows how to play.</p>}
           {step.type === 'rest' && <p style={{ margin: '10px 0 0' }}>The TV is waiting, and nobody can see the scores. When everyone is ready, press <strong>Finish the game</strong> at the bottom of this page.</p>}
@@ -140,6 +143,19 @@ function Remote({ code }) {
               <button className="btn ghost small" aria-pressed={!!data.live.trainTip} onClick={() => setLive(code, { trainTip: !data.live.trainTip })}>🚂 {data.live.trainTip ? 'Hide the train order from the TV' : 'Explain the train order on the TV'}</button>
             </div>
           )}
+          {step.grand && step.type === 'mailbox' && (
+            <div className="scrolls-in">
+              <p style={{ margin: '10px 0 4px' }}><strong>{teams.length - waitingFor(data).length} of {teams.length} scrolls are in.</strong> Each team adds up its points on its phones, then drops its scroll in. You don’t have to wait for everyone.</p>
+              {teams.map(t => (
+                <div key={t.id} className="row" style={{ justifyContent: 'space-between', borderLeft: `6px solid ${t.colour}`, paddingLeft: 8, marginTop: 4, minHeight: 40, flexWrap: 'nowrap' }}>
+                  <span>{t.name}{isIn(data.live, t) ? ' · ✓ in the mailbox' : ' · adding it up'}</span>
+                  {!isIn(data.live, t) && <button className="btn ghost small" style={{ flex: 'none' }} onClick={() => setLive(code, { dropped: { ...data.live.dropped, [t.id]: true } })}>Drop it for them</button>}
+                </div>
+              ))}
+            </div>
+          )}
+          {step.type === 'verdict' && <p className="small muted">Pip thinks for about half a minute, then everyone gathers and the winner comes up by itself. Press the button to go straight there.</p>}
+          {step.type === 'awards' && <p className="small muted">The awards open by themselves, one after another, and each character says who won their game.</p>}
           {step.type === 'boarding' && (
             <div style={{ marginTop: 10 }}>
               <p className="small muted">Captains pick a name, then send a photo. Teams join the train in the order their photos arrive. If a captain is stuck, board them yourself and they can still add a photo and name after.</p>
@@ -155,12 +171,13 @@ function Remote({ code }) {
             </div>
           )}
           <NudgeRow data={data} now={now} />
-          {pts && <p className="small">Points: {teams.map(t => `${t.name} ${pts[t.id] > 0 ? '+' : ''}${pts[t.id]}`).join(' · ')}</p>}
+          {pts && !covered && <p className="small">Points: {teams.map(t => `${t.name} ${pts[t.id] > 0 ? '+' : ''}${pts[t.id]}`).join(' · ')}</p>}
         </div>
         {drive && <SoundBoard data={data} open={step.type === 'lobby'} />}
         <div className="paper">
           <h3>Scores</h3>
-          {trainOrder(sum, teams).map((t, k, order) => <div key={t.id} className="row" style={{ justifyContent: 'space-between' }}><span><span style={{ display: 'inline-block', width: 14, height: 14, borderRadius: 99, background: t.colour, marginRight: 8 }} />{t.name}{trainRole(sum, order, k) ? ` (${trainRole(sum, order, k)})` : ''}</span><strong>{sum[t.id]}</strong></div>)}
+          {covered && <button type="button" className="btn ghost small" onClick={() => setScores(true)}>Covered. Tap to see them</button>}
+          {!covered && trainOrder(sum, teams).map((t, k, order) => <div key={t.id} className="row" style={{ justifyContent: 'space-between' }}><span><span style={{ display: 'inline-block', width: 14, height: 14, borderRadius: 99, background: t.colour, marginRight: 8 }} />{t.name}{trainRole(sum, order, k) ? ` (${trainRole(sum, order, k)})` : ''}</span><strong>{sum[t.id]}</strong></div>)}
           {isFinal(step) ? <p className="small muted">The scores are final now. To change one, go Back to the mailbox.</p> : <><form className="row" style={{ marginTop: 12 }} onSubmit={e => { e.preventDefault(); if (fix.team && fix.reason.trim()) { adjustScore(code, fix.team, Number(fix.points), fix.reason.trim()); setFix({ team: '', points: 1, reason: '' }) } }}>
             <select aria-label="Team" value={fix.team} onChange={e => setFix({ ...fix, team: e.target.value })} style={{ width: 'auto' }}><option value="">Give points to…</option>{teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
             <input aria-label="Points" type="number" min="1" max="10" value={fix.points} onChange={e => setFix({ ...fix, points: e.target.value })} style={{ width: 70 }} />

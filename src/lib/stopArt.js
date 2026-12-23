@@ -18,7 +18,7 @@ export const PAINTED = {
 
 // When a painting is replaced, bump its number here so browsers and phones fetch
 // the new one instead of showing the copy they saved earlier.
-const REVISED = { 'tales-3': 2, 'northpole-1': 2, 'northpole-2': 2, 'northpole-3': 2 }
+const REVISED = { 'mailbox-1': 2, 'tales-3': 2, 'northpole-1': 2, 'northpole-2': 2, 'northpole-3': 2 }
 
 // Three pictures for every stop's page. The station's third shows the train rolling in. The
 // snowball and mailbox borrow close-ups of the village paintings until they get their own.
@@ -30,6 +30,8 @@ const PAGE = {
 }
 
 const version = f => (REVISED[f] ? `?v=${REVISED[f]}` : '')
+
+export const stopArt = name => `${import.meta.env.BASE_URL}art/stops/${name}.jpg${version(name)}`
 
 export function stopPictures(id) {
   const base = import.meta.env.BASE_URL

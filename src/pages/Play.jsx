@@ -88,6 +88,9 @@ function Shell({ children, colour }) {
   )
 }
 
+// The short ending says the scores from the Golden Key on. Until then they're a secret.
+const ENDED = ['key', 'northpole', 'awards']
+
 function Live({ data, me, team, now }) {
   const { step, q } = current(data)
   const stop = STOPS.find(s => s.id === step.stop)
@@ -104,7 +107,7 @@ function Live({ data, me, team, now }) {
   if (step.type === 'stop' && step.stop === 'snowball' && data.game.settings.bet) return <Bet data={data} team={team} sum={sum} />
   if ((step.type === 'q' || step.type === 'reveal') && q) return <Answer key={q.id} data={data} q={q} me={me} team={team} now={now} reveal={step.type === 'reveal'} />
   if (step.type === 'map' || (step.type === 'intro' && data.live.chooser === team.id)) return <Choosing data={data} team={team} early={step.type === 'intro'} />
-  if (step.grand) return <FinalePhone data={data} step={step} team={team} sum={sum} now={now} />
+  if (step.grand) return <FinalePhone data={data} step={step} team={team} me={me} sum={sum} now={now} />
   const order = trainOrder(sum, data.teams)
   const place = order.findIndex(t => t.id === team.id)
   const role = trainRole(sum, order, place)
@@ -112,7 +115,9 @@ function Live({ data, me, team, now }) {
     <div className="paper" style={{ marginTop: 12, textAlign: 'center' }}>
       {stop && <><div className="small muted">{stop.place}</div><h2>{stop.name}</h2></>}
       {step.type === 'lobby' && <h2>You're in! Watch the TV.</h2>}
-      <p style={{ fontSize: 20 }}>Your team has <strong>{sum[team.id]}</strong> points{role === 'Conductor' ? ' and is the Conductor!' : role === 'Caboose' ? ' and is riding the Caboose.' : `, car ${place + 1} on the train.`}</p>
+      {ENDED.includes(step.type)
+        ? <p style={{ fontSize: 20 }}>Your team has <strong>{sum[team.id]}</strong> points!</p>
+        : step.type !== 'mailbox' && <p style={{ fontSize: 20 }}>{role === 'Conductor' ? <>Your team is the <strong>Conductor!</strong></> : role === 'Caboose' ? <>Your team is riding the <strong>Caboose.</strong></> : <>Your team is in <strong>car {place + 1}</strong> of {order.length}.</>}</p>}
       <p className="muted">Eyes on the TV!</p>
     </div>
   )
@@ -176,7 +181,7 @@ function Answer({ data, q, me, team, now, reveal }) {
   const lock = () => answer(code, q.id, team.id, q.kind === 'number' ? (num !== '' ? num : a?.value) : a?.value ?? (q.kind === 'order' ? order : num), { locked: true, by: me.id, clue: q.kind === 'clues' ? clue : a?.clue })
   if (reveal) {
     const pts = scoreQuestion(q, data.live.answers[q.id], data.teams, data.live.votes[q.id], data.live.bets)[team.id]
-    return <div className="paper" style={{ marginTop: 12, textAlign: 'center' }}><h2>{pts > 0 ? `+${pts} for ${team.name}!` : pts < 0 ? `${pts} points` : 'Not this time'}</h2><p className="muted">Look at the TV for the answer.</p></div>
+    return <div className="paper" style={{ marginTop: 12, textAlign: 'center' }}><h2>{pts > 0 ? `You got it, ${team.name}!` : 'Not this time'}</h2><p className="muted">Look at the TV for the answer.</p></div>
   }
   if (q.kind === 'sing') {
     const singing = data.live.singAt != null

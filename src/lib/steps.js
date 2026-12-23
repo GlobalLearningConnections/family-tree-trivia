@@ -19,7 +19,7 @@ export function makeSteps(deck, grand = false, { maps = false, route = [] } = {}
   }
   if (grand) {
     const g = (type, stop) => ({ type, ...(stop && { stop }), grand: true })
-    steps.push(g('rest'), g('home'), g('mailbox', 'mailbox'), g('key', 'mailbox'), g('gates', 'northpole'), g('northpole', 'northpole'), g('awards', 'northpole'))
+    steps.push(g('rest'), g('home'), g('mailbox', 'mailbox'), g('verdict', 'mailbox'), g('key', 'mailbox'), g('gates', 'northpole'), g('northpole', 'northpole'), g('awards', 'northpole'))
     return steps
   }
   steps.push({ type: 'mailbox', stop: 'mailbox' }, { type: 'key', stop: 'mailbox' }, { type: 'northpole', stop: 'northpole' }, { type: 'awards', stop: 'northpole' })
