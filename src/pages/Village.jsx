@@ -9,12 +9,11 @@ import { isHost, canDrive } from '../lib/store.js'
 import { STOPS } from '../lib/challenges.js'
 import { stopPictures } from '../lib/stopArt.js'
 import { readiness, startFresh } from '../lib/start.js'
-import { BUILDINGS, KEEPERS, STATION_BUTTON, MAP_W, MAP_H } from '../lib/villageMap.js'
+import { BUILDINGS, KEEPERS, STATION_BUTTON, MAP_W, MAP_H, MAP_ART, placeOf, pieceOf, signOf } from '../lib/villageMap.js'
 import Keeper from '../components/Keeper.jsx'
 import Snowfall from '../components/Snowfall.jsx'
 import '../village.css'
 
-const MAP = `${import.meta.env.BASE_URL}art/village-map.jpg`
 const pct = (n, of) => `${(n / of) * 100}%`
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -112,21 +111,17 @@ function Map({ family, to, onPick, top, station }) {
     <main className={`vmap${into ? ' going' : ''}`}>
       <div className="vmap-view" ref={view} onScroll={e => { left[family] = e.currentTarget.scrollLeft }}>
         <div className="vmap-town" style={{ '--w': `${w}px`, ...zoom }}>
-          <img className="vmap-art" src={MAP} alt="" draggable={false} />
+          <img className="vmap-art" src={MAP_ART} alt="" draggable={false} />
           <div className="vmap-title">
             <h1><span style={{ fontSize: `${Math.min(1, 15 / family.length)}em` }}>The {family}</span> <b>Christmas Village</b></h1>
             {top && <div className="vmap-gold small">{top}</div>}
           </div>
           {STOPS.filter(s => BUILDINGS[s.id]).map(s => {
-            const { box: [x, y, bw, bh], sign } = BUILDINGS[s.id]
-            const place = { left: pct(x, MAP_W), top: pct(y, MAP_H), width: pct(bw, MAP_W), height: pct(bh, MAP_H) }
-            // The building's own piece of the painting, which lifts when you point at it.
-            const piece = { backgroundImage: `url(${MAP})`, backgroundSize: `${pct(MAP_W, bw)} ${pct(MAP_H, bh)}`, backgroundPosition: `${pct(x, MAP_W - bw)} ${pct(y, MAP_H - bh)}` }
             const Tag = onPick ? 'button' : Link
             return (
-              <Tag key={s.id} {...(onPick ? { type: 'button' } : { to: to(s) })} className="vmap-spot" style={place} onClick={e => enter(e, s)}>
-                <span className="vmap-building"><i style={piece} /></span>
-                <span className="vmap-sign" style={{ left: pct(sign[0] - x, bw), top: pct(sign[1] - y, bh) }}>{s.name}</span>
+              <Tag key={s.id} {...(onPick ? { type: 'button' } : { to: to(s) })} className="vmap-spot" style={placeOf(s.id)} onClick={e => enter(e, s)}>
+                <span className="vmap-building"><i style={pieceOf(s.id)} /></span>
+                <span className="vmap-sign" style={signOf(s.id)}>{s.name}</span>
               </Tag>
             )
           })}

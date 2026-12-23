@@ -4,6 +4,7 @@
 import { useEffect, useLayoutEffect } from 'react'
 import { isHost, recordCast, recordJoe } from './store.js'
 import { current } from './night.js'
+import { knownAhead } from './chooseStop.js'
 import { setLiveVoice } from './hostVoice.js'
 import { clipFor, sayable, assembled } from './castClips.js'
 import { levelBlob } from './level.js'
@@ -53,9 +54,8 @@ export function puffAhead(data, step, q) {
 const AHEAD = 8 // screens
 export function comingUp(data) {
   if (!data?.live || !data.deck) return []
-  const { steps, step, q: open } = current(data)
-  const i = data.live.step ?? 0
-  return puffAhead(data, step, open).concat(steps.slice(i, i + AHEAD).flatMap(s => {
+  const { step, q: open } = current(data)
+  return puffAhead(data, step, open).concat(knownAhead(data).slice(0, AHEAD).flatMap(s => {
     if (s.type === 'rollcall') return rollLines(data).flat().filter(l => l !== ROLL_OPEN).map(l => ['express', l])
     if (s.type !== 'q') return []
     return familyLines(data.deck.find(q => q.id === s.q), data.teams)

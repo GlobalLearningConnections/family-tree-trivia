@@ -49,7 +49,7 @@ export function sceneFor(step, q) {
     case 'awards': return grand(0.55)
     case 'rollcall': case 'boarding': case 'intro': return ride(0.35)
     case 'mailbox': return ride(0.4)
-    case 'stop': return ride(0.45)
+    case 'map': case 'stop': return ride(0.45)
     default: return ride(0.35)
   }
 }

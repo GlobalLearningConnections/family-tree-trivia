@@ -1,0 +1,24 @@
+/* The village map on the TV between rounds. --w is how wide the map is drawn. */
+.night-map { --w: min(100vw, calc((100vh - var(--head)) * 1.7778)); --head: 15vh; position: absolute; inset: 0; overflow: hidden; background: #1c1240; display: flex; flex-direction: column; align-items: center }
+.night-far { position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: cover; filter: blur(26px) brightness(.42) }
+.night-head { position: relative; z-index: 3; flex: none; box-sizing: border-box; height: var(--head); padding-top: 3.6vh; display: flex; align-items: center; justify-content: center; gap: 1.4vw; text-align: center; color: #ffe3a0; text-shadow: 0 2px 0 #3a1746, 0 0 18px rgba(255,190,80,.5); animation: night-in .6s both }
+.night-head strong { display: block; font: 400 5.4vh/1.1 'Berkshire Swash', serif; white-space: nowrap }
+.night-head em { font-style: normal; color: #fff; border-bottom: .6vh solid var(--team) }
+.night-head span { display: block; margin-top: .7vh; font: 700 3vh/1.1 'Baloo 2', sans-serif; color: #fff }
+.night-head img { height: 11.6vh; filter: drop-shadow(0 0 10px rgba(255,220,140,.7)) }
+@keyframes night-in { from { opacity: 0; transform: translateY(-2vh) } }
+.night-frame { position: relative; z-index: 2; flex: none; width: var(--w); -webkit-mask: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); mask: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent) }
+.night-dark { position: absolute; z-index: 1 }
+.night-dark.going-out { animation: night-out 1.5s linear var(--out) both }
+@keyframes night-out { 0% { opacity: 0 } 6% { opacity: .7 } 12% { opacity: .1 } 24% { opacity: .1 } 30% { opacity: .85 } 38% { opacity: .2 } 55% { opacity: .3 } 100% { opacity: 1 } }
+/* The laptop's mouse, left lying anywhere, lights nothing up. */
+.night-town { pointer-events: none }
+.night-spot .vmap-sign { font-size: calc(var(--w) * .0142) }
+.night-spot.done .vmap-sign { color: #cfc4f0; background: rgba(38,26,84,.85); border-color: #6d5fa8; box-shadow: none; font-size: calc(var(--w) * .0118) }
+.night-spot.later .vmap-sign { color: #ffe3a0; background: rgba(58,23,70,.9); font-size: calc(var(--w) * .0118) }
+.night-spot.picked { z-index: 4 }
+.night-spot.picked .vmap-building::before { opacity: 1; animation: night-glow 1.4s ease-in-out infinite alternate }
+.night-spot.picked .vmap-building i { opacity: 1; transform: scale(1.1) }
+.night-spot.picked .vmap-sign { transform: translate(-50%, -50%) scale(1.25); background: linear-gradient(#ffe08a, #f2ae2e); border-color: #fff3c4; box-shadow: 0 0 1.4em rgba(255,201,74,.95) }
+@keyframes night-glow { from { opacity: .55 } }
+@media (prefers-reduced-motion: reduce) { .night-map * { animation-duration: .01s !important } }

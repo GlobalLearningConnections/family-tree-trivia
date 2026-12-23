@@ -4,9 +4,10 @@ import { now } from './clock.js'
 import { makeSteps } from './steps.js'
 import { totals, trainOrder } from './score.js'
 import { grandOn, restIndex } from './finale.js'
+import { planOf } from './chooseStop.js'
 
 export function current(data) {
-  const steps = makeSteps(data.deck ?? [], grandOn(data.game))
+  const steps = makeSteps(data.deck ?? [], grandOn(data.game), planOf(data))
   const step = steps[data.live?.step ?? 0] ?? steps[0]
   const q = step.q ? data.deck.find(x => x.id === step.q) : null
   return { steps, step, q }
@@ -24,7 +25,7 @@ export async function goTo(data, idx, extra) {
   if (!data.game.preview && !extra && rest >= 0 && data.live.step <= rest) i = Math.min(i, rest)
   const st = steps[i]
   const t = now()
-  const patch = { step: i, at: t, endsAt: null, pausedLeft: null, singAt: null, playAt: null, readAt: null, studioQ: null, studioCmd: null, trainTip: null, ...(data.game.preview && { over: null }), q: st.type === 'q' ? st.q : null, ...extra }
+  const patch = { step: i, at: t, endsAt: null, pausedLeft: null, singAt: null, playAt: null, readAt: null, studioQ: null, studioCmd: null, trainTip: null, pick: null, maps: planOf(data).maps, ...(data.game.preview && { over: null }), q: st.type === 'q' ? st.q : null, ...extra }
   if (st.type === 'q') {
     const q = data.deck.find(x => x.id === st.q)
     patch.endsAt = t + q.seconds * 1000

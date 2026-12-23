@@ -10,6 +10,7 @@ import { teamOf } from '../lib/teams.js'
 import { isAway, playing } from '../lib/family.js'
 import { STOPS } from '../lib/challenges.js'
 import { useNow } from '../lib/useNow.js'
+import { choiceAt } from '../lib/chooseStop.js'
 import { FinalePhone } from '../components/MemoryScroll.jsx'
 import Garland from '../components/Garland.jsx'
 
@@ -69,6 +70,7 @@ function Live({ data, me, team, now }) {
   if (!team) return <div className="paper" style={{ marginTop: 12 }}>{isAway(me) ? 'You’re marked as not coming tonight. If you’re here, ask your game master to put you on a team.' : 'You’re watching! You aren’t on a team, so enjoy the show.'}</div>
   if (step.type === 'stop' && step.stop === 'snowball' && data.game.settings.bet) return <Bet data={data} team={team} sum={sum} />
   if ((step.type === 'q' || step.type === 'reveal') && q) return <Answer key={q.id} data={data} q={q} me={me} team={team} now={now} reveal={step.type === 'reveal'} />
+  if (step.type === 'map') return <Choosing data={data} team={team} />
   if (step.grand) return <FinalePhone data={data} step={step} team={team} sum={sum} now={now} />
   const order = trainOrder(sum, data.teams)
   const place = order.findIndex(t => t.id === team.id)
@@ -78,6 +80,20 @@ function Live({ data, me, team, now }) {
       {stop && <><div className="small muted">{stop.place}</div><h2>{stop.name}</h2></>}
       {step.type === 'lobby' && <h2>You're in! Watch the TV.</h2>}
       <p style={{ fontSize: 20 }}>Your team has <strong>{sum[team.id]}</strong> points{role === 'Conductor' ? ' and is the Conductor!' : role === 'Caboose' ? ' and is riding the Caboose.' : `, car ${place + 1} on the train.`}</p>
+      <p className="muted">Eyes on the TV!</p>
+    </div>
+  )
+}
+
+// The village map is on the TV. The team that won says where to go next, and the host taps it.
+function Choosing({ data, team }) {
+  const { choices, picked, chooser, final } = choiceAt(data)
+  const next = STOPS.find(s => s.id === picked)
+  const ours = chooser?.team.id === team.id && !final && choices.length > 1
+  return (
+    <div className="paper" style={{ marginTop: 12, textAlign: 'center' }}>
+      <h2>{next ? `Next stop: ${next.name}` : ours ? 'Your team chooses!' : choices.length ? `${chooser.team.name} are choosing` : 'The village is dark'}</h2>
+      {ours && !next && <p style={{ fontSize: 20 }}>Where should the train go next? Agree on a building and shout it out!</p>}
       <p className="muted">Eyes on the TV!</p>
     </div>
   )

@@ -1,0 +1,13 @@
+/* The host's list of buildings (StopChooser.jsx). */
+.chooser p { margin: 6px 0 10px }
+.chooser-who { display: block; font: 400 26px/1.2 'Berkshire Swash', serif; color: var(--red) }
+.chooser-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px }
+.chooser-grid button { display: grid; align-content: start; padding: 0 0 8px; overflow: hidden; border: 3px solid #d9bd86; border-radius: 14px; background: #fffaea; color: var(--ink); font: 600 14px/1.25 'Baloo 2', sans-serif; text-align: center; cursor: pointer }
+.chooser-grid i { display: block; aspect-ratio: 4 / 3; margin-bottom: 6px }
+.chooser-grid strong { font-size: 17px; padding: 0 6px }
+.chooser-grid span { padding: 0 6px; opacity: .75 }
+.chooser-grid [aria-pressed=true] { border-color: var(--red); background: #ffe9ae; box-shadow: 0 0 0 3px var(--gold) }
+.chooser-done { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px }
+.chooser-done span { width: 74px; font-size: 12px; line-height: 1.2; text-align: center; opacity: .8 }
+.chooser-done img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: #1c1440; margin-bottom: 3px }
+.chooser-go { width: 100%; justify-content: center; margin-top: 14px; font-size: 21px; min-height: 60px }
