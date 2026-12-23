@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react'
 import book from './puppets.json'
 
-export const LIVE = ['flashbulb']
+export const LIVE = ['flashbulb', 'crier', 'pip', 'figgy', 'flipflop', 'hoot', 'tilly', 'puff', 'wick', 'bristle']
 
 const nameOf = art => art.split('/').pop()
 export const picturesOf = ({ parts, faces }) => [
