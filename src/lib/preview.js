@@ -87,6 +87,7 @@ async function build(real, stopId, { players, subs, teams, pics, me, samples }, 
   const start = startStep(steps, stopId)
   const photos = Object.fromEntries(await Promise.all(teams.map(async t => [t.id, await crewPhoto(pics[t.id])])))
   game.preview.start = start
+  game.preview.end = endStep(steps, stopId)
   game.preview.photos = photos
   const live = freshLive(now())
   // The opening, the mailbox and the North Pole have no arrival screen of their own.
@@ -116,7 +117,8 @@ export function startStep(steps, stopId) {
   if (stopId === 'express') return 0
   return Math.max(0, steps.findIndex(s => s.stop === stopId))
 }
-export const endStep = (steps, stopId) => (stopId === 'express' ? steps.findIndex(s => s.type === 'stop') : steps.findLastIndex(s => s.stop === stopId))
+// The last screen of a run. The opening ends with how to play, before the first stop.
+export const endStep = (steps, stopId) => (stopId === 'express' ? steps.findIndex(s => s.type === 'stop') - 1 : steps.findLastIndex(s => s.stop === stopId))
 
 // A team's answer, right or wrong.
 export function answerFor(q, right) {
