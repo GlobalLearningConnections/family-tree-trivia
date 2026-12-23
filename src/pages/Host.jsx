@@ -23,6 +23,7 @@ import { mascotsFor, mascotArt } from '../lib/mascots.js'
 import { ageOf, isKid, kidsManagedBy, describeLink, parentsOf, generations, households, isAway, playing } from '../lib/family.js'
 import { Profiles, Profile } from '../components/Profiles.jsx'
 import { setRole, BY_GM } from '../lib/people.js'
+import { sortFacts } from '../lib/sortFacts.js'
 import AwayNote from '../components/AwayNote.jsx'
 import Garland from '../components/Garland.jsx'
 import Titled from '../components/HowTo.jsx'
@@ -512,29 +513,53 @@ const SUB_PLURAL = { letter: 'Unsigned Letters', tale: 'Yule Never Believe Its',
 
 function Questions({ data }) {
   const { game, players, subs } = data
+  // Remembered on this device.
+  const [by, setBy] = useDraft('questionsBy', 'question')
+  const person = by === 'person'
   const nameOf = id => players.find(p => p.id === id)?.name ?? 'Someone'
   const babies = players.filter(p => p.profile?.babyPhoto).length
   const favs = players.filter(p => p.profile?.favSong || p.profile?.favMovie || p.profile?.favFood).length
+  const groups = sortFacts(subs, players, by)
+  const titleOf = g => person ? g.name : SUB_PLURAL[g.id]
+  const quiet = players.filter(p => !subs.some(s => s.about === p.id))
+  const jump = id => document.getElementById(`facts-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   return (
     <div className="paper">
       <Titled how="questions">What the family sent in</Titled>
-      <div className="row small">
-        {Object.keys(SUB_LABEL).map(k => <span key={k} className="badge">{SUB_PLURAL[k]}: {subs.filter(s => s.kind === k).length}</span>)}
-        <span className="badge">Baby photos: {babies}</span><span className="badge">Favourites: {favs}</span>
-      </div>
-      {subs.length === 0 && <p>Nothing yet. Send the invites!</p>}
-      {[...subs].sort((x, y) => y.at - x.at).map(s => (
-        <div key={s.id} style={{ borderBottom: '1px dashed var(--line)', padding: '10px 0', opacity: s.status === 'skip' ? 0.5 : 1 }}>
-          <div className="row" style={{ justifyContent: 'space-between' }}>
-            <span><span className="badge">{SUB_LABEL[s.kind]}</span> about <strong>{nameOf(s.about)}</strong>{s.by !== s.about && <span className="muted small"> ({s.by === BY_GM ? 'filled in by a game master' : `sent by ${nameOf(s.by)}`})</span>}</span>
-            <span className="row">
-              <button className="btn ghost small" onClick={() => saveSub(game.code, { id: s.id, status: s.status === 'skip' ? 'new' : 'skip' })}>{s.status === 'skip' ? 'Use it' : 'Skip'}</button>
-              <button className="btn ghost small" onClick={() => removeSub(game.code, s.id)}>Delete</button>
-            </span>
+      {subs.length === 0 ? <p>Nothing yet. Send the invites!</p> : (
+        <>
+          <span className="view-switch facts-switch" role="group" aria-label="Organize">
+            <button type="button" className={person ? '' : 'on'} aria-pressed={!person} onClick={() => setBy('question')}>By question</button>
+            <button type="button" className={person ? 'on' : ''} aria-pressed={person} onClick={() => setBy('person')}>By person</button>
+          </span>
+          <div className="facts-jump">
+            {groups.map(g => <button type="button" key={g.id} onClick={() => jump(g.id)}>{titleOf(g)} <b>{g.subs.length}</b></button>)}
           </div>
-          <SubPreview s={s} />
-        </div>
+        </>
+      )}
+      {groups.map(g => (
+        <section key={g.id} id={`facts-${g.id}`} className="facts-group">
+          <h3>{titleOf(g)} <span className="facts-count">{g.subs.length}</span></h3>
+          <div className="facts-grid">
+            {g.subs.map(s => (
+              <article key={s.id} className={`fact-tile${s.status === 'skip' ? ' skipped' : ''}`}>
+                <div className="fact-tile-top">
+                  <strong>{person ? SUB_LABEL[s.kind] : nameOf(s.about)}</strong>
+                  {s.by !== s.about && <span className="muted small">{s.by === BY_GM ? 'from a game master' : `from ${nameOf(s.by)}`}</span>}
+                </div>
+                <div className="fact-tile-body"><SubPreview s={s} /></div>
+                <div className="fact-tile-end">
+                  {s.status === 'skip' && <span className="small fact-out">Left out</span>}
+                  <button className="btn ghost small" onClick={() => saveSub(game.code, { id: s.id, status: s.status === 'skip' ? 'new' : 'skip' })}>{s.status === 'skip' ? 'Use it' : 'Skip'}</button>
+                  <button className="btn ghost small" onClick={() => removeSub(game.code, s.id)}>Delete</button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
       ))}
+      {person && subs.length > 0 && quiet.length > 0 && <p className="small facts-quiet"><strong>Nothing yet about:</strong> {quiet.map(p => p.name).join(', ')}</p>}
+      <p className="small muted">Also on profiles: {babies} baby {babies === 1 ? 'photo' : 'photos'}, and favourites from {favs} {favs === 1 ? 'person' : 'people'}.</p>
     </div>
   )
 }
