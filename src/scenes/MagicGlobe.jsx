@@ -20,7 +20,7 @@ const STAGES = [
 ]
 const FLAKES = 240
 const PHOTO_HIGH = 0.87 // the photo stops where the snow lies at the bottom of the globe
-const PX = 640
+const PX = 512
 
 const canvasOf = (w, h = w) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) })
 const sprite = (size, paint) => {
@@ -40,7 +40,6 @@ const sprites = () => ({
     x.strokeStyle = '#fff'; x.lineWidth = 4.5; x.lineCap = 'round'
     for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * Math.PI; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a) * r * 0.72, Math.sin(a) * r * 0.72); x.stroke() }
   }),
-  hole: sprite(256, (x, r) => glow(x, r, [[0, '#000'], [0.8, '#000'], [1, 'rgba(0,0,0,0)']])),
   frost: sprite(256, (x, r) => glow(x, r, [[0, 'rgba(255,255,255,0)'], [0.76, 'rgba(255,255,255,0)'], [0.86, 'rgba(255,255,255,.75)'], [1, 'rgba(255,255,255,0)']])),
 })
 
@@ -83,6 +82,13 @@ function soften(photo, across, light) {
   return c
 }
 
+// Grown to its size on screen once, so it needn't be stretched again for every picture.
+function fit(c) {
+  const big = canvasOf(PX, PX * PHOTO_HIGH), x = big.getContext('2d')
+  x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, big.width, big.height)
+  return big
+}
+
 function makeFlake(i) {
   const star = Math.random() < 0.22, a = Math.random() * 2 * Math.PI, r = Math.sqrt(Math.random())
   const size = star ? 0.035 + Math.random() * 0.03 : 0.01 + Math.random() * 0.018
@@ -92,14 +98,14 @@ function makeFlake(i) {
 function globe(canvas, src, stage) {
   const S = sprites(), flakes = Array.from({ length: FLAKES }, (_, i) => makeFlake(i))
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-  const ctx = canvas.getContext('2d'), R = PX / 2, high = Math.round(PX * PHOTO_HIGH), lens = canvasOf(PX)
+  const ctx = canvas.getContext('2d'), R = PX / 2, high = Math.round(PX * PHOTO_HIGH)
   canvas.width = canvas.height = PX
   let photo = null, soft = [], id = 0, last = 0
   let at = stage.current, before = at, mixed = 1
   let { patch, out, swing } = STAGES[at], snow = at ? STAGES[at].snow : 1, swirl = at ? 0.2 : 4.5
   let phase = Math.random() * 2 * Math.PI
   const img = new Image()
-  img.onload = () => { photo = fill(img, PX, high); soft = STAGES.map((s, i) => (s.soft ? soften(photo, s.soft, 0.4 - i * 0.1) : photo)) }
+  img.onload = () => { photo = fill(img, PX, high); soft = STAGES.map((s, i) => (s.soft ? fit(soften(photo, s.soft, 0.4 - i * 0.1)) : photo)) }
   // Asked for in a way that lets us measure how dark it is. If that's refused, just show it.
   img.crossOrigin = 'anonymous'
   img.onerror = () => { img.onerror = null; img.removeAttribute('crossorigin'); img.src = src }
@@ -119,15 +125,15 @@ function globe(canvas, src, stage) {
 
     ctx.globalAlpha = 1; ctx.clearRect(0, 0, PX, PX)
     if (photo) {
-      ctx.drawImage(soft[before], 0, 0, PX, high)
+      if (mixed < 1) ctx.drawImage(soft[before], 0, 0, PX, high)
       ctx.globalAlpha = mixed; ctx.drawImage(soft[at], 0, 0, PX, high); ctx.globalAlpha = 1
       if (!(at === 4 && mixed === 1)) {
-        // The clear patch: the sharp photo with a round hole's shape cut out of it.
-        const d = patch * PX, px = R + Math.cos(angle) * out * R - d / 2, py = R * 0.9 + Math.sin(angle) * out * R * 0.85 - d / 2
-        const l = lens.getContext('2d')
-        l.globalCompositeOperation = 'copy'; l.drawImage(S.hole, px, py, d, d)
-        l.globalCompositeOperation = 'source-in'; l.drawImage(photo, 0, 0)
-        ctx.drawImage(lens, 0, 0)
+        // The clear patch: the sharp photo inside a circle, whose edge is under the frosty ring.
+        const d = patch * PX, cx = R + Math.cos(angle) * out * R, cy = R * 0.9 + Math.sin(angle) * out * R * 0.85, px = cx - d / 2, py = cy - d / 2
+        const x0 = Math.max(0, Math.floor(px)), y0 = Math.max(0, Math.floor(py)), w = Math.min(PX, Math.ceil(px + d)) - x0, h = Math.min(high, Math.ceil(py + d)) - y0
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, d * 0.44, 0, 2 * Math.PI); ctx.clip()
+        if (w > 0 && h > 0) ctx.drawImage(photo, x0, y0, w, h, x0, y0, w, h)
+        ctx.restore()
         ctx.globalAlpha = at === 4 ? 0.7 * (1 - mixed) : 0.7; ctx.drawImage(S.frost, px, py, d, d)
       }
     }
