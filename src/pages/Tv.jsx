@@ -38,6 +38,7 @@ import JoeCue from '../components/JoeCue.jsx'
 import { SCENES } from '../scenes/index.js'
 import { Arrive } from '../scenes/Stage.jsx'
 import RollUp from '../scenes/RollUp.jsx'
+import StoryTime from '../scenes/StoryTime.jsx'
 import { Rest, TrainHome, MailboxScene, GoldenKey, Gates, Party } from '../scenes/Finale.jsx'
 import VillageNight, { OUT_MS } from '../scenes/VillageNight.jsx'
 import { choiceAt, mapClock, pickStop, chooseStop } from '../lib/chooseStop.js'
@@ -104,7 +105,7 @@ export default function Tv() {
   const wait = !!data.live.arriving
   const rolling = rollsUp(data) && (wait || step.type === 'stop')
   const part = rolling ? arrivalPart(step.stop ?? 'express', t) : 'inside'
-  const talk = rolling && (wait || part !== 'inside') ? null : lineFor(step, q, step.type === 'map' ? callsOut(data) : leadersOf(sum, teams))
+  const talk = step.type === 'intro' || (rolling && (wait || part !== 'inside')) ? null : lineFor(step, q, step.type === 'map' ? callsOut(data) : leadersOf(sum, teams))
   const travelling = part === 'ride' ? ':ride' : ''
   const bg = FINALE_BG[step.grand && step.type] ?? (step.type === 'lobby' ? 'village' : ['rollcall', 'boarding'].includes(step.type) ? 'stops/express-2' : painted ? `stops/${step.stop}-${step.type === 'stop' || painted < 2 ? 1 : 2}` : stop?.art ?? 'village')
   return (
@@ -169,7 +170,7 @@ function Screen({ data, step, q, stop, sum, now }) {
       {step.type === 'lobby' && <Lobby data={data} />}
       {step.type === 'rollcall' && <RollCall data={data} now={now} />}
       {step.type === 'boarding' && <Boarding data={data} now={now} />}
-      {step.type === 'intro' && <Intro data={data} />}
+      {step.type === 'intro' && <StoryTime key={data.live.at} t={now - data.live.at} voice={narratorOn(data.game)} />}
       {step.type === 'stop' && (step.stop === 'jar'
         ? <SweetShopArrival data={data} stop={stop} t={now - data.live.at} />
         : SCENES[step.stop] ? <Arrive key={data.live.at} stop={stop} set={SCENES[step.stop].set} />
@@ -317,34 +318,6 @@ function Boarding({ data, now }) {
       </div>
       {fresh && <div className="polaroid" key={latest.id}><img src={b[latest.id].photo} alt={`${latest.name} crew photo`} /><span>{latest.name}</span></div>}
       <div className="boarding-train" style={{ width: `${trainWidth(aboard.length) / trainWidth(Math.max(data.teams.length, 4)) * 95}vw` }}><MagicTrain key={aboard.length} teams={aboard} rails={false} game={data.game} /></div>
-    </div>
-  )
-}
-
-function Intro({ data }) {
-  const jingles = [
-    ['The fog', 'The village runs on family memories, and tonight they have gone foggy.'],
-    ['Your scroll', 'Every right answer writes a glowing line on your team\'s Memory Scroll.'],
-    ['Your phones', 'Anyone on your team can answer. Tap Lock in when you agree. Locked is locked.'],
-    ['No hints', 'If a question is about you, your phone goes quiet. Zip it!'],
-    ['The train', 'The leaders ride up front as the Conductor. Last place rides in the Caboose.'],
-    ['The key', 'At midnight the Enchanted Mailbox gives the Golden Key to the best memory keepers.'],
-  ]
-  return (
-    <div className="tv-split">
-      <div className="tv-card">
-        <h1>All aboard the Christmas Eve Express!</h1>
-        <ol className="jingles">{jingles.map(([t, d], i) => <li key={t} style={{ animationDelay: `${i * 0.6}s` }}><strong>{t}.</strong> {d}</li>)}</ol>
-      </div>
-      <div className={`tv-card teams-reveal${data.teams.length > 5 ? ' many' : ''}`}>
-        <h2>Tonight's crews</h2>
-        {data.teams.map((t, i) => (
-          <div key={t.id} className="team-row" style={{ animationDelay: `${1 + i * 0.5}s`, borderColor: t.colour }}>
-            <span className="dot" style={{ background: t.colour }} /><strong>{t.name}</strong>
-            <span className="small">{t.members.map(id => data.players.find(p => p.id === id)?.name).filter(Boolean).join(', ')}</span>
-          </div>
-        ))}
-      </div>
     </div>
   )
 }

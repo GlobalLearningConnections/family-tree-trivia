@@ -20,8 +20,6 @@
 .mono { font-family: ui-monospace, monospace; font-size: .9em; color: var(--soft) }
 .lobby { display: flex; gap: 3vw; align-items: center }
 .qr { width: min(30vw, 360px); border-radius: 18px }
-.jingles li { margin: .45em 0; opacity: 0; animation: pop .6s forwards }
-.team-row { display: grid; grid-template-columns: auto auto 1fr; gap: 10px; align-items: center; padding: 6px 10px; border-left: 8px solid; border-radius: 10px; margin: 6px 0; background: #fff8ea; opacity: 0; animation: pop .5s forwards }
 .dot { width: 16px; height: 16px; border-radius: 99px; display: inline-block; margin-right: 6px; box-shadow: 0 0 8px currentColor }
 @keyframes pop { from { opacity: 0; transform: translateY(14px) scale(.96) } to { opacity: 1; transform: none } }
 .stopcard { text-align: center; animation: pop .8s }
@@ -131,12 +129,8 @@
 .stopcard .kicker { font-size: 1.3em }
 .stopcard .big { font-size: 1.7em; margin: .2em 0 .5em }
 .stopcard .what { font-size: clamp(26px, 2.9vw, 56px); font-weight: 700; line-height: 1.32; color: #2A1A33; margin: .3em auto 0; max-width: 30ch; text-wrap: balance }
-.jingles { font-size: 1.25em; line-height: 1.35 }
 .board-qr p { font-size: 1.3em }
 .tv-split .tv-card h1 { font-size: clamp(30px, 3.4vw, 64px) }
-.jingles { font-size: min(1.15em, 2.75vh) }
-.jingles li { margin: .35em 0 }
-.team-row .small { font-size: .85em }
 /* The timer never drops under a long question. In the photo rounds it sits beside the
    picture, and the picture gives way so every answer and team fits on the screen. */
 .qcard > .row { flex-wrap: nowrap }
@@ -150,7 +144,3 @@
 .at-globe .lock, .at-portraits .lock, .at-carols .lock { padding: .05em .7em; font-size: .85em }
 
 /* Six or more teams: tighter rows, so every crew fits on the screen. */
-.teams-reveal.many { padding-block: 1.6vh }
-.teams-reveal.many h2 { font-size: 3.6vh; margin: 0 0 .6vh }
-.teams-reveal.many .team-row { padding: .7vh 1vw; margin: .7vh 0; font-size: 3vh; line-height: 1.15 }
-.teams-reveal.many .team-row .small { font-size: 2.6vh; line-height: 1.15 }
