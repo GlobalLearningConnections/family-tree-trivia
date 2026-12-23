@@ -1,9 +1,40 @@
 // The characters' ready-made recordings: every line that never mentions the family.
 // Files are public/voice/cast/<id>.mp3, and the id comes from the words themselves, so a
 // reworded line falls back to another voice until it's recorded again.
-import { SNEAK, POSE, PEER, CHEER, flashOpen, flashReveal, tillyOpen, tillyReveal, figgyOpen, figgyYourTurn, figgyReveal, PUFF_OPEN, PUFF_GASP, HELLO, PIP_MAIL, PIP_KEY } from './hosts.js'
+import { BABY_ASK, GLOBE_ASK, SNEAK, POSE, PEER, CHEER, flashOpen, flashReveal, tillyOpen, tillyReveal, figgyOpen, figgyYourTurn, figgyReveal, PUFF_OPEN, PUFF_GASP, HELLO, PIP_MAIL, PIP_KEY } from './hosts.js'
 import { OPEN, FIB, GENTLE, ASK, taleLine } from './crier.js'
 import { ROLL_OPEN } from './pace.js'
+import { teamClip } from './narrator.js'
+
+// Lines put together from short clips, with Father Christmas naming the teams: he has every
+// mascot recorded. Each is a list of [who, address].
+const teamNames = list => {
+  const names = list.split(' and ').map(teamClip)
+  return names.length <= 3 && names.every(Boolean) ? names.map(src => ['father', src]) : null
+}
+const says = (who, ...words) => words.map(w => [who, clipFor(who, w)])
+
+// Figgy calls up each team this way on the night too, so more songs never cost more.
+export function assembled(who, line) {
+  if (who !== 'carols') return null
+  const [, open, turn] = /^Ahem! (.+), your song is|^Now YOU, (.+)! Sing/.exec(line) ?? []
+  const team = teamNames(open ?? turn ?? '')
+  if (!team) return null
+  return open ? [...says('carols', 'Ahem!'), ...team, ...says('carols', 'Music, please…')] : [...team, ...says('carols', 'Sing the next line!')]
+}
+
+// What a character says when a line with a name in it has no recording: in a run-through with
+// your own family, or if recording fails on the night. Null keeps them quiet.
+export function standIn(who, line) {
+  if (who === 'tales' && /^Which one about .+ is the fib\?$/.test(line)) return says('tales', ASK)
+  if (who === 'portraits' && /^It is .+! Magnificent!$/.test(line)) return says('portraits', 'Magnificent!')
+  if (who === 'globe' && /^Look! It’s /.test(line)) return says('globe', 'Look!')
+  if (who === 'jar' && /^It's .+ wild guesses!$/.test(line)) return says('jar', 'Oh my stars, what wild guesses!')
+  if (who === 'jar' && /^It's /.test(line)) return [...says('jar', 'Every last sweet counted!'), ...teamNames(/Sweets for (.+)!$/.exec(line)?.[1] ?? '') ?? []]
+  if (who === 'carols' && /your song is/.test(line)) return says('carols', 'Ahem!', 'Music, please…')
+  if (who === 'carols' && /^Now YOU, /.test(line)) return says('carols', 'Sing the next line!')
+  return null
+}
 
 export const LINES = {
   express: [ROLL_OPEN],
@@ -11,9 +42,9 @@ export const LINES = {
   ...Object.values(HELLO).flat().reduce((all, [who, line]) => ({ ...all, [who]: [...all[who] ?? [], line] }), {}),
   tales: [...OPEN, ...FIB, GENTLE, ASK, ...[0, 1, 2].map(i => taleLine({ label: '' }, i)[0])],
   jar: [PUFF_OPEN, PUFF_GASP, ...SNEAK],
-  portraits: [flashOpen(), ...POSE],
-  globe: [tillyOpen(), ...PEER],
-  carols: [...CHEER, ...[5, 4, 3, 1].map(figgyReveal)],
+  portraits: [flashOpen(), BABY_ASK, 'Magnificent!', ...POSE],
+  globe: [tillyOpen(), GLOBE_ASK, 'Look!', ...PEER],
+  carols: ['Ahem!', 'Music, please…', 'Sing the next line!', ...CHEER, ...[5, 4, 3, 1].map(figgyReveal)],
 }
 
 // The run-throughs' pretend family (preview.js), so a run-through uses the real voices too
@@ -45,6 +76,7 @@ export const clipId = (who, text) => `${who}-${sayable(text).toLowerCase().repla
 // What has been recorded so far. Bump V after recording a line again.
 export const RECORDED = new Set([
   'carols-ah-a-brave-and-bold-performance-bravo-for-trying',
+  'carols-ahem',
   'carols-ahem-the-penguins-your-song-is-its-beginning-to-look-a-lot-l',
   'carols-ahem-the-penguins-your-song-is-jingle-bells-music-please',
   'carols-ahem-the-reindeers-your-song-is-jingle-bells-music-please',
@@ -54,8 +86,10 @@ export const RECORDED = new Set([
   'carols-lovely-the-village-is-humming-along',
   'carols-magnifico-what-a-choir',
   'carols-my-baton-is-trembling-stars-please',
+  'carols-music-please',
   'carols-now-you-the-penguins-sing-the-next-line',
   'carols-now-you-the-reindeers-sing-the-next-line',
+  'carols-sing-the-next-line',
   'express-captain-dad-with-grandpa-walter-aunt-lily-and-ellie',
   'express-captain-mom-with-grandma-rose-uncle-sam-and-max',
   'express-welcome-aboard-dear-travellers-the-stars-have-saved-a-seat-f',
@@ -76,8 +110,10 @@ export const RECORDED = new Set([
   'flop-twelve-ready-flip-i-sat-on-the-other-two',
   'globe-come-in-come-in-somebody-you-love-is-hiding-inside-my-snow-g',
   'globe-is-that-a-nose-or-a-snowflake-get-closer',
+  'globe-look',
   'globe-look-its-dad',
   'globe-look-its-uncle-sam',
+  'globe-somebody-you-love-is-hiding-inside-my-snow-globe-can-you-see',
   'globe-the-snow-is-settling-can-you-see-who-it-is',
   'jar-aunt-lily-asks-how-many-lights-are-on-our-tree',
   'jar-every-last-sweet-counted',
@@ -104,6 +140,8 @@ export const RECORDED = new Set([
   'portraits-it-is-aunt-lily-magnificent',
   'portraits-it-is-dad-magnificent',
   'portraits-it-is-uncle-sam-magnificent',
+  'portraits-magnificent',
+  'portraits-now-who-is-this-adorable-baby',
   'portraits-oh-look-at-this-little-face-simply-magnificent',
   'portraits-such-cheeks-such-drama-i-adore-it',
   'portraits-under-the-cloth-i-go-who-could-it-be',

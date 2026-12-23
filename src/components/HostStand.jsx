@@ -8,6 +8,7 @@ export const STANDS = {
   lightup: () => <Character who="lightup" art="wick/wick" className="host-char wick" label={HOSTS.lightup.name} />,
   trim: () => <Character who="trim" art="bristle/bristle" className="host-char bristle" label={HOSTS.trim.name} />,
   tales: () => <Character who="tales" art="crier/crier" className="crier" label={HOSTS.tales.name} />,
+  jar: () => <Character who="jar" art="puff/puff" className="host-char" label={HOSTS.jar.name} />,
   portraits: () => <Character who="portraits" art="flashbulb/flashbulb" className="host-char flashbulb" label={HOSTS.portraits.name} />,
   globe: () => <Character who="globe" art="tilly/tilly" className="host-char tilly" label={HOSTS.globe.name} />,
   carols: () => <Character who="carols" art="figgy/figgy" className="host-char figgy" label={HOSTS.carols.name} />,

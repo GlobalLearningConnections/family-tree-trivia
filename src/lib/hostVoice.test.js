@@ -1,117 +1,121 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { pickVoice, CAST, hostSay, hushHost, setLiveVoice } from './hostVoice.js'
+import { hostSay, hushHost, setLiveVoice } from './hostVoice.js'
 import { readdirSync } from 'node:fs'
 import { sayable, clipId, clipFor, clipParts, readerFor, LINES, PRETEND, RECORDED } from './castClips.js'
 import { makeAsker, comingUp, rollLines, familyLines } from './castLive.js'
 import { readingOf } from './reading.js'
-import { puffReveal, helloOf } from './hosts.js'
+import { puffReveal, helloOf, tillyReveal, flashReveal, figgyOpen, figgyYourTurn } from './hosts.js'
 import { sayJoe, stopJoe } from './narrator.js'
 
-const v = (name, lang = 'en-US') => ({ name, lang })
-const MAC = [v('Albert'), v('Bad News'), v('Bubbles'), v('Zarvox'), v('Whisper'), v('Junior'), v('Grandma (English (US))'), v('Daniel', 'en-GB'), v('Samantha'), v('Karen', 'en-AU'), v('Moira', 'en-IE'), v('Thomas', 'fr-FR'), v('Google US English'), v('Google UK English Female', 'en-GB'), v('Google UK English Male', 'en-GB')]
-
-describe('the characters’ browser voices', () => {
-  it('keeps every character at a natural pitch and pace', () => {
-    for (const c of Object.values(CAST)) {
-      expect(c.pitch).toBeGreaterThanOrEqual(0.85)
-      expect(c.pitch).toBeLessThanOrEqual(1.1)
-      expect(c.rate).toBeGreaterThanOrEqual(0.88)
-      expect(c.rate).toBeLessThanOrEqual(1)
-    }
-  })
-  it('never picks a novelty voice or one for another language', () => {
-    for (const who of Object.keys(CAST)) expect(pickVoice(MAC, who).name).toMatch(/^(Daniel|Samantha|Karen|Moira|Google)/)
-    expect(pickVoice([v('Zarvox'), v('Thomas', 'fr-FR')], 'pip')).toBe(null)
-  })
-  it('prefers the clearest version of a voice', () => {
-    expect(pickVoice([v('Daniel', 'en-GB'), v('Daniel (Enhanced)', 'en-GB'), v('Daniel (Premium)', 'en-GB')], 'tales').name).toBe('Daniel (Premium)')
-  })
-  it('says plain words where the bubble shows an accent', () => {
-    expect(sayable('♪ Zis little face! Under ze cloth I go… ♪')).toBe('This little face! Under the cloth I go…')
-  })
-})
-
 describe('taking turns', () => {
-  let spoken
+  const [ONE, TWO, THREE] = LINES.tales, FAMILY = 'The dog ate it'
+  let played, robot
+  const heard = () => played.map(a => a.src)
+  const clips = (...lines) => lines.map(l => clipFor('tales', l))
   beforeEach(() => {
     vi.useFakeTimers()
-    spoken = []
+    played = []; robot = []
+    globalThis.Audio = class extends EventTarget { constructor(src) { super(); this.src = src } play() { played.push(this); return Promise.resolve() } pause() {} }
     globalThis.SpeechSynthesisUtterance = class { constructor(t) { this.text = t } }
-    globalThis.window = { speechSynthesis: { getVoices: () => MAC, speak: u => spoken.push(u), cancel: vi.fn() } }
+    globalThis.window = { speechSynthesis: { getVoices: () => [], speak: u => robot.push(u), cancel: vi.fn() } }
     hushHost()
   })
-  afterEach(() => { hushHost(); vi.useRealTimers(); delete globalThis.window; delete globalThis.SpeechSynthesisUtterance })
-  const said = () => spoken.map(u => u.text)
+  afterEach(() => { setLiveVoice(null); hushHost(); stopJoe(); vi.useRealTimers(); delete globalThis.window; delete globalThis.SpeechSynthesisUtterance; delete globalThis.Audio })
 
   it('finishes a story before starting the next', () => {
-    hostSay('tales', 'One', 'queue'); hostSay('tales', 'Two', 'queue')
-    expect(said()).toEqual(['One'])
-    spoken[0].onend()
-    expect(said()).toEqual(['One', 'Two'])
+    hostSay('tales', ONE, 'queue'); hostSay('tales', TWO, 'queue')
+    expect(heard()).toEqual(clips(ONE))
+    played[0].onended()
+    expect(heard()).toEqual(clips(ONE, TWO))
   })
   it('skips small talk while somebody is mid-sentence', () => {
-    hostSay('jar', 'Welcome'); hostSay('jar', 'Chatter')
-    spoken[0].onend()
-    expect(said()).toEqual(['Welcome'])
+    hostSay('tales', ONE); hostSay('tales', TWO)
+    played[0].onended()
+    expect(heard()).toEqual(clips(ONE))
   })
   it('lets the answer interrupt, and ignores the old line ending', () => {
-    hostSay('tales', 'One', 'queue'); hostSay('tales', 'Two', 'queue'); hostSay('tales', 'The fib!', 'now')
-    spoken[0].onend()
-    expect(said()).toEqual(['One', 'The fib!'])
+    hostSay('tales', ONE, 'queue'); hostSay('tales', TWO, 'queue'); hostSay('tales', THREE, 'now')
+    played[0].onended()
+    expect(heard()).toEqual(clips(ONE, THREE))
   })
-  it('carries on if the browser never says it finished', () => {
-    hostSay('tales', 'One', 'queue'); hostSay('tales', 'Two', 'queue')
-    vi.advanceTimersByTime(10000)
-    expect(said()).toEqual(['One', 'Two'])
+  it('carries on if a recording never starts', () => {
+    hostSay('tales', ONE, 'queue'); hostSay('tales', TWO, 'queue')
+    vi.advanceTimersByTime(7000)
+    expect(heard()).toEqual(clips(ONE, TWO))
   })
   it('says nothing more once the screen has gone', () => {
-    hostSay('tales', 'One', 'queue'); hostSay('tales', 'Two', 'queue'); hushHost()
-    spoken[0].onend()
-    vi.advanceTimersByTime(10000)
-    expect(said()).toEqual(['One'])
-  })
-  it('says a line in parts, from the recording where there is one', () => {
-    const played = []
-    globalThis.Audio = class extends EventTarget { constructor(src) { super(); this.src = src; played.push(this) } play() { return Promise.resolve() } pause() {} }
-    hostSay('tales', ['Tale number 1!', 'The dog ate it'], 'queue')
-    expect(played.map(a => a.src)).toEqual([clipFor('tales', 'Tale number 1!')])
-    expect(said()).toEqual([])
+    hostSay('tales', ONE, 'queue'); hostSay('tales', TWO, 'queue'); hushHost()
     played[0].onended()
-    expect(said()).toEqual(['The dog ate it'])
-    hushHost(); delete globalThis.Audio
+    vi.advanceTimersByTime(10000)
+    expect(heard()).toEqual(clips(ONE))
+  })
+  it('stays quiet for a line with no recording, never the browser’s voice', () => {
+    hostSay('tales', ['Tale number 1!', FAMILY], 'queue'); hostSay('tales', TWO, 'queue')
+    played[0].onended()
+    expect(heard()).toEqual(clips('Tale number 1!', TWO))
+    expect(robot).toEqual([])
+  })
+  it('asks the plain question when the one with the name isn’t recorded', () => {
+    hostSay('tales', 'Which one about Zed is the fib?')
+    expect(heard()).toEqual(clips('Which one is the fib?'))
+  })
+  it('has Father Christmas ask the plain question, once, when a family line isn’t recorded', () => {
+    hostSay('letters', [FAMILY, FAMILY], 'queue', 'q-letters.mp3')
+    played[0].onended()
+    expect(heard()).toEqual(['q-letters.mp3'])
+  })
+  it('has something to say at the answer, name or no name', () => {
+    const say = (who, line, words) => { hostSay(who, line, 'now'); expect(played.at(-1).src).toBe(clipFor(who, words)) }
+    say('globe', tillyReveal({}, 'Zed'), 'Look!')
+    say('portraits', flashReveal({}, 'Zed'), 'Magnificent!')
+    say('jar', puffReveal({ answer: 12 }, []), 'Oh my stars, what wild guesses!')
+    say('jar', puffReveal({ answer: 12 }, ['The Yetis']), 'Every last sweet counted!')
+    played.at(-1).onended()
+    expect(played.at(-1).src).toContain('team-yeti')
+    const n = played.length
+    hostSay('portraits', flashReveal({ remembering: ['Zed'] }, 'Zed'), 'now')
+    expect(played.length).toBe(n) // never a joke about someone we're remembering
+  })
+  it('has Figgy call up any mascot team without a new recording, whatever the song', () => {
+    setLiveVoice(() => { throw new Error('asked for a recording') })
+    hostSay('carols', figgyOpen({ song: { title: 'Joy' } }, 'The Yetis'), 'queue')
+    played[0].onended(); played[1].onended(); played[2].onended()
+    expect(heard()).toEqual([clipFor('carols', 'Ahem!'), expect.stringContaining('team-yeti'), clipFor('carols', 'Music, please…')])
+    hostSay('carols', figgyYourTurn('The Yetis'), 'now')
+    expect(played.at(-1).src).toContain('team-yeti')
   })
   it('plays the character’s own recording when it arrives in time', async () => {
-    const played = []
-    globalThis.Audio = class extends EventTarget { constructor(src) { super(); this.src = src } play() { played.push(this.src); return Promise.resolve() } pause() {} }
     setLiveVoice(() => Promise.resolve('blob:me'))
     hostSay('globe', 'It’s Max!', 'now')
     await vi.advanceTimersByTimeAsync(10)
-    expect(played).toEqual(['blob:me'])
-    expect(said()).toEqual([])
-    setLiveVoice(null); hushHost(); delete globalThis.Audio
+    expect(heard()).toEqual(['blob:me'])
   })
-  it('uses the browser’s voice if the recording takes too long', async () => {
+  it('moves on quietly if the recording takes too long or fails', async () => {
     setLiveVoice(() => new Promise(() => {}))
-    hostSay('globe', 'It’s Max!', 'now')
+    hostSay('tales', FAMILY, 'queue'); hostSay('tales', ONE, 'queue')
     await vi.advanceTimersByTimeAsync(8000)
-    expect(said()).toEqual([])
+    expect(heard()).toEqual([])
     await vi.advanceTimersByTimeAsync(1500)
-    expect(said()).toEqual(['It’s Max!'])
-    setLiveVoice(null)
+    expect(heard()).toEqual(clips(ONE))
+    setLiveVoice(() => null)
+    hostSay('tales', FAMILY, 'now')
+    expect(robot).toEqual([])
   })
-  it('stops for Grandfather Joe, then carries on with what was waiting', () => {
-    hostSay('tales', 'One', 'queue'); hostSay('tales', 'Two', 'queue')
+  it('stops for Father Christmas, then carries on with what was waiting', () => {
+    hostSay('tales', ONE, 'queue'); hostSay('tales', TWO, 'queue')
     sayJoe({ text: 'Quiet down' })
     vi.advanceTimersByTime(1000)
-    expect(said()).toEqual(['One', 'Quiet down'])
-    spoken[1].onend()
+    expect(heard()).toEqual(clips(ONE))
+    robot[0].onend()
     vi.advanceTimersByTime(300)
-    expect(said()).toEqual(['One', 'Quiet down', 'Two'])
-    stopJoe()
+    expect(heard()).toEqual(clips(ONE, TWO))
   })
 })
 
 describe('recordings', () => {
+  it('says plain words where the bubble shows an accent', () => {
+    expect(sayable('♪ Zis little face! Under ze cloth I go… ♪')).toBe('This little face! Under the cloth I go…')
+  })
   it('has a recording for every ready-made line, and no leftovers', () => {
     const files = readdirSync('public/voice/cast').map(f => f.replace(/\.mp3$/, ''))
     expect(files.sort()).toEqual([...RECORDED].sort())
@@ -164,6 +168,7 @@ describe('recordings', () => {
       if (id !== 'express') expect(qs.length, stop).toBeGreaterThan(0)
       const [a, b] = d.teams.map(t => t.name)
       for (const q of qs) {
+        if (q.kind !== 'sing') expect(readingOf(q)?.parts.length, `${stop} reads its question`).toBeGreaterThan(0)
         for (const [who, line] of helloOf(q)) expect(clipFor(who, line), line).toBeTruthy()
         familyLines(q, d.teams).forEach(l => check(...l))
         if (id === 'jar') for (const [w, guessed] of [[[a], true], [[b], true], [[a, b], true], [[], true], [[], false]]) check('jar', puffReveal(q, w, guessed))
@@ -200,7 +205,7 @@ describe('recordings', () => {
     expect(readerFor('letters', 'A letter nobody recorded')).toBe('letters')
     const said = []
     setLiveVoice(who => { said.push(who); return Promise.resolve(null) })
-    globalThis.window = { speechSynthesis: { getVoices: () => MAC, speak: () => {}, cancel: () => {} } }
+    globalThis.window = { speechSynthesis: { getVoices: () => [], speak: () => {}, cancel: () => {} } }
     globalThis.SpeechSynthesisUtterance = class {}
     hostSay('letters', 'Pass the gravy and nobody gets hurt.', 'now')
     expect(said).toEqual(['letters'])

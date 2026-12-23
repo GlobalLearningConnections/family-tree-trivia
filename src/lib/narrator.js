@@ -18,6 +18,18 @@ export const LINES = new Set(['lobby', 'boarding', 'intro', 'reveal', 'mailbox',
   'q-letters', 'q-letters-mem', 'q-lightup', 'q-trim', 'q-tales', 'q-jar', 'q-portraits', 'q-globe', 'q-likely', 'q-ice', 'q-snowball',
   'train-lead', 'train-tie', 'train-go', ...MASCOTS.map(m => 'team-' + m.id)])
 
+// His recording of a team's name, if it's one of the standard mascots.
+export const teamClip = name => {
+  const m = MASCOTS.find(x => x.name.toLowerCase() === (name ?? '').trim().toLowerCase())
+  return m ? `${BASE}voice/narrator/team-${m.id}.mp3?v=${V}` : null
+}
+
+// His recording of the plain question at a stop, such as "Who wrote this letter?"
+export const plainAsk = q => {
+  const key = q.stop === 'letters' && q.remembering ? 'q-letters-mem' : 'q-' + q.stop
+  return LINES.has(key) ? `${BASE}voice/narrator/${key}.mp3?v=${V}` : null
+}
+
 export const narratorOn = game => game?.settings?.narrator !== false
 
 // The stops whose own character asks the question.
