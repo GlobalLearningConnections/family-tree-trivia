@@ -71,6 +71,7 @@ describe('the grand finale', () => {
     const key = { type: 'key', grand: true }
     expect(lineFor(key, null, teams)).toBe('key+team-penguin+team-yeti')
     expect(lineFor(key, null, [{ name: 'Our Own Name' }])).toBe('key')
+    for (const f of ['closed', 'half', 'open']) expect(existsSync(`public/art/father/father-${f}.png`)).toBe(true)
     for (const f of ['mailbox-1', 'northpole-1', 'northpole-2', 'lightup-3']) expect(existsSync(`public/art/stops/${f}.jpg`)).toBe(true)
   })
   it('shares the key when teams are level', () => {

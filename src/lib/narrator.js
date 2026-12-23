@@ -106,6 +106,8 @@ export function stopNarrator() {
   if (joe) return // turning the narrator off, or leaving a screen, doesn't cut off the sound board
   if (audio) { audio.pause(); audio = null }
 }
+// Where he is in the recording being heard, for his mouth. Null when he's quiet.
+export const narratorSpeaks = () => (audio && !audio.paused && !audio.ended ? { who: 'father', src: audio.src, seconds: audio.currentTime } : null)
 export const narratorBusy = () => !!joe || (!!audio && !audio.paused && !audio.ended)
 
 // ---- Father Christmas's sound board ----

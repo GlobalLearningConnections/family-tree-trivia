@@ -5,6 +5,7 @@ import { hostSay, hushHost, playLine } from '../lib/hostVoice.js'
 import { GOODNIGHT, narratorOn } from '../lib/narrator.js'
 import { startedBy } from '../lib/pace.js'
 import { STANDS } from '../components/HostStand.jsx'
+import Character from '../components/Character.jsx'
 import Confetti from '../components/Confetti.jsx'
 import { Fit } from './Stage.jsx'
 import { Place, Title, Mascot } from './Place.jsx'
@@ -47,6 +48,8 @@ export default function Awards({ data, t }) {
           {STANDS[award.stop]()}
         </div>
       )}
+      {/* He opens the awards and says good night. In between, the stops' own characters take over. */}
+      {!award && <Character key={done ? 'night' : 'start'} who="father" art="father/father" className="host-char father" label="Father Christmas with his storybook" />}
       <div className={`award-row ${done ? 'finished' : ''}`} style={{ '--n': Math.max(list.length, 5) }}>
         {list.map((a, i) => (
           <div key={a.stop} className={`award-small ${i === now.at ? 'now' : ''} ${i < now.at ? 'told' : ''}`} style={{ '--i': i }}>
