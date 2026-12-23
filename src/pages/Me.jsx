@@ -53,7 +53,7 @@ function MemoryPage({ token, game, p, subs }) {
         </div>
         <div className="paper memory-box">
           <h2>Memories of {p.name}</h2>
-          {memoryKinds(p.name).map(k => <KindSection key={k.id} draftKey={`fact:${token}:${p.id}:${k.id}`} code={game.code} k={k} max={game.settings.factsPerPerson ?? 3} mine={factsOf(subs, p.id, k.id)}
+          {memoryKinds(p.name).map(k => <KindSection key={k.id} draftKey={`fact:${token}:${p.id}:${k.id}`} k={k} lost={p.name} max={game.settings.factsPerPerson ?? 3} mine={factsOf(subs, p.id, k.id)}
             onSave={(id, data) => meSub(token, { id, kind: k.id, about: p.id, by: p.id, data })} onRemove={id => meRemoveSub(token, id)} />)}
         </div>
       </div>
