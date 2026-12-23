@@ -1,7 +1,9 @@
 import { sayMs } from './pace.js'
+import { helloOf } from './hosts.js'
 
-// Each stop's own character reads its questions aloud. Father Christmas ('father') reads at
-// the stops that don't have one. Nothing here may give away an answer.
+// Each stop's own character reads its questions aloud. At the Town Tree Wick only says hello
+// and Father Christmas ('father') reads: Wick's voice costs twice as much, and there are eight
+// quick questions. Nothing here may give away an answer.
 
 // A recording can hold about 400 characters, so a long letter is read in parts, split
 // between sentences where it can be.
@@ -20,16 +22,18 @@ function inParts(quote) {
 
 const names = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`)
 
-// What gets read out for a question, and by whom. Flashbulb's and Flurry's hellos already ask
+// What gets read out for a question, and by whom. Flashbulb's and Tilly's hellos already ask
 // their question, and Figgy calls each team up to sing, so those have nothing more to read.
 export function readingOf(q) {
-  if (q.stop === 'letters') return { who: 'father', parts: inParts(q.quote) }
+  if (q.stop === 'letters') return { who: 'letters', parts: inParts(q.quote) }
   if (q.stop === 'lightup') return { who: 'father', parts: inParts(q.prompt.replace(/^True or false: /, '')) }
   // The names in the order they're shown, which is a shuffled one.
-  if (q.stop === 'trim') return { who: 'father', parts: [`${names(q.options.map(o => o.label))}.`] }
-  if (q.stop === 'snowball') return { who: 'father', parts: inParts(q.prompt) }
+  if (q.stop === 'trim') return { who: 'trim', parts: [`${names(q.options.map(o => o.label))}.`] }
+  if (q.stop === 'snowball') return { who: 'flip', parts: inParts(q.prompt) }
   if (q.stop === 'jar' || q.stop === 'tales') return { who: q.stop, parts: inParts(q.prompt) }
   return null
 }
+// How long the hello before a stop's first question takes.
+export const helloMs = q => helloOf(q).reduce((t, [, line]) => t + sayMs(line), 0)
 // Reading aloud doesn't eat into the time to answer.
 export const readSeconds = q => Math.ceil((1700 + sayMs((readingOf(q)?.parts ?? []).join(' '))) / 1000)

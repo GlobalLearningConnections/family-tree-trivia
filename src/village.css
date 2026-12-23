@@ -33,8 +33,8 @@
 .vmap-keeper svg { overflow: visible }
 /* the windows are behind them, so their shadow falls towards us on the snow */
 .vmap-keeper .vmap-shade { transform-origin: 50% 98%; transform: skewX(var(--lean, 24deg)) scaleY(-.2); filter: brightness(0) blur(2px); opacity: .38 }
-.vmap-keeper:is(.portraits, .globe) { --lean: -24deg }
-.vmap-keeper.carols { --lean: 0deg }
+.vmap-keeper:is(.portraits, .globe, .letters, .trim, .snowball, .mailbox) { --lean: -24deg }
+.vmap-keeper:is(.carols, .lightup) { --lean: 0deg }
 .vmap-keeper .vmap-stand { inset: auto; left: 50%; width: auto; max-width: none; transform: translateX(-50%); filter: drop-shadow(0 3px 3px rgba(38,14,70,.55)) }
 .vmap-keeper:has(.vmap-stand)::before { z-index: 1 }
 .vmap-body { z-index: 1; position: absolute; inset: 0; transform-origin: 50% 98%; animation: vmap-idle var(--t) ease-in-out var(--d) infinite }

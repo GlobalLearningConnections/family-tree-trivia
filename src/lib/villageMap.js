@@ -25,11 +25,16 @@ export const BUILDINGS = {
 // stand: what they stand on, <stop>-stand.webp [width, height, how far its floor is below its top].
 // sings: has a <stop>-sing.webp open mouth. A stop with no character yet isn't listed.
 export const KEEPERS = {
-  express: { name: 'Pip', feet: [126, 960], tall: 58, door: 59, art: [560, 948] },
+  express: { name: HOSTS.express.name, feet: [126, 960], tall: 58, door: 59, art: [496, 712] },
+  letters: { name: HOSTS.letters.name, feet: [470, 644], tall: 51, door: 52, art: [571, 651] },
+  lightup: { name: HOSTS.lightup.name, feet: [960, 666], tall: 64, door: 66, art: [483, 645] },
+  trim: { name: HOSTS.trim.name, feet: [396, 337], tall: 56, door: 62, art: [572, 582] },
+  snowball: { name: HOSTS.snowball.name, feet: [756, 338], tall: 44, door: 54, art: [599, 456] },
+  mailbox: { name: HOSTS.mailbox.name, feet: [1768, 404], tall: 86, door: 110, art: [560, 948] },
   tales: { name: HOSTS.tales.name, feet: [526, 933], tall: 63, door: 64, art: [480, 685], sings: true, stand: [96, 27, 8] },
   jar: { name: HOSTS.jar.name, feet: [1564, 675], tall: 66, door: 67, art: [455, 734] },
   portraits: { name: HOSTS.portraits.name, feet: [1099, 1009], tall: 90, door: 100, art: [500, 725] },
-  globe: { name: HOSTS.globe.name, feet: [1598, 1006], tall: 76, door: 77, art: [500, 758] },
+  globe: { name: HOSTS.globe.name, feet: [1598, 1006], tall: 68, door: 77, art: [431, 514] },
   carols: { name: HOSTS.carols.name, feet: [1829, 986], tall: 88, door: 100, art: [500, 687], sings: true },
 }
 // The gold button under the train station's sign.

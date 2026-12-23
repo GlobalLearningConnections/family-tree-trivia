@@ -7,13 +7,18 @@ import { createClient } from 'npm:@supabase/supabase-js@2.120.1'
 const JOE = '0lp4RIz96WD1RUtvEu3Q'
 // The characters, by their key in src/lib/hostVoice.js, and how each one speaks. Calm
 // directions keep their pitch down, and so does ending on a full stop (`calm`): "!" sends
-// some of these voices much higher.
-const CAST: Record<string, { voice: string; how: string; calm?: boolean }> = {
+// some of these voices much higher. A line about someone we're remembering starts with "Ah…"
+// and is said the `gentle` way. The tag in front is paid for too, so keep it short.
+const CAST: Record<string, { voice: string; how: string; calm?: boolean; gentle?: string }> = {
   pip: { voice: 'BBfN7Spa3cqLPH1xAS22', how: '[calm, low, storytelling]', calm: true },
   tales: { voice: 'onwK4e9ZLuTAKqWW03F9', how: '[jolly]' },
   jar: { voice: 'wGcFBfKz5yUQqhqr0mVy', how: '[very old sweet grandmother, tender, smiling]', calm: true },
   portraits: { voice: 'UlQzP061AqptrSLuYnFf', how: '[grand, rich, theatrical showman]' },
-  globe: { voice: 'pqHfZKP75CvOlQylNhV4', how: '[warm, delighted]' },
+  globe: { voice: 'XJ2fW4ybq7HouelYYGcL', how: '[excited, playful]', gentle: '[soft, tender]' },
+  express: { voice: 'LvmvHEBEmMJBJw9UuhwO', how: '[warm, wise]' },
+  letters: { voice: 'pqHfZKP75CvOlQylNhV4', how: '[warm]' },
+  trim: { voice: 'V1ThYH2bR7pWHIpXpKPj', how: '[proud, fussy]' },
+  flip: { voice: 'qQ6yw8h6WDUGtFoZPHRq', how: '[clipped, deadpan]' },
   carols: { voice: 'DLMxnwJE0a28JQLTMJPJ', how: '[warm, unhurried]' },
 }
 const MODEL = 'eleven_v4'
@@ -57,7 +62,7 @@ Deno.serve(async req => {
   const who = body?.who == null ? null : String(body.who)
   if (who !== null && !Object.hasOwn(CAST, who)) return reply({ error: 'bad_request' }, 400)
   const VOICE = who === null ? JOE : CAST[who].voice
-  const text = who === null || !said ? said : `${CAST[who].how} ${CAST[who].calm ? said.replace(/!+/g, '.') : said}`
+  const text = who === null || !said ? said : `${(/^Ah…/.test(said) && CAST[who].gentle) || CAST[who].how} ${CAST[who].calm ? said.replace(/!+/g, '.') : said}`
   if (!/^[A-Z0-9]{5}$/.test(code) || hostKey.length < 16) return reply({ error: 'not_host' })
   const eleven = Deno.env.get('ELEVENLABS_API_KEY')?.trim()
 

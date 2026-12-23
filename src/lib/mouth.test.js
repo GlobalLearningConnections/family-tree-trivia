@@ -38,11 +38,13 @@ describe('characters on the TV', () => {
   // Miss Puff once shared the class "puff" with the train's steam, and kept fading away.
   it('no other style is using a character’s name', () => {
     const css = readFileSync('src/index.css', 'utf8') + readFileSync('src/tv.css', 'utf8')
-    for (const name of ['puff', 'flashbulb', 'flurry', 'figgy']) expect(css).not.toMatch(new RegExp(`(^|[\\s,}])\\.${name}\\b`, 'm'))
+    for (const name of ['puff', 'flashbulb', 'tilly', 'figgy', 'orion', 'hoot', 'wick', 'bristle', 'flipflop']) expect(css).not.toMatch(new RegExp(`(^|[\\s,}])\\.${name}\\b`, 'm'))
   })
   it('has every mouth picture', () => {
     const used = [...tv.matchAll(/<Character .*?art="([^"]+)".*?\/>/g)]
-    expect(used.length).toBe(7) // six characters, and Miss Puff twice: arriving and hosting
+    expect(used.length).toBe(11) // ten characters, and Miss Puff twice: arriving and hosting
     for (const [, art] of used) for (const m of ['closed', 'half', 'open']) expect(existsSync(`public/art/${art}-${m}.png`), `${art}-${m}`).toBe(true)
+    // The twin penguins share a painting, with a mouth each.
+    for (const f of ['flipflop-closed', 'flip-half', 'flip-open', 'flop-half', 'flop-open']) expect(existsSync(`public/art/flipflop/${f}.png`), f).toBe(true)
   })
 })

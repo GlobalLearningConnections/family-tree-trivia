@@ -1,16 +1,18 @@
 // The characters' ready-made recordings: every line that never mentions the family.
 // Files are public/voice/cast/<id>.mp3, and the id comes from the words themselves, so a
 // reworded line falls back to another voice until it's recorded again.
-import { SNEAK, POSE, PEER, CHEER, flashOpen, flashReveal, flurryOpen, flurryReveal, figgyOpen, figgyYourTurn, figgyReveal, PUFF_OPEN, PUFF_GASP } from './hosts.js'
+import { SNEAK, POSE, PEER, CHEER, flashOpen, flashReveal, tillyOpen, tillyReveal, figgyOpen, figgyYourTurn, figgyReveal, PUFF_OPEN, PUFF_GASP, HELLO, PIP_MAIL, PIP_KEY } from './hosts.js'
 import { OPEN, FIB, GENTLE, ASK, taleLine } from './crier.js'
 import { ROLL_OPEN } from './pace.js'
 
 export const LINES = {
-  pip: [ROLL_OPEN],
+  express: [ROLL_OPEN],
+  pip: [PIP_MAIL, PIP_KEY],
+  ...Object.values(HELLO).flat().reduce((all, [who, line]) => ({ ...all, [who]: [...all[who] ?? [], line] }), {}),
   tales: [...OPEN, ...FIB, GENTLE, ASK, ...[0, 1, 2].map(i => taleLine({ label: '' }, i)[0])],
   jar: [PUFF_OPEN, PUFF_GASP, ...SNEAK],
   portraits: [flashOpen(), ...POSE],
-  globe: [flurryOpen(), ...PEER],
+  globe: [tillyOpen(), ...PEER],
   carols: [...CHEER, ...[5, 4, 3, 1].map(figgyReveal)],
 }
 
@@ -19,20 +21,24 @@ export const LINES = {
 const PENGUINS = 'The Penguins', REINDEERS = 'The Reindeers'
 const song = title => ({ song: { title } })
 export const PRETEND = {
-  pip: ['Captain Mom, with Grandma Rose, Uncle Sam and Max!', 'Captain Dad, with Grandpa Walter, Aunt Lily and Ellie!'],
+  express: ['Captain Mom, with Grandma Rose, Uncle Sam and Max!', 'Captain Dad, with Grandpa Walter, Aunt Lily and Ellie!'],
   tales: ['I won a gingerbread house contest in grade 4', 'I once met Santa at the mall and he sneezed on me', 'I can ice skate backwards', 'I knitted a scarf for the dog', 'I’ve been on a sleigh ride', 'I got lost in a corn maze', 'I can juggle oranges', 'I’ve never seen Home Alone', 'I fell asleep under the tree one year', ...['Grandpa Walter', 'Dad', 'Uncle Sam'].map(n => `Which one about ${n} is the fib?`)],
   father: ['Don’t forget to leave carrots out for the reindeer!', 'Whoever finds the pickle ornament gets the first present.', 'I’d like a puppy, but I’ll settle for socks.', 'Pass the gravy and nobody gets hurt.',
     'Max is older than Uncle Sam.', 'Mom\'s favourite is "Love Actually".', 'Uncle Sam is older than Dad.', 'Aunt Lily\'s favourite is "Home Alone".',
     'Dad, Grandma Rose, Uncle Sam and Grandpa Walter.', 'Grandpa Walter, Ellie, Mom and Uncle Sam.', 'Aunt Lily, Grandpa Walter, Dad and Mom.', 'Mom asks: How many years have we done Christmas Eve at Grandma’s?'],
   jar: ['It\'s 31!', 'It\'s 350!', 'It\'s 96!', ...[PENGUINS, REINDEERS, `${PENGUINS} and ${REINDEERS}`].map(t => `Sweets for ${t}!`), 'Oh my stars, what wild guesses!', 'Every last sweet counted!', 'Mom asks: How many years have we done Christmas Eve at Grandma’s?', 'Aunt Lily asks: How many lights are on our tree?', 'Uncle Sam asks: How many cookies did we bake last year?'],
   portraits: ['Uncle Sam', 'Aunt Lily', 'Dad'].map(n => flashReveal({}, n)),
-  globe: ['Dad', 'Uncle Sam'].map(n => flurryReveal({}, n)),
+  globe: ['Dad', 'Uncle Sam'].map(n => tillyReveal({}, n)),
   carols: [figgyOpen(song('Jingle Bells'), PENGUINS), figgyOpen(song('Jingle Bells'), REINDEERS), figgyOpen(song('It’s Beginning to Look a Lot Like Christmas'), PENGUINS), figgyYourTurn(PENGUINS), figgyYourTurn(REINDEERS)],
 }
 
 // The speech bubble can say "ze"; out loud, a plain word is much easier to follow.
 const PLAIN = [[/♪/g, ''], [/ \(demo\)/g, ''], [/\bze\b/g, 'the'], [/\bZe\b/g, 'The'], [/\bzis\b/g, 'this'], [/\bZis\b/g, 'This'], [/bébé/g, 'baby'], [/mon petit/g, 'little one']]
 export const sayable = text => PLAIN.reduce((t, [a, b]) => t.replace(a, b), text ?? '').replace(/\s+/g, ' ').trim()
+
+// In a run-through, a question the stop's own character has no recording of is read by Father
+// Christmas, who has them all. On the real night everyone's lines are recorded live.
+export const readerFor = (who, line) => (clipFor(who, line) ? who : clipFor('father', line) ? 'father' : who)
 
 export const clipId = (who, text) => `${who}-${sayable(text).toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, '-').slice(0, 60).replace(/^-|-$/g, '')}`
 
@@ -50,6 +56,9 @@ export const RECORDED = new Set([
   'carols-my-baton-is-trembling-stars-please',
   'carols-now-you-the-penguins-sing-the-next-line',
   'carols-now-you-the-reindeers-sing-the-next-line',
+  'express-captain-dad-with-grandpa-walter-aunt-lily-and-ellie',
+  'express-captain-mom-with-grandma-rose-uncle-sam-and-max',
+  'express-welcome-aboard-dear-travellers-the-stars-have-saved-a-seat-f',
   'father-aunt-lily-grandpa-walter-dad-and-mom',
   'father-aunt-lilys-favourite-is-home-alone',
   'father-dad-grandma-rose-uncle-sam-and-grandpa-walter',
@@ -62,13 +71,14 @@ export const RECORDED = new Set([
   'father-pass-the-gravy-and-nobody-gets-hurt',
   'father-uncle-sam-is-older-than-dad',
   'father-whoever-finds-the-pickle-ornament-gets-the-first-present',
-  'globe-hmm-is-that-a-nose-or-a-snowflake-let-me-get-closer',
-  'globe-hoo-hoo-welcome-to-my-toy-shop-whos-hiding-in-the-snow-globe',
-  'globe-hoo-its-dad-i-knew-it-all-along-probably',
-  'globe-hoo-its-uncle-sam-i-knew-it-all-along-probably',
-  'globe-nearly-clear-now-tap-that-name-quick-as-a-snowflake',
-  'globe-now-where-did-i-put-my-oh-theyre-on-my-face',
-  'globe-oh-the-snow-is-settling-i-can-almost-see-who-it-is',
+  'flip-flop-snowball-report',
+  'flip-outstanding-nobody-panic-one-last-question',
+  'flop-twelve-ready-flip-i-sat-on-the-other-two',
+  'globe-come-in-come-in-somebody-you-love-is-hiding-inside-my-snow-g',
+  'globe-is-that-a-nose-or-a-snowflake-get-closer',
+  'globe-look-its-dad',
+  'globe-look-its-uncle-sam',
+  'globe-the-snow-is-settling-can-you-see-who-it-is',
   'jar-aunt-lily-asks-how-many-lights-are-on-our-tree',
   'jar-every-last-sweet-counted',
   'jar-its-31',
@@ -86,9 +96,10 @@ export const RECORDED = new Set([
   'jar-take-your-time-dears-i-am-definitely-not-eating-the-evidence',
   'jar-uncle-sam-asks-how-many-cookies-did-we-bake-last-year',
   'jar-welcome-to-my-sweet-shop-dears-time-for-peppermint-predictio',
-  'pip-captain-dad-with-grandpa-walter-aunt-lily-and-ellie',
-  'pip-captain-mom-with-grandma-rose-uncle-sam-and-max',
-  'pip-hear-ye-hear-ye-roll-call-for-the-christmas-eve-express',
+  'letters-hoo-hoo-a-letter-with-no-name-on-it-now-who-could-have-writt',
+  'lightup-gather-round-my-friends-every-right-answer-lights-another-li',
+  'pip-post-your-scrolls-dear-friends-if-you-remembered-well-the-no',
+  'pip-the-key-fits-the-gates-of-the-north-pole-are-open',
   'portraits-hold-still-little-one-say-cheese',
   'portraits-it-is-aunt-lily-magnificent',
   'portraits-it-is-dad-magnificent',
@@ -122,6 +133,7 @@ export const RECORDED = new Set([
   'tales-which-one-about-uncle-sam-is-the-fib',
   'tales-which-one-is-the-fib',
   'tales-yule-never-believe-it-because-it-was-never-true',
+  'trim-hmm-too-short-too-wide-a-perfect-tree-takes-perfect-order-of',
 ])
 const V = 1
 export const clipFor = (who, text, have = RECORDED) => {

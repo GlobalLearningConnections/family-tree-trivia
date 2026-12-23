@@ -7,14 +7,14 @@ import { current } from './night.js'
 import { setLiveVoice } from './hostVoice.js'
 import { clipFor, sayable } from './castClips.js'
 import { levelBlob } from './level.js'
-import { flashReveal, flurryReveal, figgyOpen, figgyYourTurn, puffReveal } from './hosts.js'
+import { flashReveal, tillyReveal, figgyOpen, figgyYourTurn, puffReveal } from './hosts.js'
 import { winnersOf } from './score.js'
 import { timeLeft } from './steps.js'
 import { ROLL_OPEN } from './pace.js'
 import { readingOf } from './reading.js'
 
 const listNames = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`)
-// Pip's roll call: one line per team, the first with a welcome in front.
+// Conductor Orion's roll call: one line per team, the first with a welcome in front.
 export function rollLines({ teams, players }) {
   const nm = id => players.find(p => p.id === id)?.name ?? ''
   return teams.map((t, i) => {
@@ -34,7 +34,7 @@ function replies(q, teams) {
   const name = q.options?.find(o => o.id === q.answer)?.label ?? ''
   if (q.stop === 'tales') return q.options.map(o => ['tales', o.label])
   if (q.stop === 'portraits') return [['portraits', flashReveal(q, name)]]
-  if (q.stop === 'globe') return [['globe', flurryReveal(q, name)]]
+  if (q.stop === 'globe') return [['globe', tillyReveal(q, name)]]
   if (q.stop === 'carols') {
     const tn = teams.find(t => t.id === q.team)?.name ?? 'team'
     return [['carols', figgyOpen(q, tn)], ['carols', figgyYourTurn(tn)]]
@@ -55,7 +55,7 @@ export function comingUp(data) {
   const { steps, step, q: open } = current(data)
   const i = data.live.step ?? 0
   return puffAhead(data, step, open).concat(steps.slice(i, i + AHEAD).flatMap(s => {
-    if (s.type === 'rollcall') return rollLines(data).flat().filter(l => l !== ROLL_OPEN).map(l => ['pip', l])
+    if (s.type === 'rollcall') return rollLines(data).flat().filter(l => l !== ROLL_OPEN).map(l => ['express', l])
     if (s.type !== 'q') return []
     return familyLines(data.deck.find(q => q.id === s.q), data.teams)
   }))

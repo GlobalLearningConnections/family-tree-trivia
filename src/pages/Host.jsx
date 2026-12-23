@@ -596,7 +596,7 @@ function CaptainText({ data, team }) {
   const cap = players.find(p => p.id === team.captain)
   if (!cap) return null
   const link = `${location.origin}${location.pathname}#/board/${game.code}/${team.id}`
-  const text = `${cap.name.split(' ')[0]}, you're a team captain for the ${game.family} Christmas Village! When Pip the elf calls your name at the train station, tap this link, pick your team mascot and snap a photo of your crew. Fastest crew rides up front! ${link}`
+  const text = `${cap.name.split(' ')[0]}, you're a team captain for the ${game.family} Christmas Village! When Conductor Orion calls your name at the train station, tap this link, pick your team mascot and snap a photo of your crew. Fastest crew rides up front! ${link}`
   const phone = (cap.phone ?? '').replace(/[^0-9+]/g, '')
   return (
     <div className="row" style={{ gap: 6 }}>

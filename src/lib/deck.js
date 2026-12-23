@@ -1,6 +1,6 @@
 // Builds the night's questions from what the family sent in and their profiles.
 import { storyTimes } from './crier.js'
-import { readSeconds } from './reading.js'
+import { readSeconds, helloMs } from './reading.js'
 import { STOPS, inGame, LIKELY_PROMPTS } from './challenges.js'
 import { ageOf } from './family.js'
 import { songsOf } from './songs.js'
@@ -162,5 +162,11 @@ export function buildDeck({ game, players, subs, teams = [] }, seed = 1) {
     const q = nums[0] ?? (aged.length ? Q('jar', { kind: 'number', prompt: `Add up the ages of everyone in the ${game.family} family tonight.`, answer: aged.reduce((t, p) => t + ageOf(p), 0), seconds: nsec }) : null)
     if (q) deck.push({ ...q, id: `snowball-${qn++}`, stop: 'snowball', bet: S.bet !== false, points: 3 })
   }
+  // The character says hello before a stop's first question, on top of the time to answer.
+  deck.forEach((q, i) => {
+    if (deck[i - 1]?.stop === q.stop) return
+    q.first = true
+    q.seconds += Math.ceil(helloMs(q) / 1000)
+  })
   return deck
 }
