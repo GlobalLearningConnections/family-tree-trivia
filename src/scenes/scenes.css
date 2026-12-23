@@ -154,17 +154,4 @@
 .tree-lights i.on, .all-lit .tree-lights i { background: radial-gradient(circle at 45% 40%, #fff, var(--c) 55%); opacity: 1; box-shadow: 0 0 calc(1.2 * var(--u)) calc(.35 * var(--u)) var(--c); animation: twinkle 2.2s calc(var(--i) * -.31s) ease-in-out infinite }
 @keyframes twinkle { 50% { opacity: .72 } }
 
-/* Cardinal Carol-oke */
-.song-page { position: absolute; left: 9%; top: 13%; width: 62%; height: 66%; box-sizing: border-box; padding: 2.5% 4% 1.5%; display: flex; flex-direction: column; color: #3b2a4a; background: linear-gradient(90deg, rgba(120,70,20,.28), transparent 5% 95%, rgba(120,70,20,.22)), radial-gradient(circle at 50% 45%, #FFF9E6 45%, #F3DFB2); border-radius: calc(.6 * var(--u)); box-shadow: 0 0 0 calc(.7 * var(--u)) #8E1226, 0 0 0 calc(.95 * var(--u)) #E8B33A, 0 1.6vh 4vh rgba(10,0,10,.6); animation: page-in .9s cubic-bezier(.2,1.2,.4,1) both; transform-origin: 0 50% }
-@keyframes page-in { from { transform: perspective(120vw) rotateY(-70deg); opacity: 0 } }
-.song-team { flex: none; height: calc(4 * var(--u)); display: grid; place-content: center; text-align: center; font-weight: 800; color: #A8152A }
-.song-page .lyrics { flex: 1; min-height: 0; margin: 0 auto; max-width: 100%; width: 100%; display: flex; flex-direction: column; justify-content: center }
-.song-page .lyrics-title { font-size: 4.4vh; margin-bottom: 1vh }
-.song-page .lyric.now { font-size: 5.4vh; opacity: 1; font-weight: 700 }
-.song-page .star-result { font-size: 3.8vh; margin-top: 2vh; gap: 0; line-height: 1.3 }
-.song-page .star-count { font-size: 3.4vh; margin-top: 1.4vh }
-/* The answer needs the whole page: the line, the stars and the points. */
-.song-page.answered .lyrics-title { display: none }
-.song-page.answered .karaoke { min-height: 0 }
-.song-ribbon { position: absolute; left: 65.5%; top: 11.4%; width: 2.6%; height: 17%; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%); box-shadow: inset 0 0 1vh rgba(0,0,0,.4) }
 @media (prefers-reduced-motion: reduce) { .scene-set * { animation: none !important } .arrive-outside { display: none } }
