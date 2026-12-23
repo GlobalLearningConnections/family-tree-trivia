@@ -604,9 +604,9 @@ input.age-missing { border-color: #e88 ; background: #fff2f2 }
 .karaoke.big .k-line.answer { font-size: 5vh }
 .tv-play { font-size: 3vh !important; margin: 1.5vh auto 0; display: inline-flex }
 .conducting .host-char.figgy .mouth.open { opacity: 1 } /* he sings along */
-.conducting .host-char.figgy img { animation: figgy-conduct var(--beat, 1.2s) ease-in-out infinite; transform-origin: 50% 90% }
+.conducting .host-char.figgy > :is(img, .puppet) { animation: figgy-conduct var(--beat, 1.2s) ease-in-out infinite; transform-origin: 50% 90% }
 @keyframes figgy-conduct { 0%, 100% { transform: rotate(-4deg) translateY(0) } 25% { transform: rotate(0) translateY(-1.2vh) } 50% { transform: rotate(4deg) translateY(0) } 75% { transform: rotate(0) translateY(-1.2vh) } }
-@media (prefers-reduced-motion: reduce) { .conducting .host-char.figgy img, .k-line.turn, .k-line.now { animation: none } }
+@media (prefers-reduced-motion: reduce) { .conducting .host-char.figgy > *, .k-line.turn, .k-line.now { animation: none } }
 .pack-btn { cursor: pointer; display: inline-flex }
 
 .vote-count { font-family: 'Berkshire Swash', serif; font-size: 5vh; color: #C2185B; margin: 1vh 0 }

@@ -1,0 +1,39 @@
+/* The characters who face the front (Puppet in Character.jsx). Only turning, sliding and
+   fading, so it stays light without a graphics card. --round is one trip of looking about. */
+.puppet, .puppet div { position: absolute; inset: 0 }
+.puppet img { position: absolute; right: auto; bottom: auto; object-fit: fill }
+.p-head { animation: p-head var(--round) var(--late) ease-in-out infinite }
+.p-iris { animation: p-look var(--round) var(--late) ease-in-out infinite }
+.puppet .p-lids { opacity: 0; animation: p-blink var(--blink) var(--late) step-end infinite }
+.p-limb { animation: p-limb 5.4s var(--late) ease-in-out infinite }
+
+/* A tilt, a look to one side of the room, a look to the other, back to the middle, two nods. */
+@keyframes p-head {
+  0%, 5% { rotate: 0deg; translate: 0 }
+  10%, 18% { rotate: 2.6deg; translate: .3% 0 }
+  25%, 38% { rotate: -2deg; translate: -1.1% .2% }
+  45%, 58% { rotate: 1.8deg; translate: 1.1% .2% }
+  65%, 74% { rotate: 0deg; translate: 0 }
+  77% { rotate: 0deg; translate: 0 .8% }
+  80% { rotate: 0deg; translate: 0 -.3% }
+  83% { rotate: 0deg; translate: 0 .8% }
+  87%, 100% { rotate: 0deg; translate: 0 }
+}
+/* The eyes go first, and the head follows. */
+@keyframes p-look {
+  0%, 20% { translate: 0 }
+  23%, 37% { translate: calc(var(--look) * -1) }
+  42%, 57% { translate: var(--look) }
+  62%, 100% { translate: 0 }
+}
+@keyframes p-blink { 0% { opacity: 0 } 58% { opacity: 1 } 61% { opacity: 0 } 93% { opacity: 1 } 96.5% { opacity: 0 } }
+@keyframes p-limb { 0%, 100% { rotate: calc(var(--sway) * -.35) } 50% { rotate: calc(var(--sway) * .65) } }
+
+/* Talking: the head bobs with the voice, and the arms wave until they stop, wherever they are. */
+.p-nod { transition: translate .14s ease-out }
+[data-mouth="1"] .p-nod { translate: 0 -.25% }
+[data-mouth="2"] .p-nod { translate: 0 -.6% }
+.p-wave { animation: p-wave 1.7s ease-in-out infinite paused }
+[data-mouth] .p-wave { animation-play-state: running }
+@keyframes p-wave { 0%, 100% { rotate: 0deg } 30% { rotate: calc(var(--sway) * -.8) } 70% { rotate: calc(var(--sway) * .8) } }
+@media (prefers-reduced-motion: reduce) { .puppet * { animation: none !important; transition: none } }

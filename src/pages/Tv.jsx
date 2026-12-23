@@ -13,6 +13,7 @@ import { useNow } from '../lib/useNow.js'
 import Garland from '../components/Garland.jsx'
 import Character from '../components/Character.jsx'
 import { STANDS } from '../components/HostStand.jsx'
+import { packPuppets } from '../lib/puppets.js'
 import { PAINTED, stopArt } from '../lib/stopArt.js'
 import { HOSTS, RULES, ANSWER, SNEAK, BABY_ASK, GLOBE_ASK, PUFF_OPEN, PUFF_GASP, puffDuring, puffReveal, flashOpen, flashDuring, flashReveal, tillyOpen, tillyDuring, tillyReveal, helloOf, PIP_MAIL, PIP_KEY, figgyOpen, figgyYourTurn, figgyDuring, figgyReveal } from '../lib/hosts.js'
 import { singScore } from '../lib/songs.js'
@@ -79,6 +80,7 @@ export default function Tv() {
   useEffect(() => { if (packing) packRide() }, [packing])
   useArrowKeys(data, go && !watching)
   useEffect(() => tellDesk(code.toUpperCase(), go), [code, go])
+  useEffect(() => { packPuppets() }, []) // the front-facing characters, ready before their stops
   useEffect(() => { fetchMusic() }, []) // ready before the click, so the show opens on the drums
   useEffect(() => { for (const src of [MAP_ART, ...ICE_ART, ...Object.keys(SCENES).concat('jar').map(darkArt)]) new Image().src = src }, []) // and the village map and its ice, so they never pop in
   // One click on the laptop starts the show: sound, voices, full screen, stays awake.

@@ -4,6 +4,7 @@ import { hostSay, hushHost } from '../lib/hostVoice.js'
 import { startedBy } from '../lib/pace.js'
 import { isIn, THINK_AT, GATHER_MS } from '../lib/finale.js'
 import { STANDS } from '../components/HostStand.jsx'
+import { stillOf } from '../lib/puppets.js'
 import { Fit } from './Stage.jsx'
 import { Place, Title } from './Place.jsx'
 
@@ -60,7 +61,7 @@ const RIGHT = [['elf/pip', HOSTS.mailbox, 0.84], ['puff/puff', HOSTS.jar, 1], ['
 export function Crowd({ run, hidden, pip = true }) {
   const side = (who, name) => (
     <div className={`crowd-side ${name}`}>
-      {who.filter(([art]) => pip || art !== 'elf/pip').map(([art, { name: who }, tall], i) => <img key={art} src={`${BASE}${art}-closed.png`} alt={who} style={{ '--i': i, '--tall': tall }} />)}
+      {who.filter(([art]) => pip || art !== 'elf/pip').map(([art, { name: who }, tall], i) => <img key={art} src={stillOf(art) ?? `${BASE}${art}-closed.png`} alt={who} style={{ '--i': i, '--tall': tall }} />)}
     </div>
   )
   return <div className={`crowd ${run ? 'run' : ''}`} hidden={hidden}>{side(LEFT, 'left')}{side(RIGHT, 'right')}</div>
