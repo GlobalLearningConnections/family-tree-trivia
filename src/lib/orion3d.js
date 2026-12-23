@@ -12,9 +12,14 @@ export const WALK = at('walk-in')
 export const IDLES = [at('idle'), at('look-round')]
 // What he does while he says each recording: its address => the clip.
 // A joke's answer is further on in its question's clip: [the line, the clip, seconds in].
+// The jokes: how far into the clip its answer comes.
+const ANSWERS = [['snowmen', 2.5], ['elves', 2.75, 'elves-2'], ['reindeer', 2.88, 'reindeer-2'],
+  ['old', 2.96], ['vampire', 3.96], ['tree', 3.23], ['rude', 3.41], ['icicle', 2.55],
+  ['ginger', 3.12], ['turkey', 2.73], ['elfmusic', 3.12], ['train', 3.02], ['whoosh', 4.92]]
 export const TALKS = Object.fromEntries([
-  ...['gather', 'seats', 'snowmen', 'quiet', 'snack', 'phones', 'elves', 'reindeer', 'room', 'allaboard'].map(id => [id, id, 0]),
-  ['join', 'join-2', 0], ['snowmenA', 'snowmen', 2.5], ['elvesA', 'elves', 2.75], ['reindeerA', 'reindeer', 2.88],
+  ['gather', 'gather', 0], ['join', 'join-3', 0],
+  ...['seats', 'quiet', 'snack', 'phones', 'room', 'allaboard'].map(id => [id, `${id}-2`, 0]),
+  ...ANSWERS.flatMap(([id, from, clip = id]) => [[id, clip, 0], [`${id}A`, clip, from]]),
 ].map(([id, clip, from]) => [clipFor('express', ORION[id]), { src: at(clip), from }]))
 export const TALK_CLIPS = [...new Set(Object.values(TALKS).map(t => t.src))]
 // The story is one recording in three clips: [when it starts, the clip, where he stands].

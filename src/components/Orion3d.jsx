@@ -127,7 +127,8 @@ export default function Orion3d({ walksIn = false, story = null, children }) {
     const nap = why => { stop(why); restUntil = performance.now() + rest; rest *= 2; slow = late = 0 }
     const ready = src => {
       const v = document.createElement('video')
-      Object.assign(v, { muted: true, playsInline: true, preload: 'auto', src: URL.createObjectURL(clipFile(src)) })
+      // Only what he does between lines is kept ready to go. Twenty videos at once is a lot.
+      Object.assign(v, { muted: true, playsInline: true, preload: IDLES.includes(src) || src === WALK || story ? 'auto' : 'metadata', src: URL.createObjectURL(clipFile(src)) })
       urls.push(v.src)
       v.onerror = () => { clips.delete(src) }
       // Only a new frame of the clip is worth drawing, which is half the work or less.
@@ -163,11 +164,13 @@ export default function Orion3d({ walksIn = false, story = null, children }) {
       if (now?.waiting && now.v.duration - now.v.currentTime < MIX / 1000 && clips.size > 1) idle++
       let want = clipAt(s, { walked: walkAt == null ? null : (ms - walkAt) / 1000, walkEnds: walk?.duration || 0, idle })
       // Nothing shows until he's walked on, unless somebody has him talking already.
-      // A line whose clip isn't here is the painted one's to say.
-      if (want.talking && !clips.has(want.src)) { now?.v.pause(); now = from = null; el.classList.remove('on', 'walking'); return here() }
+      // A line whose clip isn't here is the painted one's to say, unless he's already up there
+      // moving: then he waits, because changing back and forth looks broken.
+      if (want.talking && !clips.has(want.src) && !now) { from = null; el.classList.remove('on', 'walking'); return here() }
       if (!clips.has(want.src) && now) want = { ...want, src: clips.has(IDLES[1]) && want.waiting ? IDLES[1] : IDLES[0], seconds: 0, waiting: true, talking: false }
       const v = clips.get(want.src)
       const again = v && v === now?.v && want.waiting && v.ended
+      if (v && v !== now?.v && v.readyState < 2 && v.preload !== 'auto') { v.preload = 'auto'; v.play().catch(() => {}) }
       if (v && (v !== now?.v || again) && v.readyState >= 2) {
         v.currentTime = Math.min(want.seconds, v.duration - 0.05)
         v.playbackRate = 1

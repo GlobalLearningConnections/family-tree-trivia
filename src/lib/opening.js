@@ -113,7 +113,11 @@ export const nudge = (code, team) => setLive(code, { nudge: { team, at: now() } 
 // ---- What Conductor Orion says (lib/hosts.js) ----
 // While the host sets up. Every line is his.
 // A joke is [question, answer], with GUESS between them while his watch goes round.
-export const PATTER = ['gather', 'seats', ['snowmen', 'snowmenA'], 'quiet', 'snack', ['elves', 'elvesA'], 'phones', ['reindeer', 'reindeerA']]
+const joke = key => [key, `${key}A`]
+export const PATTER = [
+  'gather', 'seats', joke('snowmen'), joke('rude'), joke('train'), 'quiet', 'snack', joke('vampire'), joke('elves'), joke('old'),
+  'phones', joke('reindeer'), joke('ginger'), joke('tree'), joke('icicle'), joke('elfmusic'), joke('turkey'), joke('whoosh'),
+]
 export const GUESS = 5000
 const GAP = 4500, LATER = 14000
 // Which line it is after `t` ms, or null between lines. The question stays up, with `guess`,
