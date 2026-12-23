@@ -6,6 +6,7 @@ export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', '
 // scene and who: pictures in public/art/ask. tall: how much of the painting the character fills.
 export const QUESTIONS = [
   { id: 'birthday', scene: 'trim', who: 'bristle', name: 'Bristle the beaver', short: 'Birthday' },
+  { id: 'height', scene: 'trim', who: 'bristle', name: 'Bristle the beaver', short: 'Height' },
   { id: 'favourites', scene: 'light', who: 'wick', name: 'Wick the badger', short: 'Movie and song' },
   { id: 'story', kind: 'letter', scene: 'letters', who: 'hoot', name: 'Postmaster Hoot', short: 'Funny story' },
   { id: 'fib', kind: 'tale', scene: 'tales', who: 'barnaby', name: 'Barnaby the walrus', short: 'Two truths and a fib' },
@@ -21,6 +22,7 @@ export const factsOf = (subs, about, kind) => subs.filter(s => s.about === about
 export function answered(q, p, subs) {
   const pr = p.profile ?? {}
   if (q.id === 'birthday') return !!p.birthday || (p.age != null && p.age !== '')
+  if (q.id === 'height') return !!pr.height
   if (q.id === 'favourites') return !!(pr.favMovie?.trim() || pr.favSong?.trim())
   if (q.photo) return !!pr[q.photo]
   return factsOf(subs, p.id, q.kind).length > 0

@@ -1,7 +1,7 @@
 // The characters' ready-made recordings: every line that never mentions the family.
 // Files are public/voice/cast/<id>.mp3, and the id comes from the words themselves, so a
 // reworded line falls back to another voice until it's recorded again.
-import { ORION, TREE_ASK, BABY_ASK, GLOBE_ASK, SNEAK, POSE, PEER, CHEER, flashOpen, flashReveal, tillyOpen, tillyReveal, figgyOpen, figgyYourTurn, figgyReveal, PUFF_OPEN, PUFF_GASP, HELLO, PIP_MAIL, PIP_THINK, PIP_KEY, AWARDS, AWARD_TIE, AWARD_BIG_TIE, GOOSE, GOOSE_SKIP } from './hosts.js'
+import { ORION, TREE_ASK, TREE_ASK_HEIGHT, BABY_ASK, GLOBE_ASK, SNEAK, POSE, PEER, CHEER, flashOpen, flashReveal, tillyOpen, tillyReveal, figgyOpen, figgyYourTurn, figgyReveal, PUFF_OPEN, PUFF_GASP, HELLO, PIP_MAIL, PIP_THINK, PIP_KEY, AWARDS, AWARD_TIE, AWARD_BIG_TIE, GOOSE, GOOSE_SKIP } from './hosts.js'
 import { OPEN, FIB, GENTLE, ASK, taleLine } from './crier.js'
 import { ROLL_OPEN } from './pace.js'
 import { teamClip } from './narrator.js'
@@ -44,7 +44,7 @@ const HOSTED = {
   ...Object.values(HELLO).flat().reduce((all, [who, line]) => ({ ...all, [who]: [...all[who] ?? [], line] }), {}),
   tales: [...OPEN, ...FIB, GENTLE, ASK, ...[0, 1, 2].map(i => taleLine({ label: '' }, i)[0])],
   jar: [PUFF_OPEN, PUFF_GASP, ...SNEAK],
-  trim: [...HELLO.trim.map(([, line]) => line), TREE_ASK],
+  trim: [...HELLO.trim.map(([, line]) => line), TREE_ASK, TREE_ASK_HEIGHT],
   portraits: [flashOpen(), BABY_ASK, 'Magnificent!', ...POSE],
   globe: [tillyOpen(), GLOBE_ASK, 'Look!', ...PEER],
   carols: ['Ahem!', 'Music, please…', 'Sing the next line!', ...CHEER, ...[5, 4, 3, 1].map(figgyReveal)],
@@ -65,7 +65,7 @@ export const PRETEND = {
     'Max is older than Uncle Sam.', 'Mom\'s favourite is "Love Actually".', 'Uncle Sam is older than Dad.', 'Aunt Lily\'s favourite is "Home Alone".',
     'Mom asks: How many years have we done Christmas Eve at Grandma’s?'],
   jar: ['It\'s 31!', 'It\'s 350!', 'It\'s 96!', ...[PENGUINS, REINDEERS, `${PENGUINS} and ${REINDEERS}`].map(t => `Sweets for ${t}!`), 'Oh my stars, what wild guesses!', 'Every last sweet counted!', 'Mom asks: How many years have we done Christmas Eve at Grandma’s?', 'Aunt Lily asks: How many lights are on our tree?', 'Uncle Sam asks: How many cookies did we bake last year?'],
-  trim: ['Dad, Grandma Rose, Uncle Sam and Grandpa Walter.', 'Grandpa Walter, Ellie, Mom and Uncle Sam.', 'Aunt Lily, Grandpa Walter, Dad and Mom.'],
+  trim: ['Dad, Uncle Sam, Mom and Aunt Lily.', 'Aunt Lily, Ellie, Grandpa Walter and Uncle Sam.', 'Mom, Aunt Lily, Grandma Rose and Dad.'],
   portraits: ['Uncle Sam', 'Aunt Lily', 'Dad'].map(n => flashReveal({}, n)),
   globe: ['Dad', 'Uncle Sam'].map(n => tillyReveal({}, n)),
   carols: [figgyOpen(song('Jingle Bells'), PENGUINS), figgyOpen(song('Jingle Bells'), REINDEERS), figgyOpen(song('It’s Beginning to Look a Lot Like Christmas'), PENGUINS), figgyYourTurn(PENGUINS), figgyYourTurn(REINDEERS)],
@@ -189,11 +189,12 @@ export const RECORDED = new Set([
   'tales-which-one-about-uncle-sam-is-the-fib',
   'tales-which-one-is-the-fib',
   'tales-yule-never-believe-it-because-it-was-never-true',
-  'trim-aunt-lily-grandpa-walter-dad-and-mom',
-  'trim-dad-grandma-rose-uncle-sam-and-grandpa-walter',
-  'trim-grandpa-walter-ellie-mom-and-uncle-sam',
+  'trim-aunt-lily-ellie-grandpa-walter-and-uncle-sam',
+  'trim-dad-uncle-sam-mom-and-aunt-lily',
+  'trim-mom-aunt-lily-grandma-rose-and-dad',
   'trim-put-these-people-in-order-with-the-oldest-at-the-top',
-  'trim-welcome-to-my-forest-i-trimmed-every-tree-myself-with-my-own',
+  'trim-put-these-people-in-order-with-the-tallest-at-the-top-and-no',
+  'trim-welcome-welcome-to-my-forest-i-trimmed-every-tree-myself-wit',
 ])
 const V = 1
 export const clipFor = (who, text, have = RECORDED) => {

@@ -1,5 +1,5 @@
 import { sayMs } from './pace.js'
-import { helloOf, BABY_ASK, GLOBE_ASK, TREE_ASK } from './hosts.js'
+import { helloOf, BABY_ASK, GLOBE_ASK, TREE_ASK, TREE_ASK_HEIGHT } from './hosts.js'
 
 // Each stop's own character reads its questions aloud. At the Town Tree Wick only says hello
 // and Father Christmas ('father') reads: Wick's voice costs twice as much, and there are eight
@@ -29,7 +29,7 @@ export function readingOf(q) {
   if (q.stop === 'letters') return { who: 'letters', parts: inParts(q.quote) }
   if (q.stop === 'lightup') return { who: 'father', parts: inParts(q.prompt.replace(/^True or false: /, '')) }
   // The names in the order they're shown, which is a shuffled one.
-  if (q.stop === 'trim') return { who: 'trim', parts: [TREE_ASK, `${names(q.options.map(o => o.label))}.`] }
+  if (q.stop === 'trim') return { who: 'trim', parts: [q.by === 'height' ? TREE_ASK_HEIGHT : TREE_ASK, `${names(q.options.map(o => o.label))}.`] }
   if (q.stop === 'snowball') return { who: 'flip', parts: inParts(q.prompt) }
   if (q.stop === 'portraits') return { who: 'portraits', parts: [BABY_ASK] }
   if (q.stop === 'globe') return { who: 'globe', parts: [GLOBE_ASK] }

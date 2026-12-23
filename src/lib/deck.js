@@ -5,6 +5,7 @@ import { readSeconds, helloMs } from './reading.js'
 import { STOPS, inGame, LIKELY_PROMPTS } from './challenges.js'
 import { ageOf } from './family.js'
 import { songsOf } from './songs.js'
+import { lineUps } from './treeOrder.js'
 
 function rng(seed) {
   let s = seed >>> 0 || 7
@@ -25,7 +26,7 @@ export function nameOptions(answerId, players, r, n = 4) {
   return shuffle([ans, ...others], r).map(p => ({ id: p.id, label: p.name }))
 }
 
-export function buildDeck({ game, players, subs, teams = [] }, seed = 1) {
+export function buildDeck({ game, players, links = [], subs, teams = [] }, seed = 1) {
   const r = rng(seed)
   const living = players.filter(p => !p.memorial)
   const isMem = id => players.find(p => p.id === id)?.memorial
@@ -50,6 +51,8 @@ export function buildDeck({ game, players, subs, teams = [] }, seed = 1) {
     return out
   }
   const name = id => players.find(p => p.id === id)?.name ?? '?'
+  // Shuffled, and never by luck already in the right order.
+  const mixed = ids => { const m = shuffle(ids, r); return m.join() === ids.join() ? [...m.slice(1), m[0]] : m }
   const sec = S.seconds ?? 30, nsec = S.numberSeconds ?? 60
   let qn = 0
   const Q = (stop, q) => {
@@ -129,17 +132,10 @@ export function buildDeck({ game, players, subs, teams = [] }, seed = 1) {
       const seen = new Set()
       return out.filter(q => !seen.has(q.prompt) && seen.add(q.prompt))
     },
-    trim: n => {
-      const aged = living.filter(p => ageOf(p) != null)
-      const out = []
-      for (let i = 0; i < n && aged.length >= 4; i++) {
-        let four = shuffle(aged, r).slice(0, 4)
-        if (new Set(four.map(p => ageOf(p))).size < 4) four = shuffle(aged, r).slice(0, 4)
-        const answer = [...four].sort((a, b) => ageOf(b) - ageOf(a) || a.name.localeCompare(b.name)).map(p => p.id)
-        out.push(Q('trim', { kind: 'order', prompt: 'Hang them oldest at the top to youngest at the bottom.', options: four.map(p => ({ id: p.id, label: p.name })), answer, points: 1, about: four.map(p => p.id) }))
-      }
-      return out
-    },
+    trim: n => lineUps({ players, links }, n, a => shuffle(a, r)).map(({ by, ids }) => Q('trim', {
+      kind: 'order', by, prompt: by === 'height' ? 'Hang them tallest at the top to shortest at the bottom.' : 'Hang them oldest at the top to youngest at the bottom.',
+      options: mixed(ids).map(id => ({ id, label: name(id) })), answer: ids, points: 1, about: ids,
+    })),
     likely: n => shuffle(LIKELY_PROMPTS, r).slice(0, n).map(t => {
       const four = shuffle(living.filter(p => (ageOf(p) ?? 20) >= 10), r).slice(0, 4)
       return Q('likely', { kind: 'poll', prompt: `Who is most likely to ${t}?`, options: four.map(p => ({ id: p.id, label: p.name })), answer: null, points: 1 })

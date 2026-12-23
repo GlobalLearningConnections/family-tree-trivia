@@ -36,14 +36,16 @@ export function askedKey(q) {
     case 'letters': return `letter:${q.quote}`
     case 'tales': return `tale:${q.options.map(o => o.label).sort().join('|')}`
     case 'jar': case 'snowball': return `number:${q.prompt}`
+    // Age and height are different questions about the same people.
+    case 'trim': return `trim:${q.by === 'height' ? 'height:' : ''}${people(q)}`
     default: return `${q.stop}:${people(q)}`
   }
 }
 
 // A question for this stop that hasn't been asked tonight and isn't coming up later, about
 // somebody who hasn't had many. Null when the family's facts have run out.
-export function freshQuestion({ game, players, subs, teams, deck }, q, seed = Date.now() % 100000) {
-  const make = (stop, facts = subs ?? []) => buildDeck({ players, teams, subs: facts,
+export function freshQuestion({ game, players, links, subs, teams, deck }, q, seed = Date.now() % 100000) {
+  const make = (stop, facts = subs ?? []) => buildDeck({ players, links, teams, subs: facts,
     game: { ...game, settings: { ...game.settings, stops: Object.fromEntries(STOPS.map(s => [s.id, { on: s.id === stop, count: 99 }])) } } }, seed)
   const last = q.stop === 'snowball'
   const all = last ? [...make('jar').map(x => ({ ...x, stop: 'snowball', bet: q.bet, points: q.points })), ...make('snowball', [])] : make(q.stop)

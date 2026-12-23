@@ -6,6 +6,7 @@ import { savePlayer, saveProfile, saveSub, removeSub } from '../lib/store.js'
 import { ageOf, describeLink } from '../lib/family.js'
 import { roleOf } from '../lib/teams.js'
 import { QUESTIONS, answered, factsOf } from '../lib/ask.js'
+import { FEET, INCHES, fromFeet, fromCm, heightParts } from '../lib/height.js'
 import { setRole, BY_GM } from '../lib/people.js'
 import { PhotoPick, KindSection, KINDS, memoryKinds } from './FactFields.jsx'
 import Titled from './HowTo.jsx'
@@ -67,6 +68,26 @@ function NextPerson({ all, i, list }) {
   )
 }
 
+function HeightField({ value, onSave }) {
+  const [h, setH] = useState(() => heightParts(value))
+  const set = patch => {
+    const n = { ...h, ...patch }, v = n.unit === 'cm' ? fromCm(n.cm) : fromFeet(n.feet, n.inches)
+    setH(n)
+    if (v || !(n.cm || n.feet || n.inches)) onSave(v)
+  }
+  const pick = (label, k, list, unit) => <select aria-label={label} value={h[k]} onChange={e => set({ [k]: e.target.value })}><option value="">{unit}</option>{list.map(n => <option key={n} value={n}>{n} {unit}</option>)}</select>
+  return (
+    <div className="profile-field profile-height" role="group" aria-label="Height">
+      <span>Height</span>
+      <div>
+        {h.unit === 'cm' ? <input aria-label="Height in centimetres" inputMode="numeric" autoComplete="off" value={h.cm} onChange={e => set({ cm: e.target.value.replace(/\D/g, '').slice(0, 3) })} />
+          : <>{pick('Feet', 'feet', FEET, 'ft')}{pick('Inches', 'inches', INCHES, 'in')}</>}
+        <select aria-label="Feet or centimetres" value={h.unit} onChange={e => setH({ unit: e.target.value, cm: '', feet: '', inches: '' })}><option value="ft">feet</option><option value="cm">cm</option></select>
+      </div>
+    </div>
+  )
+}
+
 function Fields({ data, p }) {
   const { game, players, links, subs } = data
   const code = game.code, pr = p.profile ?? {}, lost = !!p.memorial
@@ -86,6 +107,7 @@ function Fields({ data, p }) {
           {text('Birthday', p.birthday, v => save({ birthday: v }), { type: 'date' })}
           {!lost && <>
             {text('Age', p.birthday ? ageOf(p) : p.age, v => save({ age: v.replace(/\D/g, '').slice(0, 3) }), { inputMode: 'numeric', disabled: !!p.birthday })}
+            <HeightField value={pr.height} onSave={setP('height')} />
             {pick('Boy or girl', p.gender ?? '', v => save({ gender: v }), [['', 'Not set'], ['boy', 'Boy'], ['girl', 'Girl'], ['nonbinary', 'Non-binary']])}
             {pick('Game night', p.away ? 'no' : 'yes', v => save({ away: v === 'no' }), [['yes', 'Coming'], ['no', 'Can’t come']])}
             {pick('Role', roleOf(p), v => setRole(data, p, v), [['player', 'Player'], ['training', 'Player in training'], ['fun', 'Just for fun'], ['gm', 'Game master']])}
