@@ -6,7 +6,7 @@ import { MASCOTS } from './mascots.js'
 import { helloOf } from './hosts.js'
 
 const BASE = import.meta.env.BASE_URL
-const V = 3
+const V = 4
 let audio = null
 let last = ''
 let joe = null // the sound board line being said now

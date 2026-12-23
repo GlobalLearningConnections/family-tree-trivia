@@ -31,11 +31,14 @@ export const WELCOME = {
 }
 
 // How long Father Christmas takes to explain each round.
-const RULES_MS = { letters: 9400, lightup: 11500, trim: 15600, tales: 12100, portraits: 10500, globe: 15600, carols: 16200, snowball: 12700 }
+const RULES_MS = { letters: 9400, lightup: 11500, trim: 16400, tales: 12100, portraits: 10500, globe: 15600, carols: 16200, snowball: 12700 }
 
 export const welcomeTimes = id => timeline(WELCOME[id].map(([, line]) => line), RIDE_MS + HELLO_MS)
+// Everyone waits for the character to finish: their recordings can run a little longer than
+// sayMs expects, and a slow connection starts them late. Walking in would cut them off.
+export const FINISH_MS = 1300
 // When everyone walks in, and when the round is ready to begin.
-export const insideAt = id => welcomeTimes(id).end + 400
+export const insideAt = id => welcomeTimes(id).end + FINISH_MS
 export const readyAt = id => insideAt(id) + (id === 'jar' ? ARRIVE_MS : RULES_MS[id] ? RULES_FROM + RULES_MS[id] : 0)
 
 // Where the train is up to: 'ride', 'hello' or 'inside'.
