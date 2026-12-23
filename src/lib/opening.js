@@ -30,7 +30,9 @@ export const ticketLink = (code, ticket) => `${location.origin}${location.pathna
 const system = () => (typeof navigator !== 'undefined' && /win/i.test(navigator.platform ?? '') ? 'win' : 'mac')
 
 // Starts tonight's game from the very beginning.
-export async function beginOpening(data) {
+// `desk`: the computer keeps the remote, so there's no code to scan.
+export async function beginOpening(data, { desk = false } = {}) {
+  if (desk) return startNight(data.game.code, buildDeck(data, Date.now() % 100000), { opening: { stage: 'mirror', at: now(), night: uid(8), os: system(), desk: true } })
   const { code } = data.game, ticket = uid(24)
   setNote(T(code), ticket)
   await startNight(code, buildDeck(data, Date.now() % 100000), { opening: { stage: 'scan', at: now(), night: uid(8), pass: await fingerprint(ticket), os: system() } })

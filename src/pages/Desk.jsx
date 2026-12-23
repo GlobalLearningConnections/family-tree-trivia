@@ -1,0 +1,123 @@
+// Running the night from the computer: the TV, the remote and a player's phone side by side.
+// The TV itself is a window of its own, because this view shows the answers.
+import { useEffect, useRef, useState } from 'react'
+import { useParams, Link } from 'react-router-dom'
+import { useGame } from '../lib/useGame.js'
+import { isHost, keyState } from '../lib/store.js'
+import { openingOf, setStage, crews } from '../lib/opening.js'
+import { current } from '../lib/night.js'
+import { teamArt } from '../lib/challenges.js'
+import { hearTv, openTv, ownScreen } from '../lib/watch.js'
+import NoRemote from '../components/NoRemote.jsx'
+import './desk.css'
+
+const SOLO = code => 'ftt:solo:' + code
+
+export default function Desk() {
+  const code = useParams().code.toUpperCase()
+  return isHost(code) ? <View key={code} code={code} /> : <NoRemote code={code} />
+}
+
+function View({ code }) {
+  const data = useGame(code)
+  const [tv, setTv] = useState('off')
+  const [solo, setSolo] = useState(() => sessionStorage.getItem(SOLO(code)) === '1')
+  const [apart, setApart] = useState(ownScreen)
+  const [team, setTeam] = useState(null)
+  useEffect(() => hearTv(code, setTv), [code])
+  useEffect(() => { const i = setInterval(() => setApart(ownScreen()), 1000); return () => clearInterval(i) }, [])
+  const stage = openingOf(data)?.stage
+  // The TV is up and somebody clicked it: nothing left to confirm.
+  const ready = tv === 'on' || solo
+  useEffect(() => { if (ready && stage === 'mirror') setStage(data, 'gather') }, [ready, stage]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (data === undefined || keyState(code) === 'loading') return <div className="scene" />
+  if (!data || keyState(code) === 'wrong') return <NoRemote code={code} />
+  if (!data.live) return <div className="scene"><div className="wrap"><div className="paper"><h2>No game is going</h2><p>Start one from the train station.</p><Link className="btn gold" to={`/village/${code}`}>Go to the village map</Link></div></div></div>
+  const alone = on => { try { sessionStorage.setItem(SOLO(code), on ? '1' : '') } catch { /* private mode */ } setSolo(on) }
+  const playHere = solo && tv === 'off'
+  return (
+    <div className="desk">
+      <section className="desk-tv" aria-label="The TV">
+        <h2>TV {tv === 'on' ? <small className="ok">playing on its own screen</small> : playHere && <small>playing here <button type="button" onClick={() => alone(false)}>Use a TV instead</button></small>}</h2>
+        <div className="desk-screen">
+          {(tv !== 'off' || playHere) && <Framed key={playHere ? 'here' : 'watch'} w={1280} h={720} src={`#/tv/${code}?${playHere ? 'desk' : 'watch'}=1`} title="What the TV shows" still={!playHere} />}
+          {tv === 'off' && !playHere && <TvSetup code={code} apart={apart} os={openingOf(data)?.os} alone={() => alone(true)} />}
+          {tv === 'curtain' && <div className="desk-over"><h3>Now click once on the TV</h3><p>Move the mouse off the edge of this screen and onto the TV. If the TV window opened here, drag it over first.</p></div>}
+        </div>
+        {tv === 'on' && apart === false && <p className="desk-warn" role="alert"><strong>Is your TV copying this screen?</strong> Then everyone can see this page. The answers stay covered until the TV is its own screen.</p>}
+        <Teams data={data} team={team} pick={setTeam} />
+      </section>
+      <section className="desk-remote" aria-label="Your remote"><h2>Your remote</h2><Framed src={`#/gm/${code}?desk=1`} title="Your remote" w={390} /></section>
+      <Phone data={data} team={team} />
+    </div>
+  )
+}
+
+const MAC = ['Click the two little switches at the top right of the screen', 'Click Screen Mirroring, then your TV', 'Choose Extended or Separate Display, not Mirror']
+const WIN = ['Press the Windows key and K, then click your TV', 'Press the Windows key and P', 'Choose Extend, not Duplicate']
+function TvSetup({ code, apart, os, alone }) {
+  const [blocked, setBlocked] = useState(false)
+  const open = async () => setBlocked(!await openTv(code))
+  return (
+    <div className="desk-setup">
+      <h3>{apart ? 'Your TV is ready!' : 'Give the TV its own picture'}</h3>
+      {!apart && <ol>{(os === 'win' ? WIN : MAC).map(s => <li key={s}>{s}</li>)}</ol>}
+      {!apart && <p>{apart === false ? 'This page notices when it’s done.' : 'Then open the TV and drag its window over.'}</p>}
+      <div className="row">
+        <button type="button" className={`btn ${apart === false ? 'ghost' : 'gold'}`} onClick={open}>{apart === false ? 'Open it anyway' : 'Open the TV'}</button>
+        <button type="button" className="btn ghost" onClick={alone}>No TV, play it here</button>
+      </div>
+      {blocked && <p role="alert">Your browser stopped the new window. Press Open the TV once more, or allow pop-ups for this page.</p>}
+    </div>
+  )
+}
+
+// What each team is doing right now. Tapping one shows a phone from that team.
+function Teams({ data, team, pick }) {
+  const { step, q } = current(data), stage = openingOf(data)?.stage
+  const doing = c => {
+    if (stage && stage !== 'done') return stage !== 'join' ? '' : { waiting: 'not in yet', photo: 'taking a picture', mascot: 'choosing a mascot', aboard: 'aboard' }[c.state]
+    const a = q && data.live.answers?.[q.id]?.[c.team.id]
+    if (step.type === 'q') return a?.locked ? 'locked in' : a ? 'answering' : 'thinking'
+    return data.live.chooser === c.team.id ? 'choosing the stop' : ''
+  }
+  const rows = crews(data)
+  if (!rows.length) return null
+  return (
+    <div className="desk-teams">
+      {rows.map((c, i) => <button key={c.team.id} type="button" aria-pressed={(team ?? rows[0].team.id) === c.team.id} style={{ '--team': c.team.colour }} onClick={() => pick(c.team.id)}>
+        {c.at != null && <img src={teamArt(c.team, data.game)} alt="" />}<span><strong>{c.at != null ? c.team.name : `Team ${i + 1}`}</strong><small>{doing(c)}</small></span>
+      </button>)}
+    </div>
+  )
+}
+
+function Phone({ data, team }) {
+  const rows = crews(data), c = rows.find(r => r.team.id === team) ?? rows[0]
+  const [who, setWho] = useState(null)
+  const people = c?.people.filter(p => !p.noPhone) ?? []
+  const p = people.find(x => x.id === who) ?? people.find(x => x.joined) ?? people[0]
+  return (
+    <section className="desk-phone" aria-label="A player’s phone">
+      <h2>{people.length > 1 ? <label>Phone of <select value={p.id} onChange={e => setWho(e.target.value)}>{people.map(x => <option key={x.id} value={x.id}>{x.name}{openingOf(data) && !x.joined ? ' (not in yet)' : ''}</option>)}</select></label> : p ? `${p.name}’s phone` : 'Players’ phones'}</h2>
+      {p ? <Framed src={`#/play/${data.game.code}?watch=1&as=${p.id}`} title={`What ${p.name} sees`} w={390} still /> : <p>Players’ phones show here once there are teams.</p>}
+    </section>
+  )
+}
+
+// A real page, drawn at its own size and shrunk to fit. `still` ones are only for looking at.
+function Framed({ src, title, w, h, still }) {
+  const box = useRef(null)
+  const [size, setSize] = useState(null)
+  useEffect(() => {
+    const o = new ResizeObserver(([e]) => setSize([e.contentRect.width, e.contentRect.height]))
+    o.observe(box.current)
+    return () => o.disconnect()
+  }, [])
+  const k = size ? size[0] / w : 1
+  return (
+    <div ref={box} className="desk-frame" style={h ? { aspectRatio: `${w} / ${h}` } : { flex: 1 }}>
+      {size && <iframe title={title} src={src} tabIndex={still ? -1 : undefined} allow="autoplay; fullscreen" style={{ width: w, height: h ?? size[1] / k, transform: `scale(${k})`, pointerEvents: still ? 'none' : undefined }} />}
+    </div>
+  )
+}

@@ -1,5 +1,6 @@
 import { useRef, useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
+import { watching } from '../lib/watch.js'
 import { useGame } from '../lib/useGame.js'
 import { answer, vote, placeBet, teamPick, now as clockNow } from '../lib/store.js'
 import { current } from '../lib/night.js'
@@ -25,11 +26,12 @@ export default function Play() {
   const data = useGame(code)
   const now = useNow(500)
   const [meId, setMeId] = useState(() => getNote(KEY(code)))
+  const [query] = useSearchParams() // the host's computer looking at one player's phone
   const [find, setFind] = useState('')
   if (data === undefined) return <div className="scene" />
   if (!data) return <Shell><div className="paper">No game with code {code}.</div></Shell>
-  const me = data.players.find(p => p.id === meId)
-  const pickMe = id => { if (id) setNote(KEY(code), id); else removeNote(KEY(code)); setMeId(id) }
+  const me = data.players.find(p => p.id === (watching ? query.get('as') : meId))
+  const pickMe = id => { if (watching) return; if (id) setNote(KEY(code), id); else removeNote(KEY(code)); setMeId(id) }
   if (openingOf(data) && (isOpening(data) || !me)) return <JoinOpening data={data} me={me} pickMe={pickMe} now={now} />
   if (!me) {
     const list = playing(data.players).filter(p => !p.noPhone && p.name.toLowerCase().includes(find.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name))

@@ -23,6 +23,7 @@ export default function TvOpening({ data, now }) {
   const { stage } = openingOf(data)
   useEffect(() => () => hushHost(), [])
   if (stage === 'scan') return <Scan data={data} />
+  if (stage === 'mirror' && openingOf(data).desk) return <div className="open-gather"><h1>All aboard soon…</h1><div className="open-orion big"><Orion /></div></div>
   if (stage === 'mirror') return (
     <div className="open-two">
       <div className="open-orion"><Orion /></div>

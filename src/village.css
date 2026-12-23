@@ -84,3 +84,9 @@
 .vmap-box .row { justify-content: center; gap: 12px }
 .vmap-box .btn { display: inline-flex; align-items: center; text-decoration: none }
 @media (prefers-reduced-motion: reduce) { .vmap *, .vmap { transition: none !important; animation: none !important } }
+
+.start-ways { display: grid; gap: 12px }
+.vmap-box .start-ways .btn { display: grid; gap: 2px; justify-items: center; padding: 13px 16px; text-align: center; white-space: normal }
+.start-ways strong { font-size: 23px; line-height: 1.15 }
+.start-ways span { font-weight: 600; font-size: 16px; line-height: 1.25 }
+.start-not { margin-top: 14px; min-height: 40px; border: 0; background: none; color: inherit; font: 700 16px 'Baloo 2', sans-serif; text-decoration: underline; cursor: pointer }
