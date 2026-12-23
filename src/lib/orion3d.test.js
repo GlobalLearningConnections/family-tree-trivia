@@ -8,7 +8,7 @@ const file = src => `public/${src.replace(import.meta.env.BASE_URL, '').split('?
 describe('the 3D Orion', () => {
   it('has every clip it asks for, each for a recording that exists', () => {
     for (const src of [WALK, ...IDLES, ...Object.values(TALKS), ...STORY_CLIPS.map(c => c[1])]) expect(existsSync(file(src)), src).toBe(true)
-    expect(Object.keys(TALKS)).toHaveLength(5)
+    expect(Object.keys(TALKS)).toHaveLength(11)
     for (const src of Object.keys(TALKS)) expect(existsSync(file(src)), src).toBe(true)
   })
   it('walks on, waits, and talks whenever he is heard', () => {

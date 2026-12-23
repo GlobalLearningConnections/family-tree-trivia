@@ -18,7 +18,7 @@ import { isGM } from './teams.js'
 export const rideOn = game => game?.settings?.grandRide !== false && !game?.preview
 export const isRide = data => !!data?.live && rideOn(data.game) && current(data).step.type === 'intro'
 
-const voice = name => `${import.meta.env.BASE_URL}voice/ride/${name}.mp3`
+const voice = name => `${import.meta.env.BASE_URL}voice/ride/ride-${name}.mp3`
 // What Father Christmas says, and how long each takes (ms).
 export const FATHER = {
   hello: { text: 'Hello… there.', src: voice('hello'), ms: 2300 },

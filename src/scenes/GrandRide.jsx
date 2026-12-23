@@ -50,6 +50,7 @@ export default function GrandRide({ data, now, voice }) {
   const say = key => voice && hostSay('express', ORION[key], 'now')
   const father = key => voice && playLine('father', FATHER[key].text, FATHER[key].src)
   useEffect(() => () => hushHost(), [])
+  const [late] = useState(-t) // the moving pictures started this long ago
   const before = !live.rulesAt
   useMoment(before, t, 600, () => say('allaboard'))
   useMoment(before, t, TOUR_AT + 1500, () => say('wave'))
@@ -60,11 +61,11 @@ export default function GrandRide({ data, now, voice }) {
   useMoment(part === 'ready', since, 0, () => father('ready'), 6000)
 
   if (part === 'depart') return (
-    <div className="scene-set ride-depart" style={{ '--t': `${-t}ms` }}>
+    <div className="scene-set ride-depart" style={{ '--t': `${late}ms` }}>
       <div className="stage"><img src={`${BASE}art/stops/express-2.jpg`} alt="" /></div>
       <Track><Train {...train} driver={t >= BOARD_AT + 500} className="pulling-out" /></Track>
       {t < BOARD_AT + 900 && <div className="ride-orion"><Orion3d><Character who="express" art="orion/orion" className="host-char orion" label={HOSTS.express.name} /></Orion3d></div>}
-      {t >= BOARD_AT && <Steam at={BOARD_AT} />}
+      {t >= BOARD_AT && <Steam />}
       <Says>{t < PULL_AT ? ORION.allaboard : ''}</Says>
     </div>
   )
@@ -159,9 +160,8 @@ function Welcome({ data, t, voice, asking }) {
 }
 function Name({ n, at, last, row }) {
   const on = at >= n.at, writing = on && at < n.at + n.ms + 350
-  const [late] = useState(() => n.at - at)
-  // The pen runs on its own clock, set when the name first appears.
-  return <span ref={last ? row : null} className={`ride-name${on ? ' on' : ''}`} style={{ '--ms': `${Math.round(n.ms)}ms`, '--at': `${Math.round(late)}ms`, '--size': Math.min(1, 21 / n.write.length) }}><span>{n.write}</span>{writing && <Quill />}</span>
+  const long = n.write.length > 16
+  return <span ref={last ? row : null} className={`ride-name${on ? ' on' : ''}${long ? ' long' : ''}`} style={{ '--ms': `${Math.round(n.ms)}ms`, '--size': Math.min(1, (long ? 30 : 15) / n.write.length) }}><span>{n.write}</span>{writing && <Quill />}</span>
 }
 const Quill = () => (
   <svg className="ride-quill" viewBox="0 0 100 140" aria-hidden="true">

@@ -140,7 +140,7 @@ export default function Tv() {
           {step.stop === 'jar' && <SweetShopArrival data={data} stop={stop} t={t - insideAt('jar')} />}
         </RollUp>
         : <Screen data={data} step={step} q={q} stop={stop} sum={sum} now={now} />}
-      <FatherChristmas scene={art(bg)} santa={['northpole', 'awards'].includes(step.type)} busy={['stop', 'q', 'reveal'].includes(step.type) || !!goose} family={data.game.family} />
+      <FatherChristmas scene={art(bg)} santa={['northpole', 'awards'].includes(step.type)} busy={['stop', 'q', 'reveal'].includes(step.type) || !!goose || !!riding} family={data.game.family} />
       <FixLog live={data.live} teams={teams} now={now} />
     </div>
   )
