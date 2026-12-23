@@ -91,14 +91,25 @@
 .names.side { position: absolute; left: 7%; top: 13.5%; width: 26%; height: 60%; display: flex; flex-direction: column; gap: 3.2% }
 .side .name-prop { height: calc(7.4 * var(--u)); box-sizing: border-box; padding: calc(.5 * var(--u)) calc(1.2 * var(--u)) }
 .set-globe .name-prop { border-radius: calc(1.2 * var(--u)); color: #FFF6E0; text-shadow: 0 .06em .1em rgba(0,0,0,.55); background: linear-gradient(rgba(255,226,170,.28), transparent 25%, rgba(40,10,0,.4)), repeating-linear-gradient(2deg, #9A5C2C 0 .5vh, #8E5226 .5vh .8vh, #A3652F .8vh 1.5vh); box-shadow: 0 .7vh 1.2vh rgba(10,0,10,.55), inset 0 0 0 calc(.22 * var(--u)) #4a240e }
-.toy-globe { position: absolute; left: 36%; top: 13.2%; width: 27.6%; height: 48.6% }
-.stage .toy-globe .snow-globe, .stage .toy-globe .globe-glass { width: 100%; height: 100%; margin: 0 }
-.toy-globe .globe-glass { box-shadow: inset 0 0 calc(3 * var(--u)) rgba(255,255,255,.75), 0 0 calc(2 * var(--u)) rgba(255,232,170,.6); background: transparent }
-.toy-globe .globe-glass img { width: 100%; height: 100% }
-.toy-globe .globe-base { display: none }
-.ribbon { left: 33%; top: 64%; width: 34%; height: 11.5% ; background: linear-gradient(rgba(255,170,160,.35), transparent 22%, rgba(70,0,14,.45)), #B8182D; clip-path: none; border-radius: calc(.5 * var(--u)); box-shadow: 0 .7vh 1.2vh rgba(10,0,10,.55), inset 0 0 0 calc(.18 * var(--u)) #FFD98A }
-.ribbon h2 { inset: 6% 5% 2% }
-.set-globe .prompt-prop .bauble, .set-portraits .prompt-prop .bauble { right: calc(-6.6 * var(--u)); top: calc(-1 * var(--u)) }
+.set-globe .names.side { top: 28.5%; height: 46%; gap: 2.4% }
+.set-globe .side .name-prop { height: calc(5.9 * var(--u)) }
+.globe-inside { position: absolute; left: 36.5%; top: 14%; width: 26.75%; height: 47.55%; clip-path: inset(0 0 13.4%) }
+.globe-round { position: absolute; inset: 0; border-radius: 50%; overflow: hidden }
+.globe-round img { position: absolute; left: 0; top: 0; width: 100%; height: 87%; object-fit: cover; object-position: 50% 30%; transition: filter 1.8s ease-in-out, opacity 1.8s ease-in-out, transform 1.8s ease-in-out }
+.globe-round canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+.globe-round::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 calc(2.6 * var(--u)) rgba(38,18,40,.75) }
+/* Deep in the snow at first, so the painted globe glows through the photo. */
+.clear-0 .globe-round img { filter: blur(calc(1.5 * var(--u))) saturate(.8); opacity: .5; transform: scale(1.12) }
+.clear-1 .globe-round img { filter: blur(calc(.85 * var(--u))); opacity: .8; transform: scale(1.08) }
+.clear-2 .globe-round img { filter: blur(calc(.44 * var(--u))); opacity: .93; transform: scale(1.04) }
+.clear-3 .globe-round img { filter: blur(calc(.1 * var(--u))) }
+.painted-glass { position: absolute; left: 35%; top: 11.39%; width: 29.84%; height: 45.56%; pointer-events: none }
+.clear-4 .painted-glass { animation: glass-glow 2.2s ease-out }
+@keyframes glass-glow { 25% { filter: brightness(1.5) drop-shadow(0 0 calc(2 * var(--u)) rgba(255,226,140,.95)) } }
+.ribbon { left: 7%; top: 13.5%; width: 26%; height: 13%; background: linear-gradient(rgba(255,170,160,.35), transparent 22%, rgba(70,0,14,.45)), #B8182D; clip-path: none; border-radius: calc(.5 * var(--u)); box-shadow: 0 .7vh 1.2vh rgba(10,0,10,.55), inset 0 0 0 calc(.18 * var(--u)) #FFD98A }
+.ribbon h2 { inset: 6% 7% 2% 5% }
+.set-globe .prompt-prop .bauble { right: calc(-5.4 * var(--u)); top: calc(-1.8 * var(--u)) }
+.set-portraits .prompt-prop .bauble { right: calc(-6.6 * var(--u)); top: calc(-1 * var(--u)) }
 
 /* The gallery wall is closer up than its painting, so the gold frame is big. */
 .set-portraits .stage-paint { transform: scale(1.2); transform-origin: 50% 45%; animation: step-closer 1.6s ease-in-out }
