@@ -55,7 +55,7 @@ export function menuFor({ at, code, host, villages, families, canLogIn, loggedIn
   const twins = f => villages.filter(v => v.family === f).length > 1
   // Switching group keeps you on the same setup page. From anywhere else it opens the map.
   const page = c => (at.page === 'host' ? `/host/${c}/${at.tab}` : `/village/${c}`)
-  const visiting = !host && ['play', 'board', 'me', 'tv'].includes(at.page)
+  const visiting = !host && ['play', 'board', 'me', 'scan', 'tv'].includes(at.page)
   add(host || more.length ? 'Families and groups' : 'Your family', [
     ...more.map(v => ({ label: `${v.family}${twins(v.family) ? ` (${v.code})` : ''}`, to: page(v.code) })),
     ...(canLogIn && (!host || families.length) ? [{ label: families.length ? 'My family' : 'Find my family', to: '/family' }] : []),

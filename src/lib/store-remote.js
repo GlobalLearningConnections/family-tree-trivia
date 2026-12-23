@@ -21,7 +21,7 @@ export function subscribe(fn) {
   return () => listeners.delete(fn)
 }
 
-async function rpc(name, args) {
+export async function rpc(name, args) {
   const t0 = Date.now()
   const { data, error } = await sb().rpc(name, args)
   if (error) throw error
@@ -29,9 +29,11 @@ async function rpc(name, args) {
   return data
 }
 // The page a person fills in, opened by an invite link's token or, for somebody logged in,
-// by "my:CODE". Both reach the same database functions.
-const page = (token, invite, mine, args) => (token.startsWith('my:')
-  ? asMe(mine, { p_code: token.slice(3), ...args }) : rpc(invite, { p_token: token, ...args }))
+// by "my:CODE", or for a name picked with the family QR code, by "qr:KEY". All reach the
+// same database functions.
+const page = (token, invite, mine, args) => (token.startsWith('my:') ? asMe(mine, { p_code: token.slice(3), ...args })
+  : token.startsWith('qr:') ? rpc(mine.replace('ftt_my_', 'ftt_scan_'), { p_scan: token.slice(3), ...args })
+  : rpc(invite, { p_token: token, ...args }))
 const loadPage = token => page(token, 'ftt_by_token', 'ftt_my_page')
 const clone = x => (x == null ? x : structuredClone(x))
 
