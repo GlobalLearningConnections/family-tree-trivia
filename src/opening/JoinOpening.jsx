@@ -18,7 +18,7 @@ import GoldPlay, { Sparkles } from './GoldPlay.jsx'
 const ordinal = n => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? 'th')
 const listed = names => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
 
-export default function JoinOpening({ data, me, pickMe, now }) {
+export default function JoinOpening({ data, me, pickMe }) {
   const { code } = data.game, { stage, night } = openingOf(data)
   const people = playersOf(data)
   const player = people.find(p => p.id === me?.id)
@@ -34,7 +34,7 @@ export default function JoinOpening({ data, me, pickMe, now }) {
   )
   if (!inNow) return <Names key="names" data={data} people={people} mine={player} onPick={id => { pickMe(id); join(code, id) }} />
   const leave = () => { join(code, player.id, false); pickMe(null); setWelcomed(true) }
-  return <Crew key={night} data={data} me={player} leave={leave} now={now} />
+  return <Crew key={night} data={data} me={player} leave={leave} />
 }
 
 function Names({ data, people, mine, onPick }) {
@@ -58,16 +58,15 @@ function Names({ data, people, mine, onPick }) {
   )
 }
 
-function Crew({ data, me, leave, now }) {
+function Crew({ data, me, leave }) {
   const { code } = data.game
   const team = teamOf(data.teams, me.id)
   const [redo, setRedo] = useShared('redo', null)
   const crew = crews(data).find(c => c.team.id === team?.id)
   const notMe = !watching && <button type="button" className="ask-remove" onClick={leave}>I’m not {me.name}</button>
   if (!crew) return <AskScreen scene="station" who="orion" name="Conductor Orion" look="tall mid" title={`Hello, ${me.name}!`}><p>The host is finding you a team. Hold on.</p>{notMe}</AskScreen>
-  const nudged = <Nudge data={data} team={team} now={now} />
-  if (redo === 'photo' || !crew.photo && crew.at == null) return <Photo key="photo" code={code} team={team} crew={crew} me={me} nudged={nudged} notMe={notMe} done={() => setRedo(null)} />
-  if (redo === 'mascot' || crew.at == null) return <Mascot key="mascot" data={data} team={team} photo={crew.photo} nudged={nudged} retake={() => setRedo('photo')} done={() => setRedo(null)} />
+  if (redo === 'photo' || !crew.photo && crew.at == null) return <Photo key="photo" code={code} team={team} crew={crew} me={me} notMe={notMe} done={() => setRedo(null)} />
+  if (redo === 'mascot' || crew.at == null) return <Mascot key="mascot" data={data} team={team} photo={crew.photo} retake={() => setRedo('photo')} done={() => setRedo(null)} />
   const place = placeOf(data, team.id)
   return <Aboard key="aboard" data={data} team={team} crew={crew} place={place} redo={setRedo} />
 }
@@ -76,7 +75,7 @@ function Crew({ data, me, leave, now }) {
 // send its picture.
 const Camera = ({ children, look = '', busy, take }) => <label className={`ask-btn camera ${look}`}>{children}<input type="file" accept="image/*" capture="environment" disabled={busy} onChange={take} /></label>
 
-function Photo({ code, team, crew, me, nudged, notMe, done }) {
+function Photo({ code, team, crew, me, notMe, done }) {
   const [shot, setShot] = useState(null)
   const [cam, setCam] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -101,7 +100,6 @@ function Photo({ code, team, crew, me, nudged, notMe, done }) {
   return (
     <AskScreen key="crew" scene="station" look="short crewed" title={shot ? 'Got everyone?' : mates.length ? 'Go find your team!' : 'You’re a team of one!'}
       actions={shot ? <>{again('quiet', 'Retake')}<button type="button" className="ask-btn" disabled={busy} onClick={send}>{busy ? 'Sending…' : 'Use this one'}</button></> : again('', 'Take our picture')}>
-      {nudged}
       {shot ? <img className="crew-shot" src={shot} alt="Your team picture" /> : <>
         <ul className="mates" style={{ '--team': team.colour }}>{(mates.length ? mates : [me.name]).map(n => <li key={n}>{n}</li>)}</ul>
         <p>Then take one picture together, on just one phone.</p>
@@ -148,7 +146,7 @@ function Webcam({ use, close }) {
   )
 }
 
-function Mascot({ data, team, photo, nudged, retake, done }) {
+function Mascot({ data, team, photo, retake, done }) {
   const { code, settings } = data.game
   const [pick, setPick] = useShared('mascot', null)
   const [name, setName] = useShared('name', '')
@@ -176,7 +174,6 @@ function Mascot({ data, team, photo, nudged, retake, done }) {
   )
   return (
     <AskScreen key="grid" scene="station" look="short crewed" title="Pick your mascot">
-      {nudged}
       {(err || pick) && <p role="alert" className="ask-saved">{err || 'Another team just took that one. Pick a different mascot.'}</p>}
       <div className="crew-mascots">{free.map(m => <button key={m.id} type="button" onClick={() => { setPick(m.id); setName(m.name); setErr('') }}><img src={mascotArt(m)} alt="" /><span>{m.name}</span></button>)}</div>
       {photo && <button type="button" className="ask-remove" onClick={retake}>Take our picture again</button>}
@@ -197,12 +194,4 @@ function Aboard({ data, team, crew, place, redo }) {
       <div className="ask-line fixes"><button type="button" className="ask-remove" onClick={() => redo('photo')}>New picture</button><button type="button" className="ask-remove" onClick={() => redo('mascot')}>New name</button></div>
     </AskScreen>
   )
-}
-
-// The host tapped "Nudge": the phone buzzes (Android) and says so for a few seconds.
-export function Nudge({ data, team, now }) {
-  const n = data.live?.nudge
-  const on = !!n && n.team === team?.id && now - n.at < 8000
-  useEffect(() => { if (on) try { navigator.vibrate?.([200, 100, 200]) } catch { /* not allowed */ } }, [on, n?.at])
-  return on ? <p className="nudged" role="alert">🔔 Your team is up! Everyone’s waiting for you.</p> : null
 }

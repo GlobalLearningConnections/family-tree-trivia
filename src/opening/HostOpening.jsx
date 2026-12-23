@@ -8,6 +8,8 @@ import { teamArt } from '../lib/challenges.js'
 import { hostSay } from '../lib/hostVoice.js'
 import { ORION } from '../lib/hosts.js'
 import { openingOf, setStage, playersOf, suggestedCount, settleTeams, saveTeams, moveTo, crews, allAboard, notJoined, beginGame, nudge } from '../lib/opening.js'
+import { groupText, joinText, numberOf, systemOf } from '../lib/textThem.js'
+import { nudgedNow } from '../components/Nudge.jsx'
 import { inDesk } from '../lib/watch.js'
 import AskScreen, { Back } from '../components/AskScreen.jsx'
 import GoldPlay from './GoldPlay.jsx'
@@ -123,6 +125,28 @@ function TeamsStep({ data, top, done, onDone }) {
   )
 }
 
+// A group text to whoever isn't in, in the host's own messages app. They press send there.
+function TextThem({ data, people, close }) {
+  const [copied, setCopied] = useState('')
+  const { game } = data, words = joinText(game), full = people.map(p => data.players.find(x => x.id === p.id)).filter(Boolean)
+  const can = full.filter(numberOf), cannot = full.filter(p => !numberOf(p)), names = l => l.map(p => p.name).join(', ')
+  const copy = (what, s) => async () => { try { await navigator.clipboard.writeText(s); setCopied(what) } catch { setCopied('no') } }
+  return (
+    <div className="text-them">
+      {can.length > 0 && <p><strong>To:</strong> {names(can)}</p>}
+      {cannot.length > 0 && <p><strong>No number saved:</strong> {names(cannot)}. Add it in People, or copy the message.</p>}
+      {can.length > 0 && systemOf() !== 'other' && <a className="ask-btn" target="_top" href={groupText(can.map(numberOf), words)}>Open the group text</a>}
+      <p className="words">{words}</p>
+      <div className="row">
+        <button type="button" className="ask-remove" onClick={copy('words', words)}>{copied === 'words' ? 'Copied!' : 'Copy the message'}</button>
+        {can.length > 0 && <button type="button" className="ask-remove" onClick={copy('numbers', can.map(numberOf).join(', '))}>{copied === 'numbers' ? 'Copied!' : 'Copy the numbers'}</button>}
+        <button type="button" className="ask-remove" onClick={close}>Close</button>
+      </div>
+      {copied === 'no' && <p role="alert">This browser won’t copy. Select the message above instead.</p>}
+    </div>
+  )
+}
+
 // ---- Who's in, and who isn't yet ----
 const STATE = { waiting: 'Nobody’s scanned yet', photo: 'Finding each other for a photo', mascot: 'Choosing a mascot', aboard: 'Aboard!' }
 function Arrivals({ data, act, oops, now }) {
@@ -135,7 +159,8 @@ function Arrivals({ data, act, oops, now }) {
   const rows = crews(data), all = allAboard(data), missing = notJoined(data)
   const phones = rows.flatMap(c => c.people).filter(p => !p.noPhone)
   const start = act(async () => { setBusy(true); try { await beginGame(data) } finally { setBusy(false) } })
-  const nudged = id => data.live.nudge?.team === id && now - data.live.nudge.at < 6000
+  const [texting, setTexting] = useState(null) // 'all', or a team
+  const text = people => <TextThem data={data} people={people} close={() => setTexting(null)} />
   return (
     <AskScreen key={all ? 'all' : 'wait'} scene="station" who={all ? 'orion' : undefined} name="Conductor Orion" look={all ? 'lit host' : 'short host'} title={all ? 'Everyone’s aboard!' : 'Here they come!'}
       actions={all || sure ? <GoldPlay label={busy ? 'All aboard…' : all ? 'Start the game' : 'Start without them'} disabled={busy} onClick={start} /> : <button type="button" className="ask-btn quiet wide" onClick={() => setSure(true)}>Start without waiting</button>}>
@@ -143,6 +168,7 @@ function Arrivals({ data, act, oops, now }) {
       {sure && !all && <p role="status">Teams that aren’t ready get on the train as they are. <button type="button" className="ask-remove" onClick={() => setSure(false)}>Keep waiting</button></p>}
       <p className="crew-tally"><strong>{rows.filter(c => c.at != null).length} of {rows.length}</strong> teams aboard · <strong>{phones.filter(p => p.joined).length} of {phones.length}</strong> phones in</p>
       {missing.length > 0 && <p><span className="ask-label">Not in yet: </span>{missing.map(p => p.name).join(', ')}</p>}
+      {missing.length > 0 && (texting === 'all' ? text(missing) : <button type="button" className="ask-btn" onClick={() => setTexting('all')}>Text them the link</button>)}
       {/* The ones who still need something come first. */}
       {rows.map((c, i) => ({ ...c, i })).sort((a, b) => (a.at != null) - (b.at != null)).map(({ team: t, people, state, photo, i }) => (
         <div key={t.id} className={`team-box crew-row is-${state}`} style={{ '--team': t.colour }}>
@@ -151,10 +177,12 @@ function Arrivals({ data, act, oops, now }) {
             <span><strong>{state === 'aboard' ? t.name : `Team ${i + 1}`}</strong><small>{STATE[state]}</small></span>
           </button>
           <ul className="crew-people">{people.map(p => <li key={p.id} className={p.joined ? 'in' : p.noPhone ? 'none' : ''}>{p.joined ? '✓ ' : ''}{p.name}{p.noPhone && !p.joined ? ' (no phone)' : ''}</li>)}</ul>
-          {state !== 'aboard' && (state !== 'waiting' || open === t.id) && <div className="crew-do">
-            {state !== 'waiting' && <button type="button" className="ask-chip" disabled={nudged(t.id)} onClick={act(() => nudge(code, t.id))}>{nudged(t.id) ? 'Nudged!' : 'Nudge them'}</button>}
-            {open === t.id && <button type="button" className="ask-chip" onClick={act(() => board(code, t.id, { aboard: true }))}>Put them on the train</button>}
-          </div>}
+          {texting === t.id && text(people.filter(p => !p.joined && !p.noPhone))}
+          <div className="crew-do">
+            <button type="button" className="ask-chip" disabled={nudgedNow(data, t.id, now)} onClick={act(() => nudge(code, t.id))}>{nudgedNow(data, t.id, now) ? 'Nudged!' : 'Nudge'}</button>
+            {texting !== t.id && people.some(p => !p.joined && !p.noPhone) && <button type="button" className="ask-chip" onClick={() => setTexting(t.id)}>Text the link</button>}
+            {state !== 'aboard' && open === t.id && <button type="button" className="ask-chip" onClick={act(() => board(code, t.id, { aboard: true }))}>Put them on the train</button>}
+          </div>
         </div>
       ))}
       <button type="button" className="ask-more" onClick={() => setFix(true)}>Change the teams</button>

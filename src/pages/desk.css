@@ -28,9 +28,14 @@
 .desk-setup p, .desk-over p { margin: 0; text-wrap: balance }
 .desk-setup .row { justify-content: center }
 .desk-warn { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; background: #ffc94a; color: #2a1a33 }
-.desk-teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 9px; margin: 14px 3px 3px }
+.desk-teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 9px; margin: 14px 3px 3px }
 .desk-teams button { display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 4px 10px; border: 2px solid transparent; border-left: 8px solid var(--team); border-radius: 12px; background: #35225a; color: #fff6e0; font: 600 14px/1.15 'Baloo 2', sans-serif; text-align: left; cursor: pointer }
 .desk-teams [aria-pressed=true] { background: #59408c; box-shadow: 0 0 0 2px #ffc94a }
+.desk-teams > div { display: grid; grid-template-columns: 1fr 46px; gap: 4px }
+.desk-teams .bell { display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px }
+.desk-teams .bell svg { width: 25px; height: 25px; fill: none; stroke: #ffc94a; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round }
+.desk-teams .bell:hover { background: #59408c }
+.desk-teams .bell:disabled { background: #ffc94a } .desk-teams .bell:disabled svg { stroke: #7d1523 }
 .desk-teams img { flex: none; width: 34px; height: 40px; object-fit: contain }
 .desk-teams strong { display: block; font-size: 16px }
 .desk-teams small { color: #ffd9b8; font-size: 14px }
