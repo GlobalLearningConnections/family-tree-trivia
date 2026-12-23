@@ -161,6 +161,9 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
 
 /* Invites: light green once someone has sent a fact, light red until then */
 .invite-row { justify-content: space-between; padding: 10px 12px; margin: 6px 0; border-radius: 12px; border: 1px solid transparent }
+.text-invite { flex-wrap: nowrap }
+.text-invite input { width: 190px; padding: 6px 12px }
+.text-invite .btn { flex: none }
 .invite-row.in { background: #E3F6E5; border-color: #A9DDB0 }
 .invite-row.waiting { background: #FCE4E4; border-color: #F1B3B3 }
 .invite-key { display: inline-block; padding: 1px 8px; border-radius: 99px; font-weight: 700; margin-right: 4px }

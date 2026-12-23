@@ -360,6 +360,29 @@ function inviteText(game, p, kids, remembered = []) {
   return `Hi ${p.name}! The ${game.family} Christmas Village needs your memories for our Christmas trivia game. Make your profile and send in a few fun facts here (it takes 5 minutes):${extra} ${inviteUrl(p.token)}`
 }
 
+const smsLink = (phone, text) => `sms:${phone.replace(/[^\d+]/g, '')}?&body=${encodeURIComponent(text)}`
+
+// Everyone can be texted, coming or not. With no number yet, it asks for one first.
+function TextInvite({ code, p, text }) {
+  const [asking, setAsking] = useState(false)
+  const [phone, setPhone] = useState('')
+  if (p.phone) return <a className="btn small" href={smsLink(p.phone, text)}>Text</a>
+  if (!asking) return <button type="button" className="btn small" onClick={() => setAsking(true)}>Text</button>
+  const ready = phone.replace(/\D/g, '').length >= 7
+  const send = e => {
+    e.preventDefault()
+    if (!ready) return
+    savePlayer(code, { id: p.id, phone: phone.trim() })
+    window.location.href = smsLink(phone, text)
+  }
+  return (
+    <form className="row text-invite" onSubmit={send}>
+      <input type="tel" autoFocus autoComplete="off" aria-label={`${p.name}’s phone number`} placeholder={`${p.name}’s number`} value={phone} onChange={e => setPhone(e.target.value)} />
+      <button className="btn small" disabled={!ready}>Save and text</button>
+    </form>
+  )
+}
+
 function Invites({ data }) {
   const { game, players, links, subs } = data
   const [copied, setCopied] = useState('')
@@ -393,7 +416,7 @@ function Invites({ data }) {
               <div className="small muted">{done ? 'Profile started' : 'No profile yet'} · {sent} {sent === 1 ? 'fact' : 'facts'} sent{filled > 0 && ` · ${filled} filled in by a game master`}</div>
             </div>
             <div className="row">
-              {p.phone && <a className="btn small" href={`sms:${p.phone.replace(/[^\d+]/g, '')}?&body=${encodeURIComponent(text)}`}>Text</a>}
+              {(p.phone || !p.noPhone) && <TextInvite code={game.code} p={p} text={text} />}
               {p.email && <a className="btn small" href={`mailto:${p.email}?subject=${encodeURIComponent(`The ${game.family} Christmas Village`)}&body=${encodeURIComponent(text)}`}>Email</a>}
               <button className="btn ghost small" onClick={() => copy(p.id, text)}>{copied === p.id ? 'Copied!' : 'Copy invite'}</button>
               <a className="btn ghost small" href={`#/me/${p.token}`} target="_blank" rel="noreferrer">Open</a>
