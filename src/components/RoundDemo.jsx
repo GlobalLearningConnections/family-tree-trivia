@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { loadGame, setLive } from '../lib/store.js'
+import { loadGame, setLive, putPreview } from '../lib/store.js'
+import { factPool, arrivals, joinIn, carryOn, joins } from '../lib/newFacts.js'
+import { uid } from '../lib/ops.js'
 import { useDraft } from '../lib/useDraft.js'
 import { useGame } from '../lib/useGame.js'
 import { makePreview, pretendAnswer, endStep, ourTeamOf } from '../lib/preview.js'
@@ -20,6 +22,7 @@ export default function RoundDemo({ code, stop }) {
   const auto = !!state?.auto || take > 0
   const [pretend, setPretend] = useDraft('previewPretend:' + code, false)
   const [near, setNear] = useState(false)
+  const again = useCallback(() => setTake(n => n + 1), [])
   const box = useRef(null)
   // Three real pages are a lot to load, so they wait until somebody scrolls near them.
   useEffect(() => {
@@ -35,7 +38,7 @@ export default function RoundDemo({ code, stop }) {
   return (
     <section className="demo" ref={box} aria-label="Watch the round play">
       <h2 className="demo-title">Watch the round play</h2>
-      <Round key={`${take}:${pretend}`} code={code} stop={stop} load={near || auto} auto={auto} again={() => setTake(n => n + 1)} pretend={pretend} setPretend={setPretend} />
+      <Round key={`${take}:${pretend}`} code={code} stop={stop} load={near || auto} auto={auto} again={again} pretend={pretend} setPretend={setPretend} />
     </section>
   )
 }
@@ -44,6 +47,9 @@ function Round({ code, stop, load, auto, again, pretend, setPretend }) {
   const nav = useNavigate()
   const [pv, setPv] = useState(null)
   const [err, setErr] = useState(false)
+  const [fetched, refetch] = useState(0)
+  const [joined, setJoined] = useState(0) // facts that arrived while this was open
+  const known = useRef(null) // the facts it was made with
   // poster, starting (pressed play, pages still loading), playing, ready (the train is in and
   // it's asking to begin), paused, done
   const [mode, setMode] = useState(auto ? 'starting' : 'poster')
@@ -55,11 +61,13 @@ function Round({ code, stop, load, auto, again, pretend, setPretend }) {
     let on = true
     loadGame(code).then(real => {
       if (!real) throw new Error('That village wasn’t found on this device.')
-      return makePreview(real, stop, pretend)
-    }).then(c => on && setPv(c)).catch(e => { console.error('The demo couldn’t start', e); if (on) setErr(true) })
+      const had = new Set(factPool(real, stop).map(p => p.sign))
+      return makePreview(real, stop, pretend).then(c => { if (on) { known.current = had; setPv(c) } })
+    }).catch(e => { console.error('The demo couldn’t start', e); if (on) setErr(true) })
     return () => { on = false }
-  }, [code, stop, pretend, load])
+  }, [code, stop, pretend, load, fetched])
   const data = useGame(pv ?? 'PVNONE')
+  const village = useGame(code)
   const s = STOPS.find(x => x.id === stop)
   const { steps, step, q } = data?.deck ? current(data) : { steps: [], step: {}, q: null }
   const i = data?.live?.step ?? 0
@@ -101,7 +109,7 @@ function Round({ code, stop, load, auto, again, pretend, setPretend }) {
   }
 
   const latest = useRef(null)
-  useEffect(() => { latest.current = { data, steps, step, q, i, end, mode, begin, loaded } })
+  useEffect(() => { latest.current = { data, village, steps, step, q, i, end, mode, begin, loaded } })
   const did = useRef({ key: '', names: new Set() })
   const spoke = useRef(0)
   useEffect(() => {
@@ -125,6 +133,37 @@ function Round({ code, stop, load, auto, again, pretend, setPretend }) {
     }, 200)
     return () => clearInterval(id)
   }, [setRate])
+
+  // New facts from the family join by themselves (lib/newFacts.js).
+  const seen = useRef(new Map())
+  const goingOn = useRef(null)
+  useEffect(() => {
+    const id = setInterval(async () => {
+      const { data, village, mode } = latest.current ?? {}
+      if (!known.current || !village?.players || !data?.live || !data.game.preview.own) return
+      // The round was over when something came in: carry on with it, once it's had time to be recorded.
+      if (mode === 'done' && !goingOn.current && carryOn(data) >= 0) goingOn.current = setTimeout(() => {
+        goingOn.current = null
+        const l = latest.current, to = carryOn(l.data)
+        if (l.mode !== 'done' || to < 0) return
+        setRate(1); setMode('playing'); goTo(l.data, to)
+      }, 6000)
+      const pool = factPool(village, stop), fresh = arrivals(pool, known.current, seen.current, Date.now())
+      if (!joins(stop)) {
+        // Here a fact changes the whole round, so it waits for the next time it's played.
+        if (!fresh.length || !['poster', 'done'].includes(mode)) return
+        for (const f of fresh) known.current.add(f.sign)
+        return mode === 'poster' ? refetch(n => n + 1) : again()
+      }
+      const doc = await loadGame(data.game.code)
+      const next = doc?.live && joinIn(doc, village, pool, fresh, uid(5))
+      if (!next) return
+      for (const f of fresh) known.current.add(f.sign)
+      putPreview(next)
+      if (fresh.length) setJoined(n => n + fresh.length)
+    }, 2000)
+    return () => { clearInterval(id); clearTimeout(goingOn.current); goingOn.current = null }
+  }, [stop, again, setRate])
 
   if (err) return (
     <div className="paper demo-err">
@@ -192,7 +231,7 @@ function Round({ code, stop, load, auto, again, pretend, setPretend }) {
           <span className="pv-who" role="group" aria-label="Who plays">
             {[[false, family], [true, 'Pretend family']].map(([p, l]) => <button type="button" key={l} className={pretend === p ? 'on' : ''} aria-pressed={pretend === p} onClick={() => setPretend(p)}>{l}</button>)}
           </span>
-          <span className="small">{note}</span>
+          <span className="small" aria-live="polite">{joined > 0 && <strong>✨ {joined === 1 ? 'A new one just came in and joined the round.' : `${joined} new ones came in and joined the round.`} </strong>}{note}</span>
         </span>}
       </div>}
     </>
