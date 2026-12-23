@@ -44,14 +44,16 @@ const Picture = memo(function Picture({ k, said, telling }) {
 // frame. If it can't be heard (the narrator is off, or the sound board cut in) they carry on
 // at the same pace. The host's computer can show this beside the real TV, whose voice is the
 // one you hear, so that copy follows the TV's.
-export function useStory(t, voice, { who, src, lines, ends, lead } = TALE) {
+export function useStory(t, voice, { who, src, lines, ends, lead, keepsTime } = TALE) {
+  // A story on the clock is joined where it's got to, by a screen that opens in the middle.
+  const [missed] = useState(keepsTime && t > lead + 1500)
   const last = useRef(null), clock = useRef(t - performance.now())
   const [at, setAt] = useState(() => storyAt(null))
   // Where he is right now, for the moving Orion.
   const [telling] = useState(() => () => { const l = last.current; return l && { who, src, seconds: l.s + (clock.current + performance.now() - l.at) / 1000 } })
   useEffect(() => { clock.current = t - performance.now() }, [t])
   useEffect(() => {
-    const start = voice ? setTimeout(() => playLine(who, 'story', src), Math.max(0, lead - t)) : null
+    const start = voice && !missed ? setTimeout(() => playLine(who, 'story', src), Math.max(0, lead - t)) : null
     const tv = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('ftt:story')
     let heard = null
     if (tv && watching) tv.onmessage = e => { if (e.data.src === src) heard = { s: e.data.s, at: e.data.at - performance.timeOrigin } }
@@ -63,7 +65,7 @@ export function useStory(t, voice, { who, src, lines, ends, lead } = TALE) {
       const mine = speaker(), ms = performance.now(), at = clock.current + ms
       const now = heard ? { src, seconds: heard.s + (ms - heard.at) / 1000 } : mine
       if (now?.src === src) last.current = { s: now.seconds, at }
-      else if (!last.current && at > (voice ? lead + 6500 : lead)) last.current = { s: 0, at }
+      else if (!last.current && at > (voice && !missed ? lead + 6500 : lead)) last.current = { s: missed ? (at - lead) / 1000 : 0, at }
       const l = last.current
       if (!l) return
       const next = storyAt(l.s + (at - l.at) / 1000 + EARLY, lines, ends)

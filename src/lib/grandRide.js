@@ -128,7 +128,7 @@ export const readyAt = data => rollOf(data).ends
 // ---- The rules ----
 // One recording. Each line has its words and the second each word is said (as in lib/story.js).
 export const RULES = {
-  who: 'father', src: voice('rules'), ends: 61, lead: 700,
+  who: 'father', src: voice('rules'), ends: 61, lead: 700, keepsTime: true,
   lines: [
     ['Then lean in close.', [0.0, 0.3, 0.6, 0.9]],
     ['This village runs on memories.', [2.1, 2.4, 2.8, 3.3, 3.6]],

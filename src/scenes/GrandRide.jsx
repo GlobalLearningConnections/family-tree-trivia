@@ -10,7 +10,7 @@ import { STOPS } from '../lib/challenges.js'
 import { HOSTS, ORION } from '../lib/hosts.js'
 import { hostSay, playLine, hushHost } from '../lib/hostVoice.js'
 import { duckFor } from '../lib/voice.js'
-import { canDrive, now as clockNow } from '../lib/store.js'
+import { canDrive, setLive, now as clockNow } from '../lib/store.js'
 import { watching } from '../lib/watch.js'
 import { aboard } from '../lib/opening.js'
 import { namesClip } from '../lib/rideVoices.js'
@@ -82,7 +82,7 @@ export default function GrandRide({ data, now, voice }) {
       {part === 'gates' && <Says>{t >= GATES_AT + 3200 && !cold ? ORION.gates : ''}</Says>}
       {t >= HELLO_AT && part === 'gates' && <p className="ride-hello">Hello… there.</p>}
       <FatherChristmas scene={GATES} stays={here} side={part !== 'rules'} family={game.family}>
-        {part === 'rules' ? <Rules t={since} voice={voice} /> : here && <Welcome data={data} t={t} voice={voice} asking={part === 'ready'} />}
+        {part === 'rules' ? <Rules key={live.rulesAt} data={data} t={since} voice={voice} /> : here && <Welcome data={data} t={t} voice={voice} asking={part === 'ready'} />}
       </FatherChristmas>
     </div>
   )
@@ -160,8 +160,8 @@ function Welcome({ data, t, voice, asking }) {
 }
 function Name({ n, at, last, row }) {
   const on = at >= n.at, writing = on && at < n.at + n.ms + 350
-  const long = n.write.length > 16
-  return <span ref={last ? row : null} className={`ride-name${on ? ' on' : ''}${long ? ' long' : ''}`} style={{ '--ms': `${Math.round(n.ms)}ms`, '--size': Math.min(1, (long ? 30 : 15) / n.write.length) }}><span>{n.write}</span>{writing && <Quill />}</span>
+  const long = n.write.length > 13
+  return <span ref={last ? row : null} className={`ride-name${on ? ' on' : ''}${long ? ' long' : ''}`} style={{ '--ms': `${Math.round(n.ms)}ms`, '--size': Math.min(1, (long ? 28 : 13) / n.write.length) }}><span>{n.write}</span>{writing && <Quill />}</span>
 }
 const Quill = () => (
   <svg className="ride-quill" viewBox="0 0 100 140" aria-hidden="true">
@@ -173,7 +173,11 @@ const Quill = () => (
 )
 
 // Only him, and each line with its words lighting up as he says them.
-function Rules({ t, voice }) {
+function Rules({ data, t, voice }) {
+  // The TV was refreshed while he was talking: he starts the rules again, so nobody misses any.
+  useEffect(() => {
+    if (t > 2500 && !watching && canDrive(data.game.code, data.game.settings)) setLive(data.game.code, { rulesAt: clockNow() })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const { k, said } = useStory(t, voice, RULES), line = RULES.lines[k]
   return line ? <p key={k} className="story-line ride-rule" style={{ '--len': line.text.length }}>{line.words.map((w, i) => <span key={i} className={i < said - 1 ? 'said' : i === said - 1 ? 'said on' : ''}>{w} </span>)}</p> : null
 }
