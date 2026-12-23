@@ -6,6 +6,7 @@ import Family from './pages/Family.jsx'
 import Village from './pages/Village.jsx'
 import Host from './pages/Host.jsx'
 import Me from './pages/Me.jsx'
+import Scan from './pages/Scan.jsx'
 import Tv from './pages/Tv.jsx'
 import Play from './pages/Play.jsx'
 import Gm from './pages/Gm.jsx'
@@ -24,6 +25,7 @@ export default function App() {
         <Route path="/village/:code" element={<Village />} />
         <Route path="/host/:code/*" element={<Host />} />
         <Route path="/me/:token" element={<Me />} />
+        <Route path="/scan/:ref" element={<Scan />} />
         <Route path="/tv/:code" element={<Tv />} />
         <Route path="/play/:code" element={<Play />} />
         <Route path="/gm/:code" element={<Gm />} />

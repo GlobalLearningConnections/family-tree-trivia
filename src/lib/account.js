@@ -87,7 +87,7 @@ const WORDS = {
   famShort: 'Pick a family password with 6 to 60 letters or numbers.',
   server: 'That didn’t go through. Check your internet and try again.',
 }
-const fail = why => { throw new Error(WORDS[why] ?? WORDS.server) }
+export const fail = why => { throw new Error(WORDS[why] ?? WORDS.server) }
 
 export async function signUp(who, password) {
   const email = await loginEmail(who)

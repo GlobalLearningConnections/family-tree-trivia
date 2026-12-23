@@ -373,7 +373,7 @@ function Invites({ data }) {
   return (
     <div className="paper">
       <Titled how="invites">Send invites</Titled>
-      {online && <p className="small"><Link to="../settings" relative="path">Or send everyone one link and a family password</Link></p>}
+      {online && <p className="small"><Link to="../settings" relative="path">Or share one QR code and a family password</Link></p>}
       {people.length > 0 && (
         <p className="small" style={{ margin: '6px 0 10px' }}>
           <span className="invite-key in">Sent facts</span> <span className="invite-key waiting">Nothing sent yet</span>

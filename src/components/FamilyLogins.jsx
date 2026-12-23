@@ -2,6 +2,8 @@
 // has picked which name.
 import { useCallback, useEffect, useState } from 'react'
 import { familyAdmin, setFamilyPassword, undoPick } from '../lib/account.js'
+import { undoScan } from '../lib/scan.js'
+import QrCard from './QrCard.jsx'
 
 export default function FamilyLogins({ game, players }) {
   const [info, setInfo] = useState(null)
@@ -21,6 +23,7 @@ export default function FamilyLogins({ game, players }) {
   const text = `Come and join the ${game.family} Christmas Village! Make a login, find our family and pick your name: ${link}${sent ? ` The family password is: ${sent}` : ''}`
   const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { /* the other buttons still work */ } }
   const nameOf = id => players.find(p => p.id === id)?.name
+  const scans = [...(info?.scans ?? [])].filter(nameOf).sort((a, b) => nameOf(a).localeCompare(nameOf(b)))
   const members = [...(info?.members ?? [])].sort((a, b) => (nameOf(a.player) ?? '').localeCompare(nameOf(b.player) ?? ''))
   return (
     <div className="paper">
@@ -41,7 +44,9 @@ export default function FamilyLogins({ game, players }) {
       {err && <p role="alert" className="form-err">{err}</p>}
       {info?.set && !editing && (
         <>
-          <div className="row" style={{ marginTop: 12 }}>
+          <QrCard link={`${location.origin}${location.pathname}#/scan/${info.ref}`} />
+          <h3 style={{ marginTop: 18 }}>Or send a message</h3>
+          <div className="row">
             <a className="btn small" href={`sms:?&body=${encodeURIComponent(text)}`}>Text the family</a>
             <a className="btn small" href={`mailto:?subject=${encodeURIComponent(`The ${game.family} Christmas Village`)}&body=${encodeURIComponent(text)}`}>Email the family</a>
             <button type="button" className="btn ghost small" onClick={copy}>{copied ? 'Copied!' : 'Copy the message'}</button>
@@ -49,9 +54,15 @@ export default function FamilyLogins({ game, players }) {
           {!sent && <p className="small muted">The message has the link. Add the password yourself, or change it here to include it.</p>}
         </>
       )}
-      {members.length > 0 && (
+      {members.length + scans.length > 0 && (
         <>
           <h3 style={{ marginTop: 18 }}>Who has joined</h3>
+          {scans.map(id => (
+            <div key={id} className="group-row">
+              <div><strong>{nameOf(id)}</strong><div className="small muted">Scanned the QR code</div></div>
+              <button type="button" className="btn ghost small" disabled={busy} title="Wrong person, or a new phone? This frees the name so it can be picked again. Their answers stay." onClick={() => run(() => undoScan(code, id))}>Undo</button>
+            </div>
+          ))}
           {members.map(m => (
             <div key={m.user} className="group-row">
               <div><strong>{nameOf(m.player) ?? 'No name picked yet'}</strong><div className="small muted">Login: {m.who}</div></div>

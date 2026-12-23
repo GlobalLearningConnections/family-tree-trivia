@@ -87,3 +87,8 @@
 @media (max-height: 640px) { .ask.tall .ask-scene { height: 200px } .ask.tall .ask-body { gap: .5rem } .ask.tall h1 { font-size: 2.2rem } }
 @media (max-width: 370px) { .ask h1 { font-size: 2rem } .ask-coming button { font-size: 1.06rem } }
 @media (prefers-reduced-motion: reduce) { .ask-lights img { transition: none } }
+
+/* The family QR code (pages/Scan.jsx) */
+.ask-row > small { flex: none; margin: 0 }
+.ask-two { flex: 1; display: flex; flex-direction: column; gap: 12px }
+.ask-two .ask-btn { flex: none }
