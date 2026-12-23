@@ -9,6 +9,7 @@ import { openingOf, setStage, crews, alsoTicket, ticketLink, nudge } from '../li
 import { current } from '../lib/night.js'
 import { teamArt } from '../lib/challenges.js'
 import { hearTv, openTv, ownScreen } from '../lib/watch.js'
+import { packOrion } from '../lib/orion3d.js'
 import { useNow } from '../lib/useNow.js'
 import { nudgedNow } from '../components/Nudge.jsx'
 import NoRemote from '../components/NoRemote.jsx'
@@ -30,6 +31,7 @@ function View({ code }) {
   const [team, setTeam] = useState(null)
   const [who, setWho] = useState(null)
   useEffect(() => hearTv(code, setTv), [code])
+  useEffect(packOrion, [])
   useEffect(() => { const i = setInterval(() => setApart(ownScreen()), 1000); return () => clearInterval(i) }, [])
   const stage = openingOf(data)?.stage
   // The TV is up and somebody clicked it: nothing left to confirm.

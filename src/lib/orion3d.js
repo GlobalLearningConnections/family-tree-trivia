@@ -40,7 +40,8 @@ export function clipAt(s, { walked = null, walkEnds = 0, idle = 0 } = {}) {
 }
 
 // Each clip is fetched whole before it's used, so it starts at once and can't stop to load,
-// and kept, so the next screen has it straight away.
+// and kept, so the next screen has it straight away. The browser's own copy will do however old
+// it is, so a clip that changes needs a new name.
 const kept = new Map() // address => its file, once it's here
 export const clipFile = src => kept.get(src)
 export async function fetchClips(srcs, each = () => {}, on = () => true) {
@@ -48,7 +49,7 @@ export async function fetchClips(srcs, each = () => {}, on = () => true) {
     if (!on()) return
     try {
       if (!kept.has(src)) {
-        const r = await fetch(src)
+        const r = await fetch(src, { cache: 'force-cache' })
         if (!r.ok) throw new Error(r.status)
         kept.set(src, await r.blob())
       }
@@ -56,3 +57,8 @@ export async function fetchClips(srcs, each = () => {}, on = () => true) {
     } catch (e) { console.warn('Orion 3D', src, e) }
   }
 }
+
+// The host's computer collects him before the night begins, while the village map or the
+// computer view is up. The TV's page then has him at once, even on slow wifi.
+let packing = null
+export const packOrion = () => { packing ??= fetchClips([WALK, IDLES[0], ...Object.values(TALKS), IDLES[1], ...STORY_CLIPS.map(c => c[1])]) }
