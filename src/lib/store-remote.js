@@ -207,6 +207,8 @@ export async function savePlayer(code, p) {
   hostChange(code, 'savePlayer', full)
   return full
 }
+// Fills in part of someone's profile and leaves the rest of it as it is.
+export const saveProfile = async (code, id, patch) => hostChange(code, 'profile', id, patch)
 export const removePlayer = async (code, id) => hostChange(code, 'removePlayer', id)
 export const addLink = async (code, l) => hostChange(code, 'addLink', { id: uid(8), ...l })
 export const removeLink = async (code, id) => hostChange(code, 'removeLink', id)

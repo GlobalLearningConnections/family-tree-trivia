@@ -33,6 +33,7 @@ export const peekInvite = token => (online ? remote.peekInvite(token) : undefine
 
 export const updateGame = (code, ...a) => by(code).updateGame(code, ...a)
 export const savePlayer = (code, ...a) => by(code).savePlayer(code, ...a)
+export const saveProfile = (code, ...a) => by(code).saveProfile(code, ...a)
 export const removePlayer = (code, ...a) => by(code).removePlayer(code, ...a)
 export const addLink = (code, ...a) => by(code).addLink(code, ...a)
 export const removeLink = (code, ...a) => by(code).removeLink(code, ...a)
