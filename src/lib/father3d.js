@@ -10,7 +10,8 @@ import BOOK from './father3dBook.json'
 export { BOOK }
 export const TALK = 'talk', SANTA_TALK = 'santa-talk', WAIT = 'wait' // WAIT: between lines
 export const TURNS_AT = 4.3 // seconds into the northpole line: "Christmas is saved!"
-export const clipAddress = name => `${import.meta.env.BASE_URL}art/father3d/${name}.mp4`
+// A clip that was made again has a new address, because browsers keep the old copy.
+export const clipAddress = name => `${import.meta.env.BASE_URL}art/father3d/${name}.mp4${BOOK.clips[name]?.v ? `?v=${BOOK.clips[name].v}` : ''}`
 
 // voice/narrator/stop-letters.mp3?v=6 => stop-letters. Any new recording works the same way: with
 // a clip of its name he fits the words, and without one he does the general talking.
@@ -51,6 +52,7 @@ export function fatherNow({ busy = false, stays = false } = {}) {
 // Fetched one at a time, in the order the night needs them, after the page itself.
 let packing = null
 export function packFather() {
-  const order = [TALK, ...Object.keys(BOOK.clips).filter(n => n !== TALK)]
+  const first = [TALK, WAIT, ...Object.keys(BOOK.clips).filter(n => n.startsWith('ride-'))]
+  const order = [...new Set([...first, ...Object.keys(BOOK.clips)])]
   packing ??= fetchClips(order.map(clipAddress))
 }

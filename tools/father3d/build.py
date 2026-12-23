@@ -74,14 +74,14 @@ def pick(e, names, used, start=None, end=None, awake=False):
     nose = np.array([INFO[n][0][i] for n, i in st])/1440
     th = np.array([cv2.resize(SRC[n][i][70:560, 400:1060], (44, 33), interpolation=cv2.INTER_AREA).astype(np.float32).ravel()/255 for n, i in st])
     D = np.sqrt(np.maximum((th**2).sum(1)[:, None]+(th**2).sum(1)[None]-2*th@th.T, 0)/th.shape[1])*14+np.hypot(nose[:, None, 0]-nose[None, :, 0], nose[:, None, 1]-nose[None, :, 1])*30
-    J = 1.0+D*1.7
+    J = 2.0+D*5  # a join shows more than a mouth that's a touch off, and running him backwards shows most
     for k, (n, i) in enumerate(st):
         for d in range(-10, 13):
             j = ix.get((n, i+d))
-            if j is not None: J[k, j] = {1: 0, 0: .5, 2: .07, -1: .7}.get(d, max(J[k, j], 1.6))
+            if j is not None: J[k, j] = {1: 0, 0: 1, 2: .35, -1: 2.5}.get(d, max(J[k, j], 4))
     want = np.where(e < .12, 0, np.clip(e, 0, 1)**.8); down = nose[:, 1]; a, b = np.quantile(down, .15), np.quantile(down, .9); reads = np.clip((down-a)/(b-a), 0, 1); look = looks(len(e))
     cost = lambda t: 1.9*np.abs(op-want[t])**1.4*(1.5 if want[t] == 0 else 1)+.3*np.abs(reads-look[t])
-    tired = np.array([used.get(s, 0) for s in st])*.05
+    tired = np.array([used.get(s, 0) for s in st])*.02
     if awake:  # between lines he mostly watches everybody
         w = np.array([eyes(s) for s in st]); tired = tired+.45*(w < np.quantile(w, .6))
     C = cost(0)+tired+(0 if start is None else 8*D[ix[start]]); B = []
@@ -153,6 +153,6 @@ if __name__ == '__main__':
             e = loudness(file); said = len(e)/FPS; e = np.r_[e, np.zeros(int(TAIL*FPS))]
             if name == 'northpole':
                 turn = int(4.3*FPS); r = pick(e[:turn], WIZARD, used, first, first)+pick(e[turn:], SANTA, used, ('santa', 0))
-            else: r = pick(e, names, used, first)
-        book['clips'][name] = {'seconds': round(len(e)/FPS if name in ('talk', 'santa-talk', 'wait') else said, 2), 'corners': render(r, name, turn)}
+            else: r = pick(e, names, used)
+        book['clips'][name] = {'seconds': round(len(e)/FPS if name in ('talk', 'santa-talk', 'wait') else said, 2), 'corners': render(r, name, turn), 'v': 2}
         json.dump(book, open(BOOK, 'w'), separators=(',', ':'))
