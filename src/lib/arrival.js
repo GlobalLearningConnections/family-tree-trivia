@@ -4,7 +4,7 @@
 //
 // The run-throughs on each stop's page always play it. So does game night, unless
 // settings.trainArrives is switched off: then the round starts with the shorter arrival.
-import { HELLO, PIP_MAIL, PIP_KEY, figgyReveal, flashOpen, tillyOpen } from './hosts.js'
+import { HELLO, PUFF_OPEN, PIP_MAIL, PIP_KEY, figgyReveal, flashOpen, tillyOpen } from './hosts.js'
 import { ROLL_OPEN, timeline } from './pace.js'
 import { ARRIVE_MS } from './sweetShop.js'
 
@@ -18,11 +18,11 @@ export const trainArrives = game => !!game?.preview?.arrive || game?.settings?.t
 export const rollsUp = ({ game, deck }) => trainArrives(game) && !deck?.some(q => q.first)
 
 // What each character says as the train pulls in: lines already recorded in their voice.
-// Miss Puff says hers inside her shop, once everyone is through the door.
 export const WELCOME = {
   express: [['express', ROLL_OPEN]],
   letters: HELLO.letters, lightup: HELLO.lightup, trim: HELLO.trim, snowball: HELLO.snowball,
   tales: [['tales', 'Oyez, oyez! Gather round, good villagers!']],
+  jar: [['jar', PUFF_OPEN]],
   portraits: [['portraits', flashOpen()]],
   globe: [['globe', tillyOpen()]],
   carols: [['carols', figgyReveal(3)]],
@@ -33,9 +33,9 @@ export const WELCOME = {
 // How long Father Christmas takes to explain each round.
 const RULES_MS = { letters: 9400, lightup: 11500, trim: 15600, tales: 12100, portraits: 10500, globe: 15600, carols: 16200, snowball: 12700 }
 
-export const welcomeTimes = id => timeline((WELCOME[id] ?? []).map(([, line]) => line), RIDE_MS + HELLO_MS)
+export const welcomeTimes = id => timeline(WELCOME[id].map(([, line]) => line), RIDE_MS + HELLO_MS)
 // When everyone walks in, and when the round is ready to begin.
-export const insideAt = id => (WELCOME[id] ? welcomeTimes(id).end + 400 : RIDE_MS + 3400)
+export const insideAt = id => welcomeTimes(id).end + 400
 export const readyAt = id => insideAt(id) + (id === 'jar' ? ARRIVE_MS : RULES_MS[id] ? RULES_FROM + RULES_MS[id] : 0)
 
 // Where the train is up to: 'ride', 'hello' or 'inside'.

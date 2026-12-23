@@ -28,7 +28,7 @@ export default function RollUp({ stop, set, t, teams, game, wait, children }) {
       {NO_TRAIN.includes(id)
         ? <Track><Train teams={teams} game={game} className="stopping" /></Track>
         : <div className="steam" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map(i => <i key={i} style={{ '--i': i }} />)}</div>}
-      {id !== 'jar' && <Welcome id={id} t={t} ready={ready} />}
+      <Welcome id={id} t={t} ready={ready} />
     </div>
   )
   if (set) return (

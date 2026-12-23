@@ -14,7 +14,7 @@ import Garland from '../components/Garland.jsx'
 import Character from '../components/Character.jsx'
 import { STANDS } from '../components/HostStand.jsx'
 import { PAINTED } from '../lib/stopArt.js'
-import { HOSTS, PUFF_OPEN, PUFF_GASP, puffDuring, puffReveal, flashOpen, flashDuring, flashReveal, tillyOpen, tillyDuring, tillyReveal, helloOf, PIP_MAIL, PIP_KEY, figgyOpen, figgyYourTurn, figgyDuring, figgyReveal } from '../lib/hosts.js'
+import { HOSTS, SNEAK, BABY_ASK, GLOBE_ASK, PUFF_OPEN, PUFF_GASP, puffDuring, puffReveal, flashOpen, flashDuring, flashReveal, tillyOpen, tillyDuring, tillyReveal, helloOf, PIP_MAIL, PIP_KEY, figgyOpen, figgyYourTurn, figgyDuring, figgyReveal } from '../lib/hosts.js'
 import { singScore } from '../lib/songs.js'
 import { appOf, youtubeId, pauseSeconds } from '../lib/music.js'
 import { isHost, setLive, now as clockNow } from '../lib/store.js'
@@ -25,11 +25,11 @@ import { loadStudio, studioStatus, startOf, dropOf, endOf } from '../lib/studio.
 import { decode, Mix, unlockAudio, audioOn } from '../lib/mixer.js'
 import { showStarted, startShow } from '../lib/tvSession.js'
 import { crierOpen, crierFib, storyTimes, taleLine, ASK } from '../lib/crier.js'
-import { narrate, lineFor, narratorOn, stopNarrator } from '../lib/narrator.js'
+import { narrate, lineFor, narratorOn, stopNarrator, plainAsk } from '../lib/narrator.js'
 import { hostSay, hushHost, speaker } from '../lib/hostVoice.js'
 import { sayable } from '../lib/castClips.js'
 import { rollLines, useCastLive } from '../lib/castLive.js'
-import { readingOf } from '../lib/reading.js'
+import { readingOf, ASKS_IN_BOX } from '../lib/reading.js'
 import { timeline, startedBy, sayMs } from '../lib/pace.js'
 import Soundtrack from '../components/Soundtrack.jsx'
 import { fetchMusic, musicOn, musicVolume, OVERTURE } from '../lib/soundtrack.js'
@@ -118,7 +118,7 @@ function Screen({ data, step, q, stop, sum, now }) {
     </>
   )
 }
-const SweetShopArrival = ({ data, stop, t }) => <ShopArrival key={data.live.at} stop={stop} q={data.deck.find(x => x.stop === 'jar')} t={t}><PuffHello t={t} /></ShopArrival>
+const SweetShopArrival = ({ data, stop, t }) => <ShopArrival key={data.live.at} stop={stop} q={data.deck.find(x => x.stop === 'jar')} t={t}><PuffHello t={t} met={rollsUp(data)} /></ShopArrival>
 
 function Lobby({ data }) {
   const url = `${location.origin}${location.pathname}#/play/${data.game.code}`
@@ -149,18 +149,19 @@ function useHostVoice(who, line, turn) {
 
 // Reads the question once, and again whenever the game master asks. Barnaby reads his along
 // with the stories (CrierBox), so his is only for reading again: whatever has been told so far.
-function Reader({ q, readAt, told, on }) {
+function Reader({ q, readAt, told, on, plain }) {
   const { who, parts } = readingOf(q)
   const heard = useRef(readAt)
   useEffect(() => {
     for (const [w, line] of helloOf(q)) hostSay(w, line, 'queue')
-    if (on) hostSay(who, parts, 'queue')
+    // Father Christmas has already said "True or false?" as the screen came up.
+    if (on) hostSay(who, parts, 'queue', q.stop === 'lightup' ? null : plain)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => hushHost(), [])
   useEffect(() => {
     if (!readAt || readAt === heard.current) return
     heard.current = readAt
-    hostSay(who, [...parts, ...q.options?.slice(0, told).flatMap(taleLine) ?? []], 'now')
+    hostSay(who, [...parts, ...q.options?.slice(0, told).flatMap(taleLine) ?? []], 'now', plain)
   }, [readAt]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
 }
@@ -308,7 +309,7 @@ function Question({ q, data, now, reveal }) {
   const votes = live.votes[q.id] ?? {}
   const top = q.kind === 'poll' && reveal ? pollTop(q, votes) : []
   const zoom = q.zoom && !reveal ? Math.max(1, 5 - 4 * ((now - live.at) / (q.seconds * 1000))) : 1
-  const reader = !reveal && readingOf(q) && <Reader key={q.id} q={q} readAt={live.readAt} told={q.stop === 'tales' ? startedBy(storyTimes(q).starts, now - live.at) : 0} on={q.stop !== 'tales' && (readingOf(q).who !== 'father' || narratorOn(data.game))} />
+  const reader = !reveal && readingOf(q) && <Reader key={q.id} q={q} readAt={live.readAt} told={q.stop === 'tales' ? startedBy(storyTimes(q).starts, now - live.at) : 0} plain={q.stop !== 'tales' && narratorOn(data.game) ? plainAsk(q) : null} on={!ASKS_IN_BOX.includes(q.stop) && (readingOf(q).who !== 'father' || narratorOn(data.game))} />
   // Played as a scene: the question is on a sign in the shop, not on a card over it.
   if (q.stop === 'jar') return (
     <SweetShop q={q} teams={teams} answers={ans} points={pts} left={left} turned={reveal || now - live.at >= TURN_AT} reveal={reveal} game={data.game}>
@@ -428,13 +429,15 @@ function CrierBox({ q, reveal, now, at }) {
 }
 
 // Miss Puff welcomes everyone into her shop, then walks over to her sign (shop.css).
-function PuffHello({ t }) {
+// If she met the train, she's said welcome already and has a sweet instead.
+function PuffHello({ t, met }) {
   const H = HOSTS.jar
-  const line = t >= HELLO_AT ? PUFF_OPEN : ''
+  const words = met ? SNEAK[1] : PUFF_OPEN
+  const line = t >= HELLO_AT ? words : ''
   const [voice, setVoice] = useHostVoice('jar', line, 'queue')
   return (
     <div className={`crier-box${t >= HELLO_AT && t < WALK_AT ? '' : ' hush'}`}>
-      <div className="crier-bubble">{PUFF_OPEN}</div>
+      <div className="crier-bubble">{words}</div>
       <div className="puff-steps"><Character who="jar" art="puff/puff" className="host-char" label={H.name} /></div>
       {!voice && 'speechSynthesis' in window && <button className="voice-btn" onClick={() => setVoice(true)}>🔊 {H.short}'s voice</button>}
     </div>
@@ -467,8 +470,8 @@ function FlashBox({ q, reveal, now, at }) {
   const t = now - at
   const H = HOSTS.portraits
   const name = q.options.find(o => o.id === q.answer)?.label ?? ''
-  const line = reveal ? flashReveal(q, name) : t < 6500 && !q.greeted ? flashOpen() : flashDuring(q, Math.floor(t / 6500))
-  const [voice, setVoice] = useHostVoice('portraits', line, reveal ? 'now' : 'chat')
+  const line = reveal ? flashReveal(q, name) : t < 6500 ? (q.first ? flashOpen() : BABY_ASK) : flashDuring(q, Math.floor(t / 6500))
+  const [voice, setVoice] = useHostVoice('portraits', line, reveal ? 'now' : t < 6500 ? 'queue' : 'chat')
   return (
     <div className="crier-box">
       <div className="crier-bubble" key={line}>{line}</div>
@@ -526,8 +529,8 @@ function TillyBox({ q, reveal, now, at, clue }) {
   const t = now - at
   const H = HOSTS.globe
   const name = q.options.find(o => o.id === q.answer)?.label ?? ''
-  const line = reveal ? tillyReveal(q, name) : t < 6000 && !q.greeted ? tillyOpen() : tillyDuring(q, clue)
-  const [voice, setVoice] = useHostVoice('globe', line, reveal ? 'now' : 'chat')
+  const line = reveal ? tillyReveal(q, name) : t < 6500 ? (q.first ? tillyOpen() : GLOBE_ASK) : tillyDuring(q, clue)
+  const [voice, setVoice] = useHostVoice('globe', line, reveal ? 'now' : t < 6500 ? 'queue' : 'chat')
   return (
     <div className="crier-box">
       <div className="crier-bubble" key={line}>{line}</div>
@@ -696,12 +699,17 @@ function FiggyBox({ q, team, votes, reveal, now, at, singAt }) {
   const tn = team?.name ?? 'team'
   const ts = singAt != null ? now - singAt : null
   const t = ts ?? now - at
+  // He lets the music play, then asks for the stars once it stops.
+  const playing = document.documentElement.classList.contains('conducting')
+  const [stopped, setStopped] = useState(null)
+  useEffect(() => { setStopped(singAt == null || playing ? null : clockNow()) }, [singAt, playing])
+  const after = stopped == null ? -1 : now - Math.max(stopped, singAt + 6000)
   const line = reveal ? figgyReveal(singScore(q, team, votes).points)
     : ts == null ? figgyOpen(q, tn)
-    : ts < 6000 ? figgyYourTurn(tn)
-    : figgyDuring(q, Math.floor(ts / 7000))
-  const [voice, setVoice] = useHostVoice('carols', line, reveal || ts != null && ts < 6000 ? 'now' : 'chat')
-  const talking = reveal ? t < 3800 : t % 7000 < 2600
+    : after < 0 ? figgyYourTurn(tn)
+    : figgyDuring(q, Math.floor(after / 7000))
+  const [voice, setVoice] = useHostVoice('carols', line, reveal || (ts != null && after < 0) ? 'now' : ts == null ? 'queue' : 'chat')
+  const talking = reveal ? t < 3800 : after < 0 ? t % 7000 < 2600 : after % 7000 < 2600
   return (
     <div className="crier-box">
       <div className="crier-bubble sung" key={line}>{line}</div>

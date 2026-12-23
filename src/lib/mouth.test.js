@@ -15,19 +15,20 @@ describe('mouths', () => {
   describe('follow the voice', () => {
     beforeEach(() => {
       vi.useFakeTimers()
-      globalThis.SpeechSynthesisUtterance = class { constructor(t) { this.text = t } }
-      globalThis.window = { speechSynthesis: { getVoices: () => [], speak: u => { globalThis.said = u }, cancel() {} } }
+      vi.stubGlobal('fetch', () => new Promise(() => {})) // the recording can't be read yet
+      const from = Date.now()
+      globalThis.Audio = class extends EventTarget { constructor() { super(); globalThis.said = this } get currentTime() { return (Date.now() - from) / 1000 } play() { return Promise.resolve() } pause() {} }
     })
-    afterEach(() => { hushHost(); vi.useRealTimers(); delete globalThis.window; delete globalThis.said; delete globalThis.SpeechSynthesisUtterance })
+    afterEach(() => { hushHost(); vi.useRealTimers(); delete globalThis.said; delete globalThis.Audio; vi.unstubAllGlobals() })
     it('moves only the one talking, only while they talk', () => {
       expect(mouthOf('jar')).toBe(null)
-      hostSay('jar', 'Something nobody recorded')
+      hostSay('jar', 'Ooh, I do love a good guess!')
       expect(mouthOf('jar')).toBe(1)
       expect(mouthOf('globe')).toBe(null)
       const seen = new Set()
       for (let i = 0; i < 20; i++) { vi.advanceTimersByTime(140); seen.add(mouthOf('jar')) }
       expect([...seen].sort()).toEqual([0, 1, 2])
-      globalThis.said.onend()
+      globalThis.said.onended()
       expect(mouthOf('jar')).toBe(null)
     })
   })
@@ -42,7 +43,7 @@ describe('characters on the TV', () => {
   })
   it('has every mouth picture', () => {
     const used = [...tv.matchAll(/<Character .*?art="([^"]+)".*?\/>/g)]
-    expect(used.length).toBe(18) // eight on their own screens, and ten standing by (HostStand)
+    expect(used.length).toBe(19) // eight on their own screens, and eleven standing by (HostStand)
     for (const [, art] of used) for (const m of ['closed', 'half', 'open']) expect(existsSync(`public/art/${art}-${m}.png`), `${art}-${m}`).toBe(true)
     // The twin penguins share a painting, with a mouth each.
     for (const f of ['flipflop-closed', 'flip-half', 'flip-open', 'flop-half', 'flop-open']) expect(existsSync(`public/art/flipflop/${f}.png`), f).toBe(true)

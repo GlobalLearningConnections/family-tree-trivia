@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect } from 'react'
 import { isHost, recordCast, recordJoe } from './store.js'
 import { current } from './night.js'
 import { setLiveVoice } from './hostVoice.js'
-import { clipFor, sayable } from './castClips.js'
+import { clipFor, sayable, assembled } from './castClips.js'
 import { levelBlob } from './level.js'
 import { flashReveal, tillyReveal, figgyOpen, figgyYourTurn, puffReveal } from './hosts.js'
 import { winnersOf } from './score.js'
@@ -38,7 +38,7 @@ function replies(q, teams) {
   if (q.stop === 'globe') return [['globe', tillyReveal(q, name)]]
   if (q.stop === 'carols') {
     const tn = teams.find(t => t.id === q.team)?.name ?? 'team'
-    return [['carols', figgyOpen(q, tn)], ['carols', figgyYourTurn(tn)]]
+    return [['carols', figgyOpen(q, tn)], ['carols', figgyYourTurn(tn)]].filter(([w, l]) => !assembled(w, sayable(l)))
   }
   return []
 }
