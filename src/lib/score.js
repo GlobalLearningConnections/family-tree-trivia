@@ -11,6 +11,7 @@ export function winnersOf(q, ans, teams, votes, bets) {
 export function scoreQuestion(q, ans = {}, teams = [], votes = {}, bets = {}) {
   const pts = {}
   teams.forEach(t => (pts[t.id] = 0))
+  if (q.spoiled) return pts // Silly Goose threw it out
   const got = t => ans[t.id]?.value
   if (q.kind === 'choice') {
     for (const t of teams) if (got(t) === q.answer) pts[t.id] = q.points

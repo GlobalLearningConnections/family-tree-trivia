@@ -69,6 +69,8 @@ export const ops = {
   // A Teams page that hasn't heard yet can't bring back someone who said they can't come.
   setTeams: teams => g => { g.teams = g.players.filter(p => p.away).reduce((ts, p) => ts?.map(t => leave(t, p.id)), teams) },
   setDeck: deck => g => { g.deck = deck },
+  // A spoiled question makes way for a fresh one, or without one is marked as thrown out.
+  swapQuestion: (id, fresh) => g => { g.deck = g.deck?.map(q => (q.id !== id ? q : fresh ?? { ...q, spoiled: true })) },
 }
 
 export const freshLive = at => ({ step: 0, at, endsAt: null, q: null, answers: {}, votes: {}, revealed: {}, bets: {}, adjust: [], history: [] })

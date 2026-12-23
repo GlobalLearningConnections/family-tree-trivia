@@ -1,0 +1,22 @@
+.goose-scene { position: absolute; inset: 0; z-index: 4; overflow: hidden; background: radial-gradient(circle at 66% 60%, rgba(60,20,80,.25), rgba(18,8,36,.82) 75%); animation: goose-dim .4s both }
+@keyframes goose-dim { from { opacity: 0 } }
+.goose-walk { position: absolute; right: 9vw; bottom: 1.5vh; height: 84vh; aspect-ratio: 459 / 712; animation: goose-walk 1.1s cubic-bezier(.3,.7,.4,1) both }
+@keyframes goose-walk { 0% { transform: translateX(60vw) rotate(5deg) } 25% { transform: translateX(38vw) rotate(-5deg) } 50% { transform: translateX(20vw) rotate(5deg) } 75% { transform: translateX(6vw) rotate(-4deg) } 100% { transform: none } }
+.host-char.goose { width: 100%; height: 100%; aspect-ratio: auto; filter: drop-shadow(0 1vh 2vh rgba(0,0,0,.5)) }
+.goose-words { position: absolute; left: 6vw; top: 15vh; bottom: 12vh; width: 46vw; display: grid; align-content: center; justify-items: center; gap: 4vh }
+.goose-bubble { position: relative; margin: 0; padding: .7em .9em; background: #FFFAF0; border: .5vh solid #2B1A10; border-radius: 5vh; box-shadow: 0 1vh 0 rgba(0,0,0,.28); color: #7A1020; font-family: 'Berkshire Swash', serif; font-size: min(4.2vw, 7.4vh); line-height: 1.18; text-align: center; text-wrap: balance; animation: goose-pop .5s .65s cubic-bezier(.2,1.6,.4,1) both }
+.goose-bubble::after { content: ''; position: absolute; right: -3.4vh; top: 34%; width: 6vh; height: 6vh; background: #FFFAF0; border: solid #2B1A10; border-width: .5vh .5vh 0 0; transform: rotate(45deg) skew(12deg, 12deg) }
+.goose-tag { margin: 0; padding: .2em 1em; border-radius: 99px; background: #A8152A; box-shadow: inset 0 0 0 .35vh #E8B33A, 0 .6vh 1.4vh rgba(0,0,0,.4); color: #FFF6E0; font-weight: 800; font-size: min(2.3vw, 4vh); animation: goose-pop .5s 1.5s cubic-bezier(.2,1.6,.4,1) both }
+@keyframes goose-pop { from { transform: scale(.5); opacity: 0 } }
+.goose-feathers i { position: absolute; top: -8vh; width: 2vh; height: 5vh; border-radius: 80% 10% 80% 20%; background: linear-gradient(100deg, #fff 48%, #d9cfc4 50%, #fff 53%); opacity: .9; animation: goose-feather 5s linear infinite backwards }
+@keyframes goose-feather { 0% { transform: translate(0, 0) rotate(20deg) } 25% { transform: translate(4vw, 28vh) rotate(80deg) } 50% { transform: translate(-1vw, 56vh) rotate(10deg) } 75% { transform: translate(4vw, 84vh) rotate(85deg) } 100% { transform: translate(0, 114vh) rotate(20deg) } }
+
+/* The host's button and note */
+.spoiler-btn { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 12px; padding: 8px 14px; min-height: 64px; border: 2px solid #A8152A; border-radius: 16px; background: #FFF6E0; color: #7A1020; font: inherit; text-align: left; cursor: pointer }
+.spoiler-btn img { flex: none; width: 52px; height: 52px }
+.spoiler-btn strong { display: block; font-size: 18px; line-height: 1.2 }
+.spoiler-btn.sure { background: #A8152A; color: #FFF6E0 }
+.spoiler-btn:disabled { opacity: .5; cursor: default }
+.goose-note { display: flex; align-items: center; gap: 14px }
+.goose-note img { flex: none }
+.goose-note h3 { margin: 0 0 4px }

@@ -88,6 +88,7 @@ export const removeSub = async (code, id) => mutate(code, ops.removeSub(id))
 export const setTeams = async (code, teams) => mutate(code, ops.setTeams(teams))
 export const startNight = async (code, deck, extra = {}) => mutate(code, g => { g.deck = deck; g.live = { ...freshLive(now()), ...extra } })
 export const saveDeck = async (code, deck) => mutate(code, ops.setDeck(deck))
+export const swapQuestion = async (code, id, fresh) => mutate(code, ops.swapQuestion(id, fresh))
 export const isRunning = async code => !!read(code)?.live
 
 // Invite links: everything a player's link may see.

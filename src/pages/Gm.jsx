@@ -23,6 +23,8 @@ import { isFinal } from '../lib/finale.js'
 import StopChooser from '../components/StopChooser.jsx'
 import SingNudge from '../components/SingNudge.jsx'
 import { inDesk, ownScreen } from '../lib/watch.js'
+import SpoilerButton from '../components/SpoilerButton.jsx'
+import { gooseOn } from '../lib/goose.js'
 import SoundBoard from '../components/SoundBoard.jsx'
 
 const STEP_LABEL = { lobby: 'Lobby: everyone joins', rollcall: 'Roll call: Conductor Orion reads out the captains', boarding: 'Captains board: team photos and names', intro: 'Christmas Eve Express: how to play', map: 'The village map', stop: 'Arrive at a new stop', q: 'Question open', reveal: 'Answer revealed', train: 'All aboard: the train leaderboard', mailbox: 'The Enchanted Mailbox reads the scrolls', key: 'The Golden Key', rest: 'That was the last question!', home: 'The train goes back to town', gates: 'Through the gates to the North Pole', northpole: 'Welcome to the North Pole', awards: 'Opening the presents' }
@@ -66,6 +68,7 @@ function Remote({ code }) {
   const drive = canDrive(code, data.game.settings)
   const rest = !data.game.preview && resting(data, now)
   const main = gmRole(code) === 'main'
+  const goose = gooseOn(data, clockNow())
   return (
     <div className="scene">
       <div className="wrap" style={{ maxWidth: 760 }}>
@@ -75,7 +78,11 @@ function Remote({ code }) {
         </div>
         {!drive && <div className="paper" style={{ marginTop: 12, background: '#FFF4D6' }}><strong>👀 Watching only.</strong> The main game master has the remote right now. They can share it with you under "Let the second game master drive" on their phone.</div>}
         <fieldset disabled={!drive} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-        <div className="paper" style={{ marginTop: 12 }}>
+        {goose && <div className="paper goose-note" role="status" style={{ marginTop: 12 }}>
+          <img src={`${import.meta.env.BASE_URL}art/goose/face.png`} alt="" width="84" height="84" />
+          <div><h3>Silly Goose is on the TV</h3><p style={{ margin: 0 }}>That question doesn’t count. {step.type === 'q' ? 'A new one starts by itself in a moment.' : 'There are no spare questions left for this stop, so the game moves on by itself.'}</p></div>
+        </div>}
+        <div className="paper" hidden={goose} style={{ marginTop: 12 }}>
           <div className="small muted">Step {i + 1} of {steps.length}{stop ? ` · ${stop.name}` : ''}</div>
           <h3>{STEP_LABEL[step.type]}</h3>
           {q && <p style={{ fontSize: 20, margin: '4px 0' }}>{q.prompt}{q.quote && <em> "{q.quote}"</em>}</p>}
@@ -126,6 +133,7 @@ function Remote({ code }) {
               <button className="btn ghost small" disabled={rest} onClick={() => goTo(data, skipIndex(data))}>Skip this question</button>
             </div>
           )}
+          {step.type === 'q' && <SpoilerButton key={q.id} data={data} rest={rest} />}
           {step.type === 'train' && (
             <div className="row" style={{ marginTop: 10 }}>
               <button className="btn ghost small" aria-pressed={!!data.live.trainTip} onClick={() => setLive(code, { trainTip: !data.live.trainTip })}>🚂 {data.live.trainTip ? 'Hide the train order from the TV' : 'Explain the train order on the TV'}</button>

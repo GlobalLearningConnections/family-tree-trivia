@@ -18,6 +18,7 @@ import { pieceOf } from '../lib/villageMap.js'
 import JoinOpening, { Nudge } from '../opening/JoinOpening.jsx'
 import '../components/chooser.css'
 import { FinalePhone } from '../components/MemoryScroll.jsx'
+import { gooseOn } from '../lib/goose.js'
 import Garland from '../components/Garland.jsx'
 
 const KEY = code => 'ftt:me:' + code
@@ -92,6 +93,14 @@ function Live({ data, me, team, now }) {
   const stop = STOPS.find(s => s.id === step.stop)
   const { sum } = totals(data.deck, data.live, data.teams)
   if (!team) return <div className="paper" style={{ marginTop: 12 }}>{isAway(me) ? 'You’re marked as not coming tonight. If you’re here, ask your game master to put you on a team.' : 'You’re watching! You aren’t on a team, so enjoy the show.'}</div>
+  if (gooseOn(data, clockNow())) return (
+    <div className="paper" style={{ marginTop: 12, textAlign: 'center' }}>
+      <img src={`${import.meta.env.BASE_URL}art/goose/face.png`} alt="" width="110" height="110" />
+      <h2>Oh, silly goose!</h2>
+      <p style={{ fontSize: 20 }}>Somebody let that answer out, so it doesn’t count for anyone.</p>
+      <p className="muted">Eyes on the TV!</p>
+    </div>
+  )
   if (step.type === 'stop' && step.stop === 'snowball' && data.game.settings.bet) return <Bet data={data} team={team} sum={sum} />
   if ((step.type === 'q' || step.type === 'reveal') && q) return <Answer key={q.id} data={data} q={q} me={me} team={team} now={now} reveal={step.type === 'reveal'} />
   if (step.type === 'map' || (step.type === 'intro' && data.live.chooser === team.id)) return <Choosing data={data} team={team} early={step.type === 'intro'} />
