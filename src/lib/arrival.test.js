@@ -6,7 +6,7 @@ import { clipFor } from './castClips.js'
 import { stopPictures } from './stopArt.js'
 import { STOPS } from './challenges.js'
 import { buildDeck } from './deck.js'
-import { helloOf } from './hosts.js'
+import { helloOf, RULES } from './hosts.js'
 
 describe('the train rolling up to a stop', () => {
   it('is on for game night unless it is switched off, and always on in the run-throughs', () => {
@@ -37,6 +37,13 @@ describe('the train rolling up to a stop', () => {
       // Every clip is 80 kbps, so its size says how long it is.
       const said = WELCOME[id].reduce((t, [who, line]) => t + statSync('public/' + clipFor(who, line).replace(/^\/(family-tree-trivia\/)?/, '').replace(/\?.*/, '')).size / 10, 0)
       expect(insideAt(id) - RIDE_MS - HELLO_MS - said, id).toBeGreaterThan(800)
+    }
+  })
+  it('has each character explain their own round, and finish before it is ready to begin', () => {
+    for (const { id } of STOPS.filter(s => s.defaultCount)) {
+      expect(RULES[id]?.length, id).toBeGreaterThan(0)
+      const said = RULES[id].reduce((t, [who, line]) => t + statSync('public/' + clipFor(who, line).replace(/^\/(family-tree-trivia\/)?/, '').replace(/\?.*/, '')).size / 10, 0)
+      expect(readyAt(id) - insideAt(id) - said, id).toBeGreaterThan(800)
     }
   })
   it('does not say hello again at the first question', () => {

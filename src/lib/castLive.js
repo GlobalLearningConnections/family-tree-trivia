@@ -8,12 +8,12 @@ import { knownAhead } from './chooseStop.js'
 import { setLiveVoice } from './hostVoice.js'
 import { clipFor, sayable, assembled } from './castClips.js'
 import { levelBlob } from './level.js'
-import { flashReveal, tillyReveal, figgyOpen, figgyYourTurn, puffReveal } from './hosts.js'
+import { figgyOpen, figgyYourTurn, puffReveal } from './hosts.js'
 import { winnersOf } from './score.js'
 import { timeLeft } from './steps.js'
 import { ROLL_OPEN } from './pace.js'
 import { awardNames } from './awards.js'
-import { readingOf } from './reading.js'
+import { readingOf, answerOf } from './reading.js'
 
 const listNames = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`)
 // Conductor Orion's roll call: one line per team, the first with a welcome in front.
@@ -34,15 +34,13 @@ export function familyLines(q, teams) {
   return [...(r?.parts.map(p => [r.who, p]) ?? []), ...replies(q, teams)]
 }
 function replies(q, teams) {
-  const name = q.options?.find(o => o.id === q.answer)?.label ?? ''
   if (q.stop === 'tales') return q.options.map(o => ['tales', o.label])
-  if (q.stop === 'portraits') return [['portraits', flashReveal(q, name)]]
-  if (q.stop === 'globe') return [['globe', tillyReveal(q, name)]]
   if (q.stop === 'carols') {
     const tn = teams.find(t => t.id === q.team)?.name ?? 'team'
     return [['carols', figgyOpen(q, tn)], ['carols', figgyYourTurn(tn)]].filter(([w, l]) => !assembled(w, sayable(l)))
   }
-  return []
+  const r = answerOf(q)
+  return r?.parts.map(p => [r.who, p]) ?? []
 }
 
 export function puffAhead(data, step, q) {

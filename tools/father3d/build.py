@@ -65,7 +65,10 @@ def looks(n, per=6.5):
     if end < 5: return np.zeros(n)
     return np.clip(.5-.75*np.cos((t-1.0)/per*2*np.pi), 0, 1)*(t > 1)*(t < end-2.6)
 
-def pick(e, names, used, start=None, end=None):
+def eyes(s):
+    x, y = INFO[s[0]][0][s[1]].astype(int); return float((frame(s)[y-85:y-12, x-80:x+80].max(2) < 60).sum())
+
+def pick(e, names, used, start=None, end=None, awake=False):
     st = [(n, i) for n in names for i in range(len(SRC[n]))]; N = len(st); ix = {s: k for k, s in enumerate(st)}
     raw = np.array([INFO[n][1][i] for n, i in st]); lo, hi = np.quantile(raw, .12), np.quantile(raw, .93); op = np.clip((raw-lo)/(hi-lo), 0, 1.1)
     nose = np.array([INFO[n][0][i] for n, i in st])/1440
@@ -79,6 +82,8 @@ def pick(e, names, used, start=None, end=None):
     want = np.where(e < .12, 0, np.clip(e, 0, 1)**.8); down = nose[:, 1]; a, b = np.quantile(down, .15), np.quantile(down, .9); reads = np.clip((down-a)/(b-a), 0, 1); look = looks(len(e))
     cost = lambda t: 1.9*np.abs(op-want[t])**1.4*(1.5 if want[t] == 0 else 1)+.3*np.abs(reads-look[t])
     tired = np.array([used.get(s, 0) for s in st])*.05
+    if awake:  # between lines he mostly watches everybody
+        w = np.array([eyes(s) for s in st]); tired = tired+.45*(w < np.quantile(w, .6))
     C = cost(0)+tired+(0 if start is None else 8*D[ix[start]]); B = []
     for t in range(1, len(e)):
         M = C[:, None]+J; b = M.argmin(0); B.append(b); C = M[b, np.arange(N)]+cost(t)+tired
@@ -142,8 +147,8 @@ if __name__ == '__main__':
         print(name); santa = name in ('awards', 'awards-end', 'santa-talk'); names = SANTA if santa else WIZARD
         load(folder, WIZARD+SANTA if name == 'northpole' else names); turn = None; first = (names[0], 0)
         if name in ('talk', 'santa-talk'):  # goes round and round, for a line without a clip of its own
-            e = np.concatenate([loudness(V+f'narrator/{x}.mp3') for x in (('northpole', 'awards') if santa else ('stop-letters',))]); r = pick(e, names, used, first, first)
-        elif name == 'wait': e = np.zeros(7*FPS); r = pick(e, names, used, first, first)  # between lines
+            e = np.concatenate([loudness(V+f'narrator/{x}.mp3') for x in (('northpole', 'awards') if santa else ('train-lead', 'train-go'))]); r = pick(e, names, used, first, first)
+        elif name == 'wait': e = np.zeros(7*FPS); r = pick(e[:len(e)//2], names, used, awake=True); r += r[::-1]  # between lines: there and back, so it goes round without a jump
         else:
             e = loudness(file); said = len(e)/FPS; e = np.r_[e, np.zeros(int(TAIL*FPS))]
             if name == 'northpole':

@@ -14,7 +14,7 @@ import Garland from '../components/Garland.jsx'
 import Character from '../components/Character.jsx'
 import { STANDS } from '../components/HostStand.jsx'
 import { PAINTED, stopArt } from '../lib/stopArt.js'
-import { HOSTS, SNEAK, BABY_ASK, GLOBE_ASK, PUFF_OPEN, PUFF_GASP, puffDuring, puffReveal, flashOpen, flashDuring, flashReveal, tillyOpen, tillyDuring, tillyReveal, helloOf, PIP_MAIL, PIP_KEY, figgyOpen, figgyYourTurn, figgyDuring, figgyReveal } from '../lib/hosts.js'
+import { HOSTS, RULES, ANSWER, SNEAK, BABY_ASK, GLOBE_ASK, PUFF_OPEN, PUFF_GASP, puffDuring, puffReveal, flashOpen, flashDuring, flashReveal, tillyOpen, tillyDuring, tillyReveal, helloOf, PIP_MAIL, PIP_KEY, figgyOpen, figgyYourTurn, figgyDuring, figgyReveal } from '../lib/hosts.js'
 import { singScore } from '../lib/songs.js'
 import { appOf, youtubeId, pauseSeconds } from '../lib/music.js'
 import { isHost, canDrive, setLive, now as clockNow } from '../lib/store.js'
@@ -30,7 +30,7 @@ import { narrate, lineFor, narratorOn, stopNarrator } from '../lib/narrator.js'
 import { hostSay, hushHost, speaker } from '../lib/hostVoice.js'
 import { sayable } from '../lib/castClips.js'
 import { rollLines, useCastLive } from '../lib/castLive.js'
-import { readingOf, ASKS_IN_BOX } from '../lib/reading.js'
+import { readingOf, answerOf, ASKS_IN_BOX } from '../lib/reading.js'
 import { timeline, startedBy, sayMs } from '../lib/pace.js'
 import { listOf, pointsText, GATHER_MS, VERDICT_MS } from '../lib/finale.js'
 import Soundtrack from '../components/Soundtrack.jsx'
@@ -134,6 +134,7 @@ export default function Tv() {
       <Garland />
       <JoeCue say={data.say} />
       <NarratorCue on={narratorOn(data.game)} line={talk} id={`${data.game.code}:${data.live.step}:${data.live.at}`} wait={step.type === 'lobby' && musicOn(data.game) && musicVolume(data.game) > 0 ? OVERTURE : step.type === 'map' ? OUT_MS / 1000 : 0} />
+      {step.type === 'stop' && !goose && !wait && part === 'inside' && RULES[step.stop] && <Rules key={`${data.live.step}:${data.live.at}`} id={step.stop} />}
       <Soundtrack game={data.game} step={goose ? { type: 'q' } : travelling || rideMusic === 'train' ? { type: 'train' } : rideMusic === 'cold' ? null : wait ? { type: 'stop' } : gathering ? { type: 'gather' } : step} q={goose ? null : q} id={`${data.live.step}:${data.live.at}${travelling}${rideMusic ?? ''}${goose ? ':goose' : gathering ? ':gather' : ''}`} />
       {goose ? <Goose key={data.live.geese} line={data.live.goose.line} /> : rolling
         ? <RollUp key={data.live.at} stop={stop ?? STOPS[0]} set={SCENES[step.stop]?.set} t={t} teams={step.type === 'lobby' ? [] : trainOrder(sum, teams)} game={data.game} wait={wait}>
@@ -272,6 +273,15 @@ function useHostVoice(who, line, turn) {
   return [voice, setVoice]
 }
 
+// The stop's own character explains the round as everyone walks in.
+function Rules({ id }) {
+  useEffect(() => {
+    for (const [who, line] of RULES[id]) hostSay(who, line, 'queue')
+    return () => hushHost()
+  }, [id])
+  return null
+}
+
 // Reads the question once, and again whenever the game master asks. Barnaby reads his along
 // with the stories (CrierBox), so his is only for reading again: whatever has been told so far.
 function Reader({ q, readAt, told, on }) {
@@ -399,6 +409,8 @@ function Question({ q, data, now, reveal }) {
   const live = data.live
   const teams = data.teams
   const ans = live.answers[q.id] ?? {}
+  // Whatever is still being said belongs to this screen, and stops with it.
+  useEffect(() => () => hushHost(), [q.id, reveal])
   const left = timeLeft(live, now) ?? 0
   const clue = reveal ? q.clues?.length - 1 : clueIndex(q, live, now)
   const pts = reveal ? scoreQuestion(q, ans, teams, live.votes[q.id], live.bets) : null
@@ -513,7 +525,7 @@ function CrierBox({ q, reveal, now, at }) {
   const { starts, end } = storyTimes(q)
   const told = startedBy(starts, t)
   const line = reveal ? crierFib(q) : told < 1 ? crierOpen(q) : t < end ? `Tale number ${told}!` : ASK
-  const story = reveal || t >= end ? line : told < 1 ? [line, ...readingOf(q).parts] : taleLine(q.options[told - 1], told - 1)
+  const story = reveal ? answerOf(q).parts : t >= end ? line : told < 1 ? [line, ...readingOf(q).parts] : taleLine(q.options[told - 1], told - 1)
   const [voice, setVoice] = useHostVoice('tales', story, reveal ? 'now' : 'queue')
   return (
     <div className="crier-box">
@@ -547,7 +559,7 @@ function PuffBox({ q, reveal, now, at, winners, lastLock }) {
   const H = HOSTS.jar
   const gasping = !reveal && lastLock > 0 && now - lastLock < 4500
   const line = reveal ? puffReveal(q, winners, lastLock > 0) : gasping ? PUFF_GASP : t < 7000 ? '' : puffDuring(q, Math.floor(t / 7000))
-  const [voice, setVoice] = useHostVoice('jar', line, reveal ? 'now' : 'chat')
+  const [voice, setVoice] = useHostVoice('jar', reveal && !q.remembering ? [ANSWER, line] : line, reveal ? 'now' : 'chat')
   // Her speech bubble steps aside while she reads the sign out, and between her bits of chat.
   const reading = !reveal && t < sayMs(readingOf(q).parts.join(' '))
   const hush = reading || !line || (!reveal && !gasping && t % 7000 > 4800)
@@ -567,7 +579,7 @@ function FlashBox({ q, reveal, now, at }) {
   const H = HOSTS.portraits
   const name = q.options.find(o => o.id === q.answer)?.label ?? ''
   const line = reveal ? flashReveal(q, name) : t < 6500 ? (q.first ? flashOpen() : BABY_ASK) : flashDuring(q, Math.floor(t / 6500))
-  const [voice, setVoice] = useHostVoice('portraits', line, reveal ? 'now' : t < 6500 ? 'queue' : 'chat')
+  const [voice, setVoice] = useHostVoice('portraits', reveal ? answerOf(q).parts : line, reveal ? 'now' : t < 6500 ? 'queue' : 'chat')
   return (
     <div className="crier-box">
       <div className="crier-bubble" key={line}>{line}</div>
@@ -581,6 +593,7 @@ function FlashBox({ q, reveal, now, at }) {
 const READERS = ['letters', 'lightup', 'trim', 'snowball']
 function HostBox({ q, reveal }) {
   // The bubble shows their hello while it's being said. The question is already on the set.
+  useHostVoice(answerOf(q).who, reveal ? answerOf(q).parts : '', 'now')
   const saying = speaker()?.line
   const hello = !reveal && helloOf(q).find(([, line]) => sayable(line) === saying)
   return (
@@ -626,7 +639,7 @@ function TillyBox({ q, reveal, now, at, clue }) {
   const H = HOSTS.globe
   const name = q.options.find(o => o.id === q.answer)?.label ?? ''
   const line = reveal ? tillyReveal(q, name) : t < 6500 ? (q.first ? tillyOpen() : GLOBE_ASK) : tillyDuring(q, clue)
-  const [voice, setVoice] = useHostVoice('globe', line, reveal ? 'now' : t < 6500 ? 'queue' : 'chat')
+  const [voice, setVoice] = useHostVoice('globe', reveal ? answerOf(q).parts : line, reveal ? 'now' : t < 6500 ? 'queue' : 'chat')
   return (
     <div className="crier-box">
       <div className="crier-bubble" key={line}>{line}</div>
