@@ -25,6 +25,7 @@ import { loadStudio, studioStatus, startOf, dropOf, endOf } from '../lib/studio.
 import { decode, Mix, unlockAudio, audioOn } from '../lib/mixer.js'
 import { showStarted, startShow } from '../lib/tvSession.js'
 import { crierOpen, crierFib, storyTimes, taleLine, ASK } from '../lib/crier.js'
+import FatherChristmas from '../components/FatherChristmas.jsx'
 import { narrate, lineFor, narratorOn, stopNarrator } from '../lib/narrator.js'
 import { hostSay, hushHost, speaker } from '../lib/hostVoice.js'
 import { sayable } from '../lib/castClips.js'
@@ -97,6 +98,7 @@ export default function Tv() {
         <JoeCue say={data.say} />
         <Soundtrack game={data.game} step={music} id={`opening:${stage}`} />
         <TvOpening key={stage} data={data} now={now} />
+        <FatherChristmas scene={art('stops/express-2')} family={data.game.family} />
       </div>
     )
   }
@@ -130,6 +132,7 @@ export default function Tv() {
           {step.stop === 'jar' && <SweetShopArrival data={data} stop={stop} t={t - insideAt('jar')} />}
         </RollUp>
         : <Screen data={data} step={step} q={q} stop={stop} sum={sum} now={now} />}
+      <FatherChristmas scene={art(bg)} santa={['northpole', 'awards'].includes(step.type)} busy={['stop', 'q', 'reveal'].includes(step.type) || !!goose} family={data.game.family} />
       <FixLog live={data.live} teams={teams} now={now} />
     </div>
   )

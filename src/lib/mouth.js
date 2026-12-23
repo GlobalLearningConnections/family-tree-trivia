@@ -1,6 +1,7 @@
 // Moves a character's mouth with the voice you can hear: wide on loud parts, nearly shut on
 // quiet ones, closed in the gaps between words and whenever they aren't talking.
 import { speaker } from './hostVoice.js'
+import { narratorSpeaks } from './narrator.js'
 
 export const STEP = 1 / 12 // seconds each mouth shape holds; quicker than this looks like a flicker
 
@@ -40,7 +41,7 @@ function levels(src) {
 
 // The mouth shape right now, or null when this character isn't talking.
 export function mouthOf(who) {
-  const s = speaker()
+  const s = speaker() ?? narratorSpeaks()
   if (s?.who !== who) return null
   const l = s.src && levels(s.src)
   return shape(l ? l[Math.floor(s.seconds / STEP)] ?? 0 : chatter(s.seconds))
