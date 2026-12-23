@@ -106,6 +106,8 @@ export function stopNarrator() {
 }
 // Where he is in the recording being heard, for his mouth. Null when he's quiet.
 export const narratorSpeaks = () => (audio && !audio.paused && !audio.ended ? { who: 'father', src: audio.src, seconds: audio.currentTime } : null)
+// The sound board line he's saying, for the captions. `since` only when it's the browser's voice.
+export const narratorSays = () => (joe?.text ? { who: 'father', line: joe.text, since: joe.browser ?? null } : null)
 // The line he has swept in for, from just before he speaks until he's finished.
 export const visiting = () => (joe ? { src: joe.browser ? null : audio?.src, asked: true } : visit && { src: visit.src })
 export const narratorBusy = () => !!joe || !!visit?.timer || (!!audio && !audio.paused && !audio.ended)
@@ -120,7 +122,7 @@ export function sayJoe({ src, text }) {
   stopNarrator()
   queued = next
   if ('speechSynthesis' in window) window.speechSynthesis.cancel()
-  const me = joe = { timer: null }
+  const me = joe = { timer: null, text }
   hush()
   const done = () => {
     if (joe !== me) return
@@ -132,7 +134,7 @@ export function sayJoe({ src, text }) {
   }
   const browserVoice = () => {
     if (joe !== me || me.browser) return
-    me.browser = true
+    me.browser = Date.now()
     clearTimeout(me.timer)
     if (audio) { audio.pause(); audio = null }
     if (!('speechSynthesis' in window) || !text) return done()

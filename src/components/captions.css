@@ -1,0 +1,45 @@
+/* The words of whoever is talking (Captions.jsx), in the style of Orion's story. They only
+   fade in, so a slow computer keeps up. */
+.caption { position: absolute; z-index: 40; pointer-events: none; animation: caption-in .3s ease-out both }
+.caption p { margin: 0; text-align: center; text-wrap: balance; font: 800 1em/1.12 'Baloo 2', sans-serif; color: #fff6e0; text-shadow: 0 .05em 0 #2a0f3d, 0 0 .2em rgba(20,6,40,.95), 0 0 .5em rgba(20,6,40,.8); animation: caption-in .25s ease-out both }
+.caption span { opacity: .82 }
+.caption .said { color: #ffd257; opacity: 1 }
+.caption .on { text-shadow: 0 .05em 0 #2a0f3d, 0 0 .2em rgba(255,201,74,.9) }
+@keyframes caption-in { from { opacity: 0 } }
+
+/* Along the bottom, over a soft shadow */
+.caption.wide { left: 0; right: 0; bottom: 0; padding: 9vh 4vw 3.4vh; font-size: min(4.9vw, 8.6vh); background: linear-gradient(transparent, rgba(18,8,38,.6) 45%, rgba(18,8,38,.9)) }
+
+/* Beside the character when they come out to say hello and explain the round, in place of the
+   written rules. Those come back when they've finished. */
+:is(.part-hello, .part-inside) .caption.wide { padding-right: 25vw; font-size: min(4.4vw, 7.8vh) }
+.at-jar.part-inside .caption.wide { padding-left: 53vw; padding-right: 2vw; font-size: min(3.9vw, 6.9vh) }
+.tv:has(.caption.wide) :is(.arrive-rules, .shop-rules) { visibility: hidden }
+
+/* While everyone boards: one line on the snow, under the train */
+.at-join .caption.wide { padding: 2vh 2vw 1vh; font-size: min(3.1vw, 5.5vh); background: none }
+
+/* The awards: just above the row of gifts and the winners' names */
+.mode-awards:not(:has(.father-visit)) .caption.wide { bottom: 20vh; padding-block: 0; background: none; font-size: min(3.7vw, 6.6vh) }
+.mode-awards:not(:has(.father-visit)) .caption.wide p { width: fit-content; margin: auto; padding: .2em .6em .1em; border-radius: .6em; background: rgba(28,10,40,.8) }
+
+/* Above the character, where their speech bubble was */
+.caption.side { right: 1.5vw; width: 27vw; bottom: var(--over); font-size: min(2.9vw, 5.1vh); display: flex; justify-content: flex-end }
+.at-letters { --over: 41vh } .at-lightup { --over: 44vh } .at-globe { --over: 41vh } .at-portraits { --over: 51vh }
+.at-tales { --over: 51vh } .at-jar { --over: 50vh } .at-snowball { --over: 34vh } .at-carols { --over: 63vh }
+.at-trim { --over: 36vh }
+/* The stall and the tallest tree come close, so there's less room */
+:is(.at-tales, .at-trim, .at-carols) .caption.side { width: 20.5vw; font-size: min(2.4vw, 4.3vh); justify-content: center }
+.at-trim .caption.side { width: 18vw; right: 1vw }
+.caption.side p { padding: .35em .5em .25em; border-radius: .6em; background: rgba(28,10,40,.8) }
+.captioned .crier-bubble:not(.ready) { display: none }
+
+/* On the set: gold on dark signs, red on paper */
+.read { color: #ffd257 }
+:is(.mail-letter, .tale-paper, .tree-name, .qcard) .read { color: #d01532 }
+.goose-bubble span, .open-bubble span { opacity: .5 }
+:is(.goose-bubble, .open-bubble) .said { opacity: 1 }
+/* This heading is red already, so the words still to come go pale while it's read */
+.mail-letter .prompt-prop h2:has(.read) { color: rgba(110,60,70,.55) }
+/* Over the map, whose buildings have name signs of their own */
+.captioned .story-line.station-line { width: fit-content; max-width: 90vw; margin-inline: auto; padding: .3em .8em .2em; border-radius: .6em; background: rgba(28,10,40,.85) }

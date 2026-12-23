@@ -15,7 +15,7 @@ export default function TreeFarm({ q, reveal, clock, after, crew }) {
         return (
           <div key={o.id} className={`tree-name ${reveal ? 'placed' : ''}`} style={{ left: `${x}%`, top: `${y}%`, '--i': reveal ? rank : i, '--col': ['#FF1FA8', '#FFB23A', '#22D3F5', '#2EE08A'][i % 4] }}>
             {reveal && <b>{rank + 1}</b>}
-            <Fit max={0.027}>{o.label}</Fit>
+            <Fit max={0.027} lit>{o.label}</Fit>
           </div>
         )
       })}

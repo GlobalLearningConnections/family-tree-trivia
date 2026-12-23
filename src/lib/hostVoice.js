@@ -4,12 +4,14 @@
 // screen too. The browser's own voice is never used: Alyssa finds it robotic.
 import { narratorBusy, onJoe } from './narrator.js'
 import { duckFor } from './voice.js'
+import { sayMs } from './pace.js'
 import { clipFor, clipParts, sayable, standIn, assembled } from './castClips.js'
 
 const LIVE_WAIT = 9000 // longest pause while a family line is being recorded
 let talking = null
 let waiting = []
 let timer = null
+let quiet = [] // lines with no recording, for the captions: { who, line, since, until }
 let live = null // (who, line) => promise of a recording's address, or null
 export const setLiveVoice = fn => { live = fn }
 
@@ -40,6 +42,7 @@ export function playLine(who, text, src) {
 
 // Stop talking and forget what was waiting: the character has left the screen.
 export function hushHost() {
+  quiet = []
   clearTimeout(timer)
   timer = null
   waiting = []
@@ -80,6 +83,9 @@ export function speaker() {
   return seconds == null ? null : { who: talking.who, src: talking.src, line: talking.line, seconds }
 }
 
+// A line that nobody can say, while its words are up (lib/captions.js).
+export const quietLine = () => { const at = Date.now(); return quiet.find(q => at >= q.since && at < q.until) ?? null }
+
 function finish(me) {
   if (talking !== me) return
   clearTimeout(me.guard)
@@ -105,6 +111,10 @@ function playClip(me, src) {
 // Nothing to play: say something close that is recorded, or else stay quiet.
 function noRecording(me, { who, line, instead }) {
   const close = instead ? [[who, clipFor(who, instead)]] : standIn(who, line) ?? []
+  if (!close.length) {
+    const since = Math.max(Date.now(), quiet.at(-1)?.until ?? 0)
+    quiet = [...quiet.slice(-5), { who, line, since, until: since + sayMs(line) }]
+  }
   waiting.unshift(...close.map(([by, src]) => ({ who: by, line, src })))
   finish(me)
 }

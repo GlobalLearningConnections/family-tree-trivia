@@ -52,7 +52,7 @@ export default function RollUp({ stop, set, t, teams, game, wait, children }) {
     </div>
   )
 }
-const Ready = () => <div className="crier-bubble">Ready to begin?</div>
+const Ready = () => <div className="crier-bubble ready">Ready to begin?</div>
 
 export const Train = ({ teams, game, className, ...more }) => (
   <div className={`roll-train ${className}`} style={{ width: `${(trainWidth(teams.length) / trainWidth(Math.max(teams.length, 4))) * 92}%` }}>

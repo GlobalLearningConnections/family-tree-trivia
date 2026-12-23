@@ -11,6 +11,8 @@ import { totals, trainOrder, leadersOf, scoreQuestion, winnersOf, pollTop } from
 import { STOPS, teamArt } from '../lib/challenges.js'
 import { useNow } from '../lib/useNow.js'
 import Garland from '../components/Garland.jsx'
+import Captions, { Lit } from '../components/Captions.jsx'
+import { captionsOn } from '../lib/captions.js'
 import Character from '../components/Character.jsx'
 import { STANDS } from '../components/HostStand.jsx'
 import { packPuppets } from '../lib/puppets.js'
@@ -101,13 +103,14 @@ export default function Tv() {
     // The big drums while everyone gathers, then the train waiting at the platform.
     const music = { gather: { type: 'lobby' }, join: { type: 'boarding' } }[stage] ?? null
     return (
-      <div className={`tv opening-tv at-${stage}`} style={{ backgroundImage: `url(${art('stops/express-2')})` }}>
+      <div className={`tv opening-tv at-${stage}${captionsOn(data.game) ? ' captioned' : ''}`} style={{ backgroundImage: `url(${art('stops/express-2')})` }}>
         <div className="snow" aria-hidden="true" />
         <Garland />
         <JoeCue say={data.say} />
         <Soundtrack game={data.game} step={music} id={`opening:${stage}`} />
         <TvOpening key={stage} data={data} now={now} />
         <FatherChristmas scene={art('stops/express-2')} family={data.game.family} />
+        {captionsOn(data.game) && <Captions key={stage} />}
       </div>
     )
   }
@@ -131,7 +134,7 @@ export default function Tv() {
   const travelling = part === 'ride' ? ':ride' : ''
   const bg = FINALE_BG[step.grand && step.type] ?? (step.type === 'lobby' ? 'village' : ['rollcall', 'boarding'].includes(step.type) ? 'stops/express-2' : step.stop === 'snowball' && ['q', 'reveal'].includes(step.type) ? 'stops/snowball-in' : painted ? `stops/${step.stop}-${step.type === 'stop' || painted < 2 ? 1 : 2}` : stop?.art ?? 'village')
   return (
-    <div className={`tv mode-${step.type} at-${step.stop ?? 'village'}`} style={{ backgroundImage: `url(${art(bg)})` }}>
+    <div className={`tv mode-${step.type} at-${step.stop ?? 'village'}${captionsOn(data.game) ? ' captioned' : ''}${rolling ? ` part-${part}` : ''}`} style={{ backgroundImage: `url(${art(bg)})` }}>
       <div className="snow" aria-hidden="true" />
       <Garland />
       <JoeCue say={data.say} />
@@ -144,6 +147,7 @@ export default function Tv() {
         </RollUp>
         : <Screen data={data} step={step} q={q} stop={stop} sum={sum} now={now} />}
       <FatherChristmas scene={art(bg)} santa={['northpole', 'awards'].includes(step.type)} busy={['stop', 'q', 'reveal'].includes(step.type) || !!goose || !!riding} family={data.game.family} />
+      {captionsOn(data.game) && <Captions key={`${data.live.step}:${data.live.at}:${part}`} side={['q', 'reveal'].includes(step.type) && !goose} hides={['map', 'key'].includes(step.type) ? teamName : undefined} />}
       <FixLog live={data.live} teams={teams} now={now} />
     </div>
   )
@@ -192,6 +196,9 @@ function useArrowKeys(data, on) {
     return () => window.removeEventListener('keydown', press)
   }, [on])
 }
+
+// These screens show the team's name in big letters as he says it.
+const teamName = c => /^narrator\/(team-|key$)/.test(c.key)
 
 // Father Christmas says who is choosing, once the lights have gone out.
 function callsOut(data) {
@@ -454,7 +461,7 @@ function Question({ q, data, now, reveal }) {
       <div className="tv-card qcard">
         {q.remembering && <div className="remembering">✦ In loving memory of {q.remembering.join(' and ')} ✦</div>}
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <h2 className="prompt">{q.prompt}</h2>
+          <h2 className="prompt"><Lit text={q.prompt} /></h2>
           {!reveal && q.kind !== 'sing' && <Timer left={left} total={q.seconds} />}
         </div>
         {q.quote && <blockquote className="letter">"{q.quote}"</blockquote>}

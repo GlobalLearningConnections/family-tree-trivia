@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useFit } from '../lib/useFit.js'
+import { useLit } from '../lib/captions.js'
 
 // A sign that belongs to the scene and turns into the question: every letter of what was
 // written on it lifts off, swirls and lands as a letter of the question. Any stop can use
@@ -11,6 +12,8 @@ export default function MagicSign({ before, kicker, text, answer = null, turned,
   const was = useRef(turned)
 
   useFit(words, 0.056, [text, kicker])
+  // The words light up while the question is read out.
+  const { lit } = useLit(turned ? `${kicker ?? ''} ${text}` : ''), first = kicker ? kicker.split(/\s+/).length : 0
 
   useEffect(() => {
     if (!turned || was.current) return
@@ -23,8 +26,8 @@ export default function MagicSign({ before, kicker, text, answer = null, turned,
       <div className="ms-board" ref={box}>
         <div className="ms-before" ref={old} aria-hidden={turned}>{before}</div>
         <h2 className="ms-words" ref={words} aria-label={`${kicker ? `${kicker} ` : ''}${text}`}>
-          {kicker && <span className="ms-kicker" aria-hidden="true"><Letters text={kicker} /></span>}
-          <span className="ms-text" aria-hidden="true"><Letters text={text} /></span>
+          {kicker && <span className="ms-kicker" aria-hidden="true"><Letters text={kicker} lit={lit} /></span>}
+          <span className="ms-text" aria-hidden="true"><Letters text={text} lit={lit} from={first} /></span>
         </h2>
         {answer != null && <p className="ms-answer">{answer}</p>}
       </div>
@@ -34,9 +37,9 @@ export default function MagicSign({ before, kicker, text, answer = null, turned,
 }
 
 // Text as separate letters that can fly, still wrapping between words.
-export function Letters({ text }) {
+export function Letters({ text, lit, from = 0 }) {
   return String(text).split(/\s+/).filter(Boolean).map((w, i) => (
-    <span key={i}>{i > 0 && ' '}<span className="ms-word">{Array.from(w).map((c, j) => <span key={j} className="ms-l">{c}</span>)}</span></span>
+    <span key={i}>{i > 0 && ' '}<span className={`ms-word${lit && from + i >= lit.from && from + i < lit.to ? ' read' : ''}`}>{Array.from(w).map((c, j) => <span key={j} className="ms-l">{c}</span>)}</span></span>
   ))
 }
 

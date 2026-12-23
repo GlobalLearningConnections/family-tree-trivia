@@ -6,6 +6,7 @@ import { STOPS, teamArt } from '../lib/challenges.js'
 import { choiceAt, mapClock, LIGHTS_MS, PULL_IN_MS } from '../lib/chooseStop.js'
 import { KEEPERS, BUILDINGS, MAP_ART, DARK_PAD, placeOf, pieceOf, signOf, darkArt, iceOnMap } from '../lib/villageMap.js'
 import { LAST_STOP } from '../lib/steps.js'
+import { Said } from '../components/Captions.jsx'
 import Keeper from '../components/Keeper.jsx'
 import IceCastle, { ICE_SIGN } from '../components/IceCastle.jsx'
 import { ORION } from '../lib/hosts.js'
@@ -57,7 +58,7 @@ export default function VillageNight({ data, t }) {
               : <div><strong><em style={{ '--team': chooser.team.colour }}>{chooser.team.name}</em> {who}</strong><span>{ask}</span></div>}
           </>}
       </div>
-      {station && <p className="story-line station-line"><span className="said">{ORION.again}</span></p>}
+      {station && <p className="story-line station-line"><Said text={ORION.again} /></p>}
       <div className={`night-frame${pullIn ? ' from-station' : ''}`} style={{ '--late': late }}>
         <div className="vmap-town night-town">
           <img className="vmap-art" src={MAP_ART} alt="" />
