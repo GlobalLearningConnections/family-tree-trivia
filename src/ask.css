@@ -71,7 +71,8 @@
 .ask-row span { overflow-wrap: anywhere }
 .ask-row small { display: block; margin-top: 2px; font-weight: 500; font-size: 1.06rem; color: var(--peach) }
 .ask-row svg { flex: none; color: var(--peach) }
-.ask-row:disabled { border-color: rgba(255,217,184,.35); color: var(--peach); cursor: default }
+.ask-row.taken { border-color: transparent; background: rgba(0,0,0,.18); color: rgba(255,217,184,.72) }
+.ask-row.solid.gold { background: linear-gradient(#ffe08a, var(--gold)); box-shadow: 0 0 0 3px #fff6e0, 0 0 26px rgba(255,201,74,.9); transition: background .12s, box-shadow .2s }
 .ask-row.solid { border: 0; background: var(--cream); color: var(--deep); font-weight: 800; font-size: 1.44rem }
 .ask-row.solid svg { color: var(--deep) }
 
@@ -89,6 +90,17 @@
 @media (prefers-reduced-motion: reduce) { .ask-lights img { transition: none } }
 
 /* The family QR code (pages/Scan.jsx) */
-.ask-row > small { flex: none; margin: 0 }
 .ask-two { flex: 1; display: flex; flex-direction: column; gap: 12px }
 .ask-two .ask-btn { flex: none }
+.ask-search { position: relative; margin-bottom: .4rem; color: var(--deep) }
+.ask-search svg { position: absolute; left: 18px; top: 50%; translate: 0 -50%; pointer-events: none }
+.ask .ask-search input { min-height: 64px; padding-left: 56px; border: 4px solid var(--gold); border-radius: 32px; box-shadow: 0 0 0 2px #9a6410, 0 0 18px rgba(255,201,74,.6) }
+/* Under Pip everything is centred, and sits evenly between the snow and the buttons. */
+.ask.mid .ask-body { justify-content: center; gap: 1.1rem; padding-block: .4rem }
+.ask.mid :is(h1, .ask-body > p, .ask-field) { text-align: center }
+.ask.mid .ask-body > p { text-wrap: balance }
+.ask.mid h1 { font-size: 2.9rem }
+.ask.mid .ask-field { gap: .5rem; margin-top: .3rem }
+.ask.mid .ask-field span { font-size: 1.3rem }
+.ask.mid .ask-field input { min-height: 62px; border-radius: 31px; text-align: center }
+.ask.who h1 { text-align: center; font-size: 2.6rem }

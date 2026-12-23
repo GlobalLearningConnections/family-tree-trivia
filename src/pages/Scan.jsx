@@ -1,11 +1,11 @@
 // Where the family QR code leads: the family password, then "Who are you?".
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import AskScreen, { Back, Row } from '../components/AskScreen.jsx'
 import { canLogIn } from '../lib/account.js'
 import { scanHello, scanOpen, scanPick, myPicks, pickPage } from '../lib/scan.js'
 
-const Pip = props => <AskScreen who="pip" name="Pip the elf" look="tall" {...props} />
+const Pip = props => <AskScreen who="pip" name="Pip the elf" look="tall mid" {...props} />
 
 export default function Scan() {
   const { ref } = useParams()
@@ -38,7 +38,7 @@ export default function Scan() {
     <form onSubmit={e => { e.preventDefault(); run(async () => setPeople(await scanOpen(ref, pass))) }}>
       <Pip key="pass" title="Come on in!" top={other && <Back onClick={() => setOther(false)} />} actions={<button className="ask-btn" disabled={busy || !pass.trim()}>{busy ? 'One moment…' : 'Go in'}</button>}>
         <p>Welcome to the {family} Christmas Village.</p>
-        <label className="ask-field"><span>Family password</span><input type="text" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="The one your family shares" value={pass} onChange={e => { setPass(e.target.value); setErr('') }} /></label>
+        <label className="ask-field"><span>Family password</span><input type="text" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Type it here" value={pass} onChange={e => { setPass(e.target.value); setErr('') }} /></label>
         {err && <p role="alert">{err}</p>}
       </Pip>
     </form>
@@ -57,18 +57,34 @@ export default function Scan() {
 
 function Names({ people, err, onPick }) {
   const [find, setFind] = useState('')
+  const [gold, setGold] = useState(null) // the name just tapped
+  const [why, setWhy] = useState(null) // the taken name they asked about
+  // The name turns gold for a moment, then the next screen comes.
+  const tap = p => {
+    if (gold) return
+    if (p.taken) return setWhy(p.id)
+    setWhy(null); setGold(p.id)
+    setTimeout(() => onPick(p), 550)
+  }
   const list = people.filter(p => p.name.toLowerCase().includes(find.trim().toLowerCase()))
   return (
-    <AskScreen look="short" title="Who are you?">
+    <AskScreen look="short who" title="Who are you?">
       {err && <p role="alert">{err}</p>}
-      {people.length > 7 && <input type="text" autoComplete="off" aria-label="Find your name" placeholder="Find your name" value={find} onChange={e => setFind(e.target.value)} />}
+      {people.length > 7 && (
+        <div className="ask-search">
+          <svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round"><circle cx="11" cy="11" r="7.5" /><path d="M17 17L23 23" /></svg>
+          <input type="text" autoComplete="off" aria-label="Find your name" placeholder="Find your name" value={find} onChange={e => setFind(e.target.value)} />
+        </div>
+      )}
       <div className="ask-rows">
-        {list.map(p => (p.taken
-          ? <button key={p.id} type="button" className="ask-row" disabled><span>{p.name}</span><small>✓ Started</small></button>
-          : <button key={p.id} type="button" className="ask-row solid" onClick={() => onPick(p)}><span>{p.name}</span></button>))}
+        {list.map(p => (
+          <Fragment key={p.id}>
+            <button type="button" className={`ask-row ${p.taken ? 'taken' : 'solid'}${gold === p.id ? ' gold' : ''}`} aria-disabled={p.taken} onClick={() => tap(p)}><span>{p.name}</span></button>
+            {why === p.id && <p role="status" className="ask-label">Somebody already picked {p.name}. If that’s you, use the phone or link you started with, or ask your game master.</p>}
+          </Fragment>
+        ))}
       </div>
       {!list.length && <p>Can’t find your name? Ask your game master to add you.</p>}
-      {list.some(p => p.taken) && <p className="ask-label">Yours says “Started”? Use the phone or link you started with, or ask your game master.</p>}
     </AskScreen>
   )
 }
