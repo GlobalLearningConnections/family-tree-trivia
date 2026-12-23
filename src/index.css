@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Mystery+Quest&family=Baloo+2:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Baloo+2:wght@500;600;700;800&display=swap');
 
 :root {
   color-scheme: dark;
@@ -226,19 +226,20 @@ input[type=date]::-webkit-calendar-picker-indicator { opacity: .8; cursor: point
 /* The stop's name and how it's played, in the storybook lettering */
 .stop-hero { border-radius: 24px; overflow: hidden; box-shadow: 0 14px 40px rgba(0,0,0,.45) }
 .stop-hero .gallery { border-radius: 0; box-shadow: none } @media (min-width: 900px) { .stop-hero .gallery { aspect-ratio: 2 / 1 } }
-.stop-magic { position: relative; padding: clamp(18px, 2.6vw, 34px) clamp(16px, 3vw, 44px) clamp(22px, 3vw, 40px); text-align: center; color: #FFF6E0; font-family: 'Mystery Quest', 'Berkshire Swash', serif;
-  background: radial-gradient(2px 2px at 8% 24%, #fff, transparent), radial-gradient(3px 3px at 17% 78%, #FFE7A8, transparent), radial-gradient(2px 2px at 31% 12%, #fff, transparent), radial-gradient(3px 3px at 69% 16%, #FFE7A8, transparent), radial-gradient(2px 2px at 84% 82%, #fff, transparent), radial-gradient(3px 3px at 94% 30%, #fff, transparent), radial-gradient(ellipse at 50% 0, #5a2f86, #2c1850 62%, #22143c) }
-.stop-magic h2 { font-family: inherit; font-size: clamp(42px, 7vw, 88px); line-height: 1.05; margin: 0 0 .12em; padding-bottom: .2em; text-wrap: balance; color: #FFD867; background: linear-gradient(#FFF7D6 20%, #FFD45E 55%, #F59E2E 88%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 2px 0 rgba(90,20,40,.8)) drop-shadow(0 0 18px rgba(255,200,90,.55)) }
-.stop-magic dl { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(14px, 2vw, 30px); margin: 0 }
-.stop-magic dl > div + div { border-left: 2px dotted rgba(255,216,103,.55); padding-left: clamp(14px, 2vw, 30px) }
-.stop-magic dt { color: #FF9ED8; font-size: clamp(21px, 2.3vw, 29px); line-height: 1.2 }
-.stop-magic dd { margin: 0; font-size: clamp(28px, 3.5vw, 44px); line-height: 1.12; text-wrap: balance }
-.stop-magic small { display: block; margin-top: .4em; font-size: clamp(20px, 2vw, 26px); line-height: 1.25; color: #E9DDFB }
-@media (max-width: 640px) { .stop-magic dl { grid-template-columns: 1fr } .stop-magic dl > div + div { border-left: 0; padding: 14px 0 0; border-top: 2px dotted rgba(255,216,103,.55) } }
+.stop-magic { position: relative; padding: clamp(18px, 2.6vw, 34px) clamp(16px, 3vw, 44px) clamp(22px, 3vw, 40px); text-align: left; color: #FFF6E0;
+  background: radial-gradient(ellipse at 50% 0, #5a2f86, #2c1850 62%, #22143c) }
+.stop-magic h2 { font-size: clamp(38px, 5.6vw, 70px); line-height: 1.1; margin: 0 0 .1em; padding-bottom: .2em; text-wrap: balance; color: #FFD867; background: linear-gradient(#FFF7D6 20%, #FFD45E 55%, #F59E2E 88%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 2px 0 rgba(90,20,40,.8)) drop-shadow(0 0 18px rgba(255,200,90,.55)) }
+.stop-magic dl { margin: 0 }
+.stop-magic dl > div { display: grid; grid-template-columns: clamp(170px, 19vw, 230px) minmax(0, 1fr); gap: clamp(14px, 2vw, 28px); align-items: baseline; padding: clamp(12px, 1.4vw, 18px) 0; border-top: 2px solid rgba(255,216,103,.3) }
+.stop-magic dl > div:last-child { padding-bottom: 0 }
+.stop-magic dt { font-family: 'Berkshire Swash', serif; color: #FFB3DF; font-size: clamp(22px, 2.3vw, 29px); line-height: 1.2 }
+.stop-magic dd { margin: 0; font-weight: 700; font-size: clamp(24px, 2.7vw, 34px); line-height: 1.2 }
+.stop-magic small { display: block; margin-top: .25em; font-weight: 500; font-size: clamp(18px, 1.8vw, 23px); line-height: 1.35; color: #EFE6FC }
+@media (max-width: 640px) { .stop-magic dl > div { grid-template-columns: 1fr; gap: 2px } }
 
 /* The round, playing on the page. It may be wider than the rest so all three screens fit. */
 .demo { width: min(1560px, 100vw - 32px); margin: 14px 0 6px 50%; translate: -50% 0; scroll-margin-top: 8px }
-.demo-title { text-align: center; font-family: 'Mystery Quest', 'Berkshire Swash', serif; font-size: clamp(34px, 4.4vw, 56px); color: #FFE7A8; text-shadow: 0 2px 10px rgba(20,10,40,.9), 0 0 22px rgba(255,200,90,.45); margin: 0 0 6px }
+.demo-title { text-align: center; font-family: 'Berkshire Swash', serif; font-size: clamp(34px, 4.4vw, 56px); color: #FFE7A8; text-shadow: 0 2px 10px rgba(20,10,40,.9), 0 0 22px rgba(255,200,90,.45); margin: 0 0 6px }
 .demo-screens { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .31fr) minmax(0, .31fr); gap: clamp(10px, 1.3vw, 20px); align-items: end }
 .demo-screens figure { margin: 0 }
 .demo-screens figcaption { font-weight: 700; font-size: 16px; margin-bottom: 4px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 6px #160c29 }
@@ -246,12 +247,12 @@ input[type=date]::-webkit-calendar-picker-indicator { opacity: .8; cursor: point
 .demo-screens figure { padding-right: calc(2 * clamp(5px, .7vw, 10px)) }
 .demo-screen.phone { border-radius: clamp(20px, 2.2vw, 34px) }
 .demo-screen iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0 }
-.demo-poster { position: absolute; inset: 0; width: 100%; border: 0; cursor: pointer; display: grid; place-content: center; justify-items: center; gap: 10px; background: center / cover; box-shadow: inset 0 0 0 100vmax rgba(26,12,48,.35); color: #FFF6E0; font: 400 clamp(26px, 3vw, 44px)/1 'Mystery Quest', 'Berkshire Swash', serif; text-shadow: 0 2px 10px #160c29, 0 0 4px #160c29 }
+.demo-poster { position: absolute; inset: 0; width: 100%; border: 0; cursor: pointer; display: grid; place-content: center; justify-items: center; gap: 10px; background: center / cover; box-shadow: inset 0 0 0 100vmax rgba(26,12,48,.35); color: #FFF6E0; font: 400 clamp(26px, 3vw, 44px)/1 'Berkshire Swash', serif; text-shadow: 0 2px 10px #160c29, 0 0 4px #160c29 }
 .demo-play { display: grid; place-items: center; width: clamp(76px, 9vw, 130px); aspect-ratio: 1; border-radius: 50%; padding-left: .12em; box-sizing: border-box; background: radial-gradient(circle at 35% 28%, #FFF1B8, #FFC94A 55%, #E48A1C); color: #7a1020; text-shadow: none; font: 400 clamp(32px, 4vw, 58px)/1 'Baloo 2', sans-serif; box-shadow: 0 0 0 5px rgba(255,246,224,.85), 0 0 40px rgba(255,201,74,.8); animation: demo-glow 2s ease-in-out infinite }
 @keyframes demo-glow { 50% { transform: scale(1.06); box-shadow: 0 0 0 7px rgba(255,246,224,.85), 0 0 70px rgba(255,201,74,1) } }
 .demo-phone-cover { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 12px; text-align: center; color: #FFF6E0; background: radial-gradient(ellipse at 50% 20%, #5a2f86, #22143c 75%) }
-.demo-phone-cover strong { font: 400 clamp(24px, 2.4vw, 36px)/1 'Mystery Quest', 'Berkshire Swash', serif; color: #FFE7A8 }
-.demo-ready { position: absolute; left: 44%; bottom: 26%; translate: -50% 0; display: grid; justify-items: center; gap: 8px; font: 400 clamp(24px, 3vw, 44px)/1 'Mystery Quest', 'Berkshire Swash', serif; color: #FFF6E0; text-shadow: 0 2px 8px #160c29, 0 0 5px #160c29 }
+.demo-phone-cover strong { font: 400 clamp(24px, 2.4vw, 36px)/1 'Berkshire Swash', serif; color: #FFE7A8 }
+.demo-ready { position: absolute; left: 44%; bottom: 26%; translate: -50% 0; display: grid; justify-items: center; gap: 8px; font: 400 clamp(24px, 3vw, 44px)/1 'Berkshire Swash', serif; color: #FFF6E0; text-shadow: 0 2px 8px #160c29, 0 0 5px #160c29 }
 .demo-ready .btn { font-size: clamp(18px, 2vw, 28px); padding: .5em 1.1em; white-space: nowrap; border-radius: 99px; animation: demo-glow 1.6s ease-in-out infinite }
 .demo-phone-go { position: absolute; left: 7%; right: 7%; bottom: 6%; justify-content: center; padding: 6px; animation: demo-glow 1.6s ease-in-out infinite }
 .demo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin-top: 12px; padding: 10px 14px; border-radius: 16px; background: rgba(22,12,41,.8) }
