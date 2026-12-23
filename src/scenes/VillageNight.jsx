@@ -11,6 +11,7 @@ import IceCastle, { ICE_SIGN } from '../components/IceCastle.jsx'
 import { ORION } from '../lib/hosts.js'
 import { hostSay, hushHost } from '../lib/hostVoice.js'
 import { narratorOn } from '../lib/narrator.js'
+import './storytime.css'
 import '../village.css'
 import './villagenight.css'
 
@@ -45,7 +46,7 @@ export default function VillageNight({ data, t }) {
     <div className="night-map">
       <img className="night-far" src={MAP_ART} alt="" />
       <div className="night-head" key={asked ? picked ?? 'ask' : 'out'}>
-        {station ? <div><strong>All aboard again!</strong><span>The train is waiting at the station</span></div>
+        {station ? null
           : !asked ? <div><strong>Lights out at {played?.name}</strong></div>
           : !choices.length ? <div><strong>The whole village has gone dark…</strong></div>
           : final ? <div><strong>The clock strikes midnight…</strong><span>One last stop: {next?.name}</span></div>
@@ -56,6 +57,7 @@ export default function VillageNight({ data, t }) {
               : <div><strong><em style={{ '--team': chooser.team.colour }}>{chooser.team.name}</em> {who}</strong><span>{ask}</span></div>}
           </>}
       </div>
+      {station && <p className="story-line station-line"><span className="said">{ORION.again}</span></p>}
       <div className={`night-frame${pullIn ? ' from-station' : ''}`} style={{ '--late': late }}>
         <div className="vmap-town night-town">
           <img className="vmap-art" src={MAP_ART} alt="" />

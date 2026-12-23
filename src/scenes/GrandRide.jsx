@@ -150,7 +150,7 @@ function Welcome({ data, t, voice, asking }) {
       <div className="ride-paper"><div ref={paper} style={{ transform: `translateY(${-up}px)` }}>
         <h1>Welcome</h1>
         {lines.map((l, i) => l.memory
-          ? <div key={i} className={`in-memory${k >= i ? ' on' : ''}`}><h2>In loving memory</h2>{ink[i].map(n => <Name key={n.id} n={n} at={at} last={n.id === latest} row={row} />)}</div>
+          ? <div key={i} className={`ride-memory${k >= i ? ' on' : ''}`}><h2>In loving memory</h2>{ink[i].map(n => <Name key={n.id} n={n} at={at} last={n.id === latest} row={row} />)}</div>
           : <div key={i} className="ride-names">{ink[i].map(n => <Name key={n.id} n={n} at={at} last={n.id === latest} row={row} />)}</div>)}
       </div></div>
       <i className="scroll-rod bottom" />

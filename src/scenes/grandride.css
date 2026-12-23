@@ -5,7 +5,7 @@
 .ride-line { bottom: 33vh; font-size: min(3.6vw, 6.4vh) }
 
 /* Orion takes the front seat */
-.ride-orion { position: absolute; left: 50%; bottom: 30vh; width: 30vh; margin-left: -15vh; animation: ride-aboard .8s calc(7000ms + var(--t)) ease-in both }
+.ride-orion { position: absolute; left: 50%; bottom: 30vh; width: 38vh; margin-left: -19vh; animation: ride-aboard .8s calc(7000ms + var(--t)) ease-in both }
 @keyframes ride-aboard { to { transform: translate(-22vw, 14vh) scale(.4); opacity: 0 } }
 .ride-steam i { position: absolute; left: calc(28vw + var(--i) * 4vw); bottom: calc(16vh + var(--i) * 4vh); width: 18vw; height: 18vw; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,245,252,.92), transparent); opacity: 0; animation: steam 2.4s calc(var(--i) * .1s) ease-out }
 .ride-depart .story-line { bottom: 76vh }
@@ -49,10 +49,10 @@
 .ride-quill { position: absolute; left: 0; bottom: 1.6vh; height: 17vh; z-index: 4; animation: ride-quill var(--ms) linear both, ride-scratch .19s ease-in-out infinite alternate; filter: drop-shadow(.6vh .8vh .5vh rgba(60,30,0,.4)) }
 @keyframes ride-quill { from { left: 0 } to { left: 82% } }
 @keyframes ride-scratch { from { translate: 0 .5vh; rotate: -3deg } to { translate: .3vh -.7vh; rotate: 3deg } }
-.in-memory { margin-top: 5vh; padding-top: 3vh; text-align: center; border-top: .3vh solid rgba(125,21,35,.35); opacity: 0; transition: opacity 1.6s }
-.in-memory.on { opacity: 1 }
-.in-memory h2 { margin: 0 0 1.5vh; font: 400 5.4vh/1.1 'Berkshire Swash', serif; color: #6b2a4a }
-.in-memory .ride-name { display: inline-block; margin: 0 2vw; font-size: 7vh; height: 9vh; line-height: 9vh }
+.ride-memory { margin-top: 5vh; padding-top: 3vh; text-align: center; border-top: .3vh solid rgba(125,21,35,.35); opacity: 0; transition: opacity 1.6s }
+.ride-memory.on { opacity: 1 }
+.ride-memory h2 { margin: 0 0 1.5vh; font: 400 5.4vh/1.1 'Berkshire Swash', serif; color: #6b2a4a }
+.ride-memory .ride-name { display: inline-block; margin: 0 2vw; font-size: 7vh; height: 9vh; line-height: 9vh }
 .ride-scroll .scroll-rod { position: absolute; left: 0; right: 0; height: 5vh; border-radius: 3vh; z-index: 2; background: linear-gradient(#8a4a1c, #e0a050 35%, #6b3410); box-shadow: 0 1vh 2vh rgba(20,8,30,.5) }
 .ride-scroll .scroll-rod.top { top: 0 } .ride-scroll .scroll-rod.bottom { bottom: 0; top: auto }
 .ride-ready { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 3vh; animation: ride-ready .9s .4s cubic-bezier(.2,1.2,.4,1) both }

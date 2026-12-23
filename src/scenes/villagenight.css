@@ -28,3 +28,4 @@
 /* After the train ride: close on the train at the station, then back to see the village. */
 .night-frame.from-station { transform-origin: 14% 92%; animation: from-station 7s var(--late) cubic-bezier(.5,0,.2,1) both }
 @keyframes from-station { 0%, 28% { transform: scale(3.1) } to { transform: none } }
+.story-line.station-line { font-size: min(3.8vw, 6.8vh); bottom: 5vh }
