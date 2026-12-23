@@ -9,7 +9,8 @@
 .desk-phone .whose { display: flex; align-items: center; gap: 9px; max-width: 100% }
 .desk-phone .whose span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px 6px 0; margin-bottom: -4px }
 .desk-phone .whose i { flex: none; width: 8px; height: 8px; margin-top: -4px; border: solid #ffc94a; border-width: 0 2.5px 2.5px 0; rotate: 45deg }
-.desk-phone h2 small { font-size: 14px; line-height: 1; opacity: .8 }
+.desk-phone h2 small { font-size: 14px; line-height: 1.1; color: #ffd9b8 }
+.desk-phone h2 .busy { color: #9ff3c4 }
 .desk-phone h2 select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; font: 600 16px 'Baloo 2', sans-serif; cursor: pointer }
 .desk-phone h2.can:hover .whose { color: #fff6e0 }
 .desk-phone h2:has(select:focus-visible) { outline: 2px solid #ffc94a; outline-offset: 2px; border-radius: 6px }
@@ -34,6 +35,15 @@
 .desk-teams strong { display: block; font-size: 16px }
 .desk-teams small { color: #ffd9b8; font-size: 14px }
 .desk-remote { position: relative }
+.desk-step { flex: none; display: flex; align-items: center; gap: 12px; min-height: 60px; margin: 0 0 14px; padding: 7px 14px; border: 0; border-radius: 16px; background: linear-gradient(#ffdf8a, #ffc04a); color: #2a1a33; font: 600 15px/1.2 'Baloo 2', sans-serif; text-align: left; cursor: pointer; box-shadow: 0 4px 0 #b9781a }
+.desk-step:hover { filter: brightness(1.06) }
+.desk-step:active { translate: 0 3px; box-shadow: 0 1px 0 #b9781a }
+.desk-step:focus-visible { outline: 3px solid #fff6e0; outline-offset: 2px }
+.desk-step svg { flex: none; width: 32px; height: 42px; fill: none; stroke: #7d1523; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round }
+.desk-step strong { display: block; font-size: 19px; line-height: 1.15 }
+.desk-step small { font-size: 15px }
+.desk-step.has { background: #35225a; color: #fff6e0; box-shadow: inset 0 0 0 2px #9ff3c4 }
+.desk-step.has svg { stroke: #9ff3c4 }
 .desk-also { position: absolute; z-index: 3; inset: 56px 8px 8px; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 18px; border-radius: 24px; background: #fff6e0; color: #2a1a33; text-align: center; font-weight: 600; font-size: 18px; overflow: auto }
 .desk-also h3 { margin: 0; font-size: 28px; line-height: 1.1; color: #b0123f; text-wrap: balance }
 .desk-also p { margin: 0; text-wrap: balance }

@@ -1,6 +1,7 @@
 import { useRef, useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { watching } from '../lib/watch.js'
+import { usePhoneLine, useShared, PhoneOf } from '../lib/phoneLine.js'
 import { useGame } from '../lib/useGame.js'
 import { answer, vote, placeBet, teamPick, now as clockNow } from '../lib/store.js'
 import { current } from '../lib/night.js'
@@ -22,17 +23,31 @@ import Garland from '../components/Garland.jsx'
 const KEY = code => 'ftt:me:' + code
 
 export default function Play() {
+  const [query] = useSearchParams()
+  const as = watching ? query.get('as') : null // the host's computer using this player's phone
+  return <Phone key={as} as={as} />
+}
+
+function Phone({ as }) {
   const { code } = useParams()
   const data = useGame(code)
   const now = useNow(500)
   const [meId, setMeId] = useState(() => getNote(KEY(code)))
-  const [query] = useSearchParams() // the host's computer looking at one player's phone
   const [find, setFind] = useState('')
+  const other = usePhoneLine(code, as ?? meId)
+  useEffect(() => { if (as) window.parent.postMessage({ ftt: 'phone', id: as, ...other }, location.origin) }, [as, other])
+  useEffect(() => {
+    if (!as) return
+    const use = () => window.parent.postMessage({ ftt: 'phone', id: as, used: true }, location.origin)
+    window.addEventListener('pointerdown', use, true)
+    return () => window.removeEventListener('pointerdown', use, true)
+  }, [as])
   if (data === undefined) return <div className="scene" />
   if (!data) return <Shell><div className="paper">No game with code {code}.</div></Shell>
-  const me = data.players.find(p => p.id === (watching ? query.get('as') : meId))
+  const me = data.players.find(p => p.id === (as ?? meId))
   const pickMe = id => { if (watching) return; if (id) setNote(KEY(code), id); else removeNote(KEY(code)); setMeId(id) }
-  if (openingOf(data) && (isOpening(data) || !me)) return <JoinOpening data={data} me={me} pickMe={pickMe} now={now} />
+  const page = body => <PhoneOf value={`${me?.id ?? ''}|${openingOf(data)?.night ?? ''}`}>{!watching && other.tapping && <p className="helping" role="status">Your host is helping</p>}{body}</PhoneOf>
+  if (openingOf(data) && (isOpening(data) || !me)) return page(<JoinOpening data={data} me={me} pickMe={pickMe} now={now} />)
   if (!me) {
     const list = playing(data.players).filter(p => !p.noPhone && p.name.toLowerCase().includes(find.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name))
     return (
@@ -51,12 +66,12 @@ export default function Play() {
   }
   const team = teamOf(data.teams, me.id)
   const switchMe = () => pickMe(null)
-  return (
+  return page(
     <Shell colour={team?.colour}>
       <Nudge data={data} team={team} now={clockNow()} />
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <div><strong style={{ fontSize: 20 }}>{me.name}</strong>{team && <div className="small"><span className="dot" style={{ background: team.colour, display: 'inline-block', width: 12, height: 12, borderRadius: 99, marginRight: 6 }} />Team {team.name}</div>}</div>
-        <button className="btn small ghost" style={{ background: 'var(--paper)' }} onClick={switchMe}>Not you?</button>
+        {!watching && <button className="btn small ghost" style={{ background: 'var(--paper)' }} onClick={switchMe}>Not you?</button>}
       </div>
       {!data.live ? <div className="paper" style={{ marginTop: 12 }}>You're in! Game night hasn't started yet.</div> : <Live data={data} me={me} team={team} now={now} />}
     </Shell>
@@ -143,8 +158,8 @@ function Answer({ data, q, me, team, now, reveal }) {
   const aboutMe = q.about?.includes(me.id)
   const myVote = data.live.votes[q.id]?.[me.id]
   const clue = clueIndex(q, data.live, now)
-  const [num, setNum] = useState(a?.value ?? '')
-  const [order, setOrder] = useState(Array.isArray(a?.value) ? a.value : [])
+  const [num, setNum] = useShared(`num ${q.id}`, a?.value ?? '')
+  const [order, setOrder] = useShared(`order ${q.id}`, Array.isArray(a?.value) ? a.value : [])
   const send = (value, extra) => answer(code, q.id, team.id, value, { by: me.id, clue: q.kind === 'clues' ? clue : undefined, ...extra })
   const numWait = useRef(null)
   useEffect(() => () => clearTimeout(numWait.current), [])

@@ -49,6 +49,16 @@ function channel(code) {
 }
 const ping = code => channel(code).send({ type: 'broadcast', event: 'changed', payload: {} }).catch(() => {})
 
+export function openLine(code, id, hear, ready) {
+  const ch = sb().channel(`ftt:${code}:${id}`, { config: { broadcast: { self: false } } })
+  let on = false
+  ch.on('broadcast', { event: 'line' }, ({ payload }) => hear(payload)).subscribe(s => { on = s === 'SUBSCRIBED'; if (on) ready() })
+  return {
+    send: m => { if (on) ch.send({ type: 'broadcast', event: 'line', payload: m }).catch(() => {}) },
+    close: () => { on = false; sb().removeChannel(ch) },
+  }
+}
+
 // ---- Games (TV, phones, game masters) ----
 const games = new Map() // code -> { server, pending: [fn], live: [fn] }
 // Changes not yet saved are kept on this device until the database has them, so a

@@ -112,3 +112,7 @@
 /* A new picture never covers the code. */
 .open-join .polaroid { left: 81vw; top: 24vh; width: 24vw; z-index: 3 }
 @media (max-height: 640px) { .gold-play-disc { width: 70px; height: 70px } .ask.magic .ask-scene { height: 215px } .ask.magic h1 { font-size: 1.95rem } }
+
+/* The host's computer using this phone, and its camera (Webcam in JoinOpening.jsx) */
+.webcam { aspect-ratio: 4 / 3; object-fit: cover; transform: scaleX(-1) }
+.helping { position: fixed; z-index: 20; top: 14px; left: 14px; margin: 0; padding: 8px 18px; border-radius: 99px; background: #ffc94a; color: #5c0c18; font-weight: 800; font-size: 1rem; line-height: 1.2; box-shadow: 0 3px 0 rgba(0,0,0,.35); pointer-events: none }
