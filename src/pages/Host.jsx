@@ -1,4 +1,5 @@
 import MusicControls from '../components/MusicControls.jsx'
+import { scrollNames } from '../lib/grandRide.js'
 import { useState, useRef, useEffect, Fragment } from 'react'
 import { useAccount, openedGroup, canLogIn } from '../lib/account.js'
 import FamilyLogins from '../components/FamilyLogins.jsx'
@@ -615,6 +616,31 @@ function WinnersChooseSwitch({ code, game }) {
   )
 }
 
+// What Father Christmas says and writes for each person, and who he welcomes first.
+function ScrollNames({ code, game }) {
+  const data = useGame(code)
+  if (!data) return null
+  const scroll = game?.settings?.scroll ?? {}, { here, memory } = scrollNames(data.players, scroll)
+  const save = patch => updateGame(code, { settings: { scroll: { ...scroll, ...patch } } })
+  const rename = (n, value) => {
+    const { [n.id]: _, ...names } = scroll.names ?? {}, mine = data.players.find(p => p.id === n.id)?.name.trim()
+    if (value.trim() !== n.write) save({ names: value.trim() && value.trim() !== mine ? { ...names, [n.id]: value.trim() } : names })
+  }
+  const up = i => { const ids = here.map(n => n.id); [ids[i - 1], ids[i]] = [ids[i], ids[i - 1]]; save({ first: ids }) }
+  return (
+    <details style={{ margin: '8px 0 0 32px' }}>
+      <summary><strong>📜 Names on his scroll</strong> <span className="small muted">(how he says and writes each one, in this order. Nobody’s profile changes)</span></summary>
+      {[...here, ...memory].map((n, i) => (
+        <div key={n.id} className="row" style={{ gap: 6, marginTop: 6, flexWrap: 'nowrap' }}>
+          <input key={n.write} aria-label={`${n.write} on the scroll`} defaultValue={n.write} maxLength={40} onBlur={e => rename(n, e.target.value)} />
+          {i > 0 && i < here.length && <button type="button" className="btn ghost small" aria-label={`Welcome ${n.write} sooner`} onClick={() => up(i)}>↑</button>}
+          {i >= here.length && <span className="small muted" style={{ whiteSpace: 'nowrap' }}>In memory</span>}
+        </div>
+      ))}
+    </details>
+  )
+}
+
 // Off gives the short ending. It can't change once the finale has begun.
 function GrandFinaleSwitch({ code, game }) {
   const data = useGame(code)
@@ -658,6 +684,7 @@ function CoHost({ code, game }) {
         <input type="checkbox" checked={game?.settings?.grandRide !== false} onChange={e => updateGame(code, { settings: { grandRide: e.target.checked } })} style={{ width: 22, height: 22 }} />
         <span><strong>🎅 The grand train ride opening</strong> <span className="small muted">(the train tours the village, then Father Christmas welcomes everyone by name and explains the rules, about 4 minutes. Off: Conductor Orion explains how to play)</span></span>
       </label>
+      {game?.settings?.grandRide !== false && <ScrollNames code={code} game={game} />}
       <GrandFinaleSwitch code={code} game={game} />
       <label className="row" style={{ gap: 10, alignItems: 'center', marginTop: 10 }}>
         <input type="checkbox" checked={!!game?.settings?.helperControls} onChange={e => updateGame(code, { settings: { helperControls: e.target.checked } })} style={{ width: 22, height: 22 }} />

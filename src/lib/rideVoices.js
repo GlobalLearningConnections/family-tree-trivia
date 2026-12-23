@@ -27,7 +27,7 @@ const askerFor = code => {
 // From the moment the players' code is up. A name that changes only redoes its own line.
 export function useRideVoices(data, on) {
   const soon = on && !!data?.live && rideOn(data.game) && narratorOn(data.game) && isHost(data.game.code) && ((isOpening(data) && openingOf(data).stage === 'join') || (isRide(data) && !data.live.rulesAt))
-  const code = data?.game?.code, texts = soon ? nameLines(data.players).map(l => l.text) : []
+  const code = data?.game?.code, texts = soon ? nameLines(data).map(l => l.text) : []
   const key = texts.join('\n')
   useEffect(() => {
     if (!key) return

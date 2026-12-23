@@ -40,10 +40,12 @@ export const REVEAL_AT = GUST_AT + 1800
 export const NAMES_AT = REVEAL_AT + 14600
 
 // ---- Everybody's names ----
-// The people who are here, in the order they're saved, then the ones the family remembers.
-// `say` is how he says it (joeName), and `write` is what goes on the scroll.
-export function scrollNames(players = []) {
-  const all = players.filter(p => p.name?.trim())
+// The people who are here, then the ones the family remembers. `say` is how he says it
+// (joeName), and `write` is what goes on the scroll. settings.scroll can change both without
+// touching anybody's profile: { first: [ids to welcome first], names: { id: 'Grandma Rose' } }.
+export function scrollNames(players = [], { first = [], names = {} } = {}) {
+  const place = p => (first.includes(p.id) ? first.indexOf(p.id) : first.length)
+  const all = players.filter(p => p.name?.trim()).map(p => (names[p.id]?.trim() ? { ...p, name: names[p.id].trim(), joeName: names[p.id].trim() } : p)).sort((a, b) => place(a) - place(b))
   const here = all.filter(p => !p.memorial && !isAway(p)), said = here.map(joeName)
   // Two people with the same first name each get their whole name.
   const say = (p, i) => (said.filter(s => s === said[i]).length > 1 && !p.joeName?.trim() ? p.name.trim() : said[i])
@@ -56,8 +58,8 @@ const list = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')}, an
 const LEADS = ['Welcome,', 'And welcome,', 'Come in from the cold,', 'Merry Christmas,', 'How good to see you,', 'And welcome,', 'Come in, come in,']
 const GROUP = 6
 // What he says, a few names at a time, so one changed name only changes one recording.
-export function nameLines(players) {
-  const { here, memory } = scrollNames(players)
+export function nameLines({ players, game }) {
+  const { here, memory } = scrollNames(players, game?.settings?.scroll)
   const lines = []
   for (let i = 0; i < here.length; i += GROUP) {
     const names = here.slice(i, i + GROUP), lead = LEADS[(i / GROUP) % LEADS.length]
@@ -110,7 +112,7 @@ const GAP_MS = 500
 // long each recording is, so every screen and the host's phone know where he is. Until then
 // it's a guess. Without recordings he says one welcome for everyone, and then the pen writes.
 export function rollOf(data) {
-  const { roll, at } = data.live, lines = nameLines(data.players)
+  const { roll, at } = data.live, lines = nameLines(data)
   const s = roll?.s?.length === lines.length ? roll.s : lines.map(l => l.seconds)
   let t = (roll?.at ?? at + NAMES_AT + FATHER.welcome.ms + GAP_MS)
   const starts = s.map(sec => { const from = t; t += sec * 1000 + GAP_MS; return from })
@@ -119,7 +121,7 @@ export function rollOf(data) {
 // `lengths`: how long each recording is, in seconds, or null where there isn't one.
 export function startRoll(data, lengths) {
   const any = lengths.some(Boolean)
-  return setLive(data.game.code, { roll: { at: data.live.at + NAMES_AT + (any ? 0 : FATHER.welcome.ms + GAP_MS), s: nameLines(data.players).map((l, i) => Math.round((lengths[i] ?? l.seconds) * 100) / 100) } })
+  return setLive(data.game.code, { roll: { at: data.live.at + NAMES_AT + (any ? 0 : FATHER.welcome.ms + GAP_MS), s: nameLines(data).map((l, i) => Math.round((lengths[i] ?? l.seconds) * 100) / 100) } })
 }
 export const readyAt = data => rollOf(data).ends
 
