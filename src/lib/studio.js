@@ -30,6 +30,14 @@ export async function saveStudio(code, title, patch) {
   return next
 }
 
+// Each demo used to keep its own copy of our Jingle Bells. Songs belonging to a village are
+// never touched: a village's code has 5 characters, a demo's has 6.
+export const isDemoSong = key => /^PV[A-Z0-9]{4}:/.test(key)
+export async function dropDemoSongs() {
+  const keys = await tx('readonly', st => st.getAllKeys()).catch(() => [])
+  for (const k of keys) if (isDemoSong(k)) await tx('readwrite', st => st.delete(k)).catch(() => {})
+}
+
 // Lyrics typed or pasted in, one line per row; timings kept where the text is unchanged.
 export function setLyricText(rec, text) {
   const old = rec?.lines ?? []

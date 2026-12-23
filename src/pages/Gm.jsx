@@ -42,7 +42,7 @@ export default function Gm() {
       <div className="wrap" style={{ maxWidth: 760 }}>
         <div className="row gm-top" style={{ justifyContent: 'space-between' }}>
           <h2 style={{ margin: 0 }}>Game master</h2>
-          <span className="row small"><a className="btn gold small" href={`#/tv/${code}`} target="_blank" rel="noreferrer">Open TV screen</a><Link className="btn ghost small" style={{ background: 'var(--paper)' }} to={`/host/${code}/people`}>Setup</Link></span>
+          <span className="row small"><a className="btn gold small" href={`#/tv/${code}`} target="_blank" rel="noreferrer" onClick={e => { if (data.game.preview) e.preventDefault() /* a demo’s TV is right beside it */ }}>Open TV screen</a><Link className="btn ghost small" style={{ background: 'var(--paper)' }} to={`/host/${code}/people`}>Setup</Link></span>
         </div>
         {!drive && <div className="paper" style={{ marginTop: 12, background: '#FFF4D6' }}><strong>👀 Watching only.</strong> The main game master has the remote right now. They can share it with you under "Let the second game master drive" on their phone.</div>}
         <fieldset disabled={!drive} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>

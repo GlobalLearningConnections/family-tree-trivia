@@ -43,7 +43,7 @@ export default function RoundDemo({ code, stop }) {
 function Round({ code, stop, load, auto, again, pretend, setPretend }) {
   const nav = useNavigate()
   const [pv, setPv] = useState(null)
-  const [err, setErr] = useState('')
+  const [err, setErr] = useState(false)
   // poster, starting (pressed play, pages still loading), playing, ready (the train is in and
   // it's asking to begin), paused, done
   const [mode, setMode] = useState(auto ? 'starting' : 'poster')
@@ -56,7 +56,7 @@ function Round({ code, stop, load, auto, again, pretend, setPretend }) {
     loadGame(code).then(real => {
       if (!real) throw new Error('That village wasn’t found on this device.')
       return makePreview(real, stop, pretend)
-    }).then(c => on && setPv(c)).catch(e => on && setErr(e.message || 'The round couldn’t start.'))
+    }).then(c => on && setPv(c)).catch(e => { console.error('The demo couldn’t start', e); if (on) setErr(true) })
     return () => { on = false }
   }, [code, stop, pretend, load])
   const data = useGame(pv ?? 'PVNONE')
@@ -125,7 +125,12 @@ function Round({ code, stop, load, auto, again, pretend, setPretend }) {
     return () => clearInterval(id)
   }, [setRate])
 
-  if (err) return <p className="paper">{err}</p>
+  if (err) return (
+    <div className="paper demo-err">
+      <p>The demo didn’t start this time. Your village is safe.</p>
+      <button type="button" className="btn gold" onClick={again}>↺ Try again</button>
+    </div>
+  )
   const base = `${location.pathname}#`
   const next = STOPS[STOPS.indexOf(s) + 1]
   const qs = data?.deck?.filter(x => x.stop === step.stop) ?? []

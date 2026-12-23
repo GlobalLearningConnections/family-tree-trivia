@@ -149,7 +149,7 @@ describe('recordings', () => {
     vi.stubGlobal('localStorage', { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) })
     vi.stubGlobal('fetch', async () => ({ blob: async () => new Blob(['x']) }))
     vi.doMock('./songPack.js', () => ({ installSongPack: async () => {} }))
-    vi.doMock('./studio.js', () => ({ loadStudio: async () => ({ ready: m.has('mine') }), studioStatus: s => ({ ready: s.ready }) }))
+    vi.doMock('./studio.js', () => ({ dropDemoSongs: async () => {}, loadStudio: async () => ({ ready: m.has('mine') }), studioStatus: s => ({ ready: s.ready }) }))
     const { makePreview } = await import('./preview.js')
     const missing = []
     const check = (who, text) => { if (!clipParts(who, text).every(p => clipFor(readerFor(who, p), p))) missing.push(`${who}: ${text}`) }
@@ -158,7 +158,7 @@ describe('recordings', () => {
       const songs = [{ title: 'It’s Beginning to Look a Lot Like Christmas' }]
       const id = stop.split(' ')[0]
       const code = await makePreview({ game: { code: 'AAAAA', family: 'X', settings: { songs } } }, id, true)
-      const d = JSON.parse(m.get('ftt:games'))[code]
+      const d = await (await import('./store.js')).loadGame(code)
       if (id === 'express') rollLines(d).flat().forEach(l => check('express', l))
       const qs = d.deck.filter(q => q.stop === id)
       if (id !== 'express') expect(qs.length, stop).toBeGreaterThan(0)

@@ -3,6 +3,7 @@
 import { defaultStops } from './challenges.js'
 import { ops, liveOps, uid, newPlayer, newSub, freshLive } from './ops.js'
 import { now } from './clock.js'
+import { isDemo, readDemo, writeDemo, addDemo } from './demoStore.js'
 
 const KEY = 'ftt:games'
 const chan = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('ftt') : null
@@ -13,10 +14,21 @@ function readAll() {
 }
 function writeAll(all) {
   localStorage.setItem(KEY, JSON.stringify(all))
+  changed()
+}
+function changed() {
   chan?.postMessage('changed')
   listeners.forEach(f => f())
 }
+const read = code => (isDemo(code) ? readDemo(code) : readAll()[code]) ?? null
 function mutate(code, fn) {
+  if (isDemo(code)) {
+    const g = readDemo(code)
+    if (!g) throw new Error('No game with that code')
+    fn(g)
+    writeDemo(code, g)
+    return changed()
+  }
   const all = readAll()
   const g = all[code]
   if (!g) throw new Error('No game with that code')
@@ -46,14 +58,11 @@ export async function createGame({ family, date }) {
   return { code, hostKey }
 }
 
-export const loadGame = async code => readAll()[code] ?? null
-// A whole game at once (round previews). Old previews are cleared out as new ones arrive.
-export function putGame(doc) {
-  const all = readAll()
-  for (const [c, g] of Object.entries(all)) if (/^PV/.test(c) && now() - (g.game.createdAt ?? 0) > 6 * 3600e3) delete all[c]
-  all[doc.game.code] = doc
-  writeAll(all)
-}
+export const loadGame = async code => read(code)
+// How the live game stands this very moment.
+export const liveNow = code => read(code)?.live ?? null
+// A whole game at once (round previews).
+export function putGame(doc) { addDemo(doc.game.code, doc); changed() }
 
 export const updateGame = async (code, patch) => mutate(code, ops.updateGame(patch))
 export async function savePlayer(code, p) {
@@ -68,7 +77,7 @@ export const saveSub = async (code, sub) => mutate(code, ops.saveSub(sub.id ? su
 export const removeSub = async (code, id) => mutate(code, ops.removeSub(id))
 export const setTeams = async (code, teams) => mutate(code, ops.setTeams(teams))
 export const startNight = async (code, deck) => mutate(code, g => { g.deck = deck; g.live = freshLive(now()) })
-export const isRunning = async code => !!readAll()[code]?.live
+export const isRunning = async code => !!read(code)?.live
 
 // Invite links: everything a player's link may see.
 export async function loadByToken(token) {

@@ -1,4 +1,4 @@
-// Round previews: this village's own people and teams play one stop, in this browser only.
+// Round previews: this village's own people and teams play one stop, on this page only.
 // Nothing here is saved to the real village, its scores or its live game. Where the family
 // hasn't sent enough in yet, samples fill the gap (previewCast.js). A pretend family can
 // play instead: their lines are all recorded, and nobody sees a real answer.
@@ -11,13 +11,15 @@ import { freshLive, uid } from './ops.js'
 import { putPreview, now } from './store.js'
 import { setHostKey, setRole } from './keys.js'
 import { STOPS, defaultStops } from './challenges.js'
-import { loadStudio, studioStatus } from './studio.js'
+import { loadStudio, studioStatus, dropDemoSongs } from './studio.js'
+import { setNote } from './demoStore.js'
 import { installSongPack } from './songPack.js'
 import { songsOf } from './songs.js'
 import { TEAM_COLOURS } from './teams.js'
 import { mascotsFor } from './mascots.js'
 import { ownCast } from './previewCast.js'
 
+const DEMO_SONGS = 'PVDEMO' // our Jingle Bells is kept once, whichever demo plays it
 const art = f => `${import.meta.env.BASE_URL}art/mascots/${f}.png`
 const FAMILY = [
   ['Grandma Rose', 74, 'gingerbread', 'girl'], ['Grandpa Walter', 77, 'polarbear', 'boy'], ['Aunt Lily', 46, 'sugarplum', 'girl'], ['Uncle Sam', 49, 'nutcracker', 'boy'],
@@ -72,9 +74,10 @@ async function build(real, stopId, { players, subs, teams, pics, me, samples }, 
     if (mine.length) settings.songs = mine.slice(0, 2)
     else {
       const blob = await (await fetch(`${import.meta.env.BASE_URL}demo/jingle-bells-demo.zip`)).blob()
-      await installSongPack(code, [new File([blob], 'jingle-bells-demo.zip')])
+      await dropDemoSongs()
+      await installSongPack(DEMO_SONGS, [new File([blob], 'jingle-bells-demo.zip')])
       settings.songs = [{ title: 'Jingle Bells (demo)', artist: 'Made for the game', link: '', pause: '', studio: true }, { title: 'Jingle Bells (demo)', artist: '', link: '', pause: '', studio: true }]
-      studioCode = code
+      studioCode = DEMO_SONGS
     }
   }
   const game = { ...real.game, code, createdAt: now(), settings, studioCode, preview: { of: real.game.code, stop: stopId, arrive: true, me, own, samples: !!samples?.[stopId] || (['snowball', 'mailbox', 'northpole'].includes(stopId) && Object.keys(samples ?? {}).length > 0) } }
@@ -95,7 +98,7 @@ async function build(real, stopId, { players, subs, teams, pics, me, samples }, 
   putPreview(doc)
   await goTo(doc, start)
   setHostKey(code, uid(16)); setRole(code, 'main')
-  try { localStorage.setItem('ftt:me:' + code, me) } catch { /* private mode */ }
+  setNote('ftt:me:' + code, me)
   return code
 }
 

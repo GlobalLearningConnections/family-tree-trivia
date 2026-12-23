@@ -1,13 +1,11 @@
 // Who's a game master on this device, and the villages they run.
+import { getNote, setNote, removeNote } from './demoStore.js'
+
 const K = code => 'ftt:host:' + code
 const LIST = 'ftt:hosted'
 
-export function hostKey(code) {
-  try { return localStorage.getItem(K(code)) } catch { return null }
-}
-export function setHostKey(code, key) {
-  try { localStorage.setItem(K(code), key) } catch { /* private mode */ }
-}
+export const hostKey = code => getNote(K(code))
+export const setHostKey = (code, key) => setNote(K(code), key)
 export const isHost = code => !!hostKey(code)
 
 export function rememberGame(game) {
@@ -38,14 +36,14 @@ export const gameMasterLink = (code, mine = false) => `${location.origin}${locat
 // The main game master holds the remote. A helper (say, Dad) can drive only when
 // the main game master allows it in Settings. The laptop that made the village counts as main.
 const R = code => 'ftt:gmrole:' + code
-export function setRole(code, role) { try { localStorage.setItem(R(code), role) } catch { /* private mode */ } }
-export function gmRole(code) { try { return localStorage.getItem(R(code)) || 'main' } catch { return 'main' } }
+export const setRole = (code, role) => setNote(R(code), role)
+export const gmRole = code => getNote(R(code)) || 'main'
 export const canDrive = (code, settings) => isHost(code) && (gmRole(code) === 'main' || !!settings?.helperControls)
 
 // Logging out: this device no longer opens the village until somebody logs in again.
 export function forgetGame(code) {
+  for (const k of [K(code), R(code)]) removeNote(k)
   try {
-    for (const k of [K(code), R(code)]) localStorage.removeItem(k)
     localStorage.setItem(LIST, JSON.stringify(JSON.parse(localStorage.getItem(LIST) || '[]').filter(g => g.code !== code)))
   } catch { /* private mode */ }
 }
