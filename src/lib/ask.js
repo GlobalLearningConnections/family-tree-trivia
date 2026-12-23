@@ -25,7 +25,35 @@ export function answered(q, p, subs) {
   if (q.photo) return !!pr[q.photo]
   return factsOf(subs, p.id, q.kind).length > 0
 }
-export const firstUnanswered = (p, subs) => QUESTIONS.find(q => !answered(q, p, subs))
+
+// What a question asks for. Only favourites asks two things, and either may be known already.
+const has = (part, p) => !!p.profile?.[part]?.trim()
+const parts = (q, p, subs) => (q.id === 'favourites' ? ['favMovie', 'favSong'].filter(k => !has(k, p)) : answered(q, p, subs) ? [] : [q.id])
+
+// The questions this person gets: everything the village doesn't know yet. Whatever a game
+// master already filled in is left out. `asked` holds the ones put to them before, which
+// stay in, so they can go back to an answer they just gave. ask: the parts to ask for.
+export function toAsk(p, subs, asked = {}) {
+  return QUESTIONS.map(q => {
+    const ask = asked[q.id] ?? parts(q, p, subs)
+    return { q, ask, done: q.id === 'favourites' ? ask.some(k => has(k, p)) : answered(q, p, subs) }
+  }).filter(x => x.ask.length)
+}
+
+// Which questions this phone has put to a person, kept so a refresh changes nothing.
+const memory = {}
+const ASKED = (token, id) => `ftt:asked:${token}:${id}`
+export function askedBefore(token, id) {
+  const k = ASKED(token, id)
+  if (memory[k]) return memory[k]
+  try { return JSON.parse(localStorage.getItem(k) || '{}') } catch { return {} }
+}
+export function rememberAsked(token, id, q, ask) {
+  const k = ASKED(token, id), was = askedBefore(token, id)
+  if (was[q]) return
+  memory[k] = { ...was, [q]: ask }
+  try { localStorage.setItem(k, JSON.stringify(memory[k])) } catch { /* private mode */ }
+}
 
 // 'YYYY-MM-DD' from what was typed, or '' while it isn't a real date yet.
 export function birthdayFrom({ month, day, year }, thisYear = new Date().getFullYear()) {

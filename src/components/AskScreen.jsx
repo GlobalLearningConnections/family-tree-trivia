@@ -45,7 +45,7 @@ export function Back({ onClick }) {
 export function Lights({ lit, at }) {
   const n = lit.filter(Boolean).length
   return (
-    <div className="ask-lights" role="img" aria-label={`${at ? `Question ${at} of ${lit.length}. ` : ''}${n} of ${lit.length} answered`}>
+    <div className="ask-lights" style={{ maxWidth: Math.max(2, lit.length) * 38 }} role="img" aria-label={`${at ? `Question ${at} of ${lit.length}. ` : ''}${n} of ${lit.length} answered`}>
       <svg aria-hidden="true" viewBox="0 0 260 40" preserveAspectRatio="none"><path d="M0 4 Q130 42 260 4" fill="none" stroke="#16382A" strokeWidth="5" /></svg>
       {lit.map((on, i) => {
         const x = (i + 0.5) / lit.length
