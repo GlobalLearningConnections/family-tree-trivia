@@ -121,9 +121,3 @@
 /* The host's computer using this phone, and its camera (Webcam in JoinOpening.jsx) */
 .webcam { aspect-ratio: 4 / 3; object-fit: cover; transform: scaleX(-1) }
 .helping { position: fixed; z-index: 20; top: 14px; left: 14px; margin: 0; padding: 8px 18px; border-radius: 99px; background: #ffc94a; color: #5c0c18; font-weight: 800; font-size: 1rem; line-height: 1.2; box-shadow: 0 3px 0 rgba(0,0,0,.35); pointer-events: none }
-.text-them { display: grid; gap: 10px; padding: 16px; border-radius: 18px; background: #fff6e0; color: #2a1a33 }
-.ask .text-them p { margin: 0; color: #2a1a33; font-size: 1.05rem; line-height: 1.35; overflow-wrap: anywhere }
-.ask .text-them .words { padding: 10px 12px; border-radius: 12px; background: #fff; }
-.text-them .ask-btn { display: grid; place-items: center; text-align: center; text-decoration: none; background: #b0123f; color: #fff6e0; box-shadow: 0 4px 0 #6d0a26 }
-.text-them .row { display: flex; flex-wrap: wrap; gap: 6px 20px }
-.text-them .ask-remove { color: #7d1523 }
