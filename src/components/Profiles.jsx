@@ -111,7 +111,7 @@ function Fields({ data, p }) {
         <h2>Photos</h2>
         <div className="grid2">
           <PhotoPick code={code} id="photo-now" label={lost ? 'A photo of them' : 'A photo of them now'} value={pr.photo} onPick={setP('photo')} />
-          <PhotoPick code={code} id="photo-baby" label="A baby photo" value={pr.babyPhoto} onPick={setP('babyPhoto')} />
+          <PhotoPick code={code} id="photo-baby" shape="oval" label="A baby photo" value={pr.babyPhoto} onPick={setP('babyPhoto')} />
           <PhotoPick code={code} id="photo-globe" label={`A ${lost ? 'favourite' : 'fun'} photo of just them, for the snow globe guess`} value={pr.globePhoto} onPick={setP('globePhoto')} />
         </div>
       </div>

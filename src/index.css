@@ -797,6 +797,19 @@ input.age-missing { border-color: #e88 ; background: #fff2f2 }
 .photo-pick { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 8px; border: 3px dashed transparent; border-radius: 18px }
 .photo-pick.over { border-color: var(--red); background: #fff3c8 }
 .photo-tile { flex: none; margin: 0; cursor: pointer }
+button.photo-tile { position: relative; padding: 0; border: 0; border-radius: 14px; background: none; overflow: hidden }
+.photo-adjust { position: absolute; inset: auto 3px 3px; padding: 3px 0; border-radius: 0 0 11px 11px; background: rgba(42,26,51,.78); color: #fff; font: 700 14px 'Baloo 2', sans-serif }
+/* Moving and zooming a photo. The line is the shape it has in the game. */
+.adjust { width: min(480px, calc(100vw - 24px)) }
+.adjust-stage { position: relative; width: min(100%, calc(100dvh - 330px)); min-width: 200px; margin: 0 auto; aspect-ratio: 1; border-radius: 16px; overflow: hidden; background: var(--paper2); display: grid; place-items: center }
+.adjust-stage canvas { grid-area: 1 / 1; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none }
+.adjust-stage canvas:active { cursor: grabbing }
+.adjust-stage > span { grid-area: 1 / 1 }
+.adjust-stage::after { content: ''; grid-area: 1 / 1; z-index: 1; height: 100%; aspect-ratio: 1; border: 3px dashed #fff; border-radius: 50%; box-shadow: 0 0 0 200px rgba(22,12,41,.45); pointer-events: none }
+.adjust-stage.oval::after { aspect-ratio: 4 / 5 }
+.adjust-tip { margin: 10px 0 0; text-align: center; font-weight: 600 }
+.adjust-zoom { display: flex; align-items: center; gap: 12px }
+.adjust-zoom input { flex: 1; padding: 0; height: 32px; accent-color: var(--red) }
 .photo-pick .photo { display: grid; place-items: center; width: 112px; height: 112px; text-align: center; font-size: 14px; line-height: 1.2; color: var(--soft) }
 .photo-pick span.photo { border-style: dashed; border-color: #b79a5e; padding: 6px }
 .photo-pick.over .photo { border-color: var(--red); color: var(--red) }

@@ -47,7 +47,7 @@ function MemoryPage({ token, game, p, subs }) {
           </>}
           <div className="grid2" style={{ marginTop: 8 }}>
             <PhotoPick code={game.code} id="ph" label={`A photo of ${p.name}`} value={pr.photo} onPick={v => save({ profile: { photo: v } })} />
-            <PhotoPick code={game.code} id="pbaby" label="A baby photo (for Baby, It’s Cold Outside)" value={pr.babyPhoto} onPick={v => save({ profile: { babyPhoto: v } })} />
+            <PhotoPick code={game.code} id="pbaby" shape="oval" label="A baby photo (for Baby, It’s Cold Outside)" value={pr.babyPhoto} onPick={v => save({ profile: { babyPhoto: v } })} />
             <PhotoPick code={game.code} id="pglobe" label={`One clear photo of just ${p.name}, funny or from long ago (for Snow Globe Memories)`} value={pr.globePhoto} onPick={v => save({ profile: { globePhoto: v } })} />
           </div>
         </div>
