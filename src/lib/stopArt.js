@@ -18,10 +18,10 @@ export const PAINTED = {
 
 // When a painting is replaced, bump its number here so browsers and phones fetch
 // the new one instead of showing the copy they saved earlier.
-const REVISED = { 'tales-3': 2 }
+const REVISED = { 'tales-3': 2, 'northpole-1': 2, 'northpole-2': 2, 'northpole-3': 2 }
 
 // Three pictures for every stop's page. The station's third shows the train rolling in. The
-// last three stops borrow close-ups of the village paintings until they get their own.
+// snowball and mailbox borrow close-ups of the village paintings until they get their own.
 const PAGE = {
   express: ['stops/express-1', 'stops/express-3', 'stops/express-2'],
   snowball: ['stops/snowball-1', 'stops/snowball-2', 'village'],
@@ -29,13 +29,15 @@ const PAGE = {
   northpole: ['stops/northpole-1', 'stops/northpole-2', 'stops/northpole-3'],
 }
 
+const version = f => (REVISED[f] ? `?v=${REVISED[f]}` : '')
+
 export function stopPictures(id) {
   const base = import.meta.env.BASE_URL
-  if (PAGE[id]) return PAGE[id].map(f => `${base}art/${f}.jpg`)
+  if (PAGE[id]) return PAGE[id].map(f => `${base}art/${f}.jpg${version(f.replace('stops/', ''))}`)
   const n = PAINTED[id] ?? 0
   if (n) return Array.from({ length: n }, (_, i) => {
     const f = `${id}-${i + 1}`
-    return `${base}art/stops/${f}.jpg${REVISED[f] ? `?v=${REVISED[f]}` : ''}`
+    return `${base}art/stops/${f}.jpg${version(f)}`
   })
   const s = STOPS.find(x => x.id === id)
   return s ? [`${base}art/${s.art}.jpg`] : []

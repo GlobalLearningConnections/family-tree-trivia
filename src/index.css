@@ -235,6 +235,8 @@ input[type=date]::-webkit-calendar-picker-indicator { opacity: .8; cursor: point
 .gallery-strip { display: flex; height: 100%; transition: transform .9s cubic-bezier(.5,0,.2,1) } .gallery-strip.jump { transition: none }
 .gallery-slide { flex: 0 0 100%; height: 100%; overflow: hidden }
 .gallery-slide img { width: 100%; height: 100%; object-fit: cover; display: block; animation: stop-drift 20s ease-in-out infinite alternate }
+/* The castle's gold star sits near the top edge, so trim these from the bottom. */
+.gallery-slide img[src*='northpole'] { object-position: 50% 8% }
 .gallery-snow { position: absolute; inset: -30% 0 0; pointer-events: none; opacity: .9;
   background-image: radial-gradient(3px 3px at 10% 20%, #fff, transparent), radial-gradient(4px 4px at 30% 70%, #fff, transparent), radial-gradient(2px 2px at 55% 35%, #fff, transparent), radial-gradient(4px 4px at 75% 15%, #fff, transparent), radial-gradient(3px 3px at 90% 60%, #fff, transparent), radial-gradient(2px 2px at 45% 90%, #fff, transparent), radial-gradient(3px 3px at 20% 45%, #ffe9b0, transparent), radial-gradient(3px 3px at 65% 55%, #fff, transparent);
   background-size: 50% 40%; animation: stop-snow 12s linear infinite }
