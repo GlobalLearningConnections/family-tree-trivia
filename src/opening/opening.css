@@ -111,4 +111,4 @@
 @media (prefers-reduced-motion: reduce) { .gold-play-disc, .nudged { animation: none } .sparkles i { animation: none; opacity: .6 } }
 /* A new picture never covers the code. */
 .open-join .polaroid { left: 81vw; top: 24vh; width: 24vw; z-index: 3 }
-@media (max-height: 640px) { .gold-play-disc { width: 70px; height: 70px } .ask.magic .ask-scene { height: 150px } .ask.magic h1 { font-size: 1.95rem } }
+@media (max-height: 640px) { .gold-play-disc { width: 70px; height: 70px } .ask.magic .ask-scene { height: 215px } .ask.magic h1 { font-size: 1.95rem } }
