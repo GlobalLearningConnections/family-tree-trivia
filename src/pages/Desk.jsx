@@ -13,6 +13,7 @@ import NoRemote from '../components/NoRemote.jsx'
 import './desk.css'
 
 const SOLO = code => 'ftt:solo:' + code
+const PHONE = code => 'ftt:also:' + code
 
 export default function Desk() {
   const code = useParams().code.toUpperCase()
@@ -36,7 +37,7 @@ function View({ code }) {
   if (!data || keyState(code) === 'wrong') return <NoRemote code={code} />
   if (!data.live) return <div className="scene"><div className="wrap"><div className="paper"><h2>No game is going</h2><p>Start one from the train station.</p><Link className="btn gold" to={`/village/${code}`}>Go to the village map</Link></div></div></div>
   const alone = on => { try { sessionStorage.setItem(SOLO(code), on ? '1' : '') } catch { /* private mode */ } setSolo(on) }
-  const { people, person } = phoneOf(data, team, who)
+  const { people, person, at } = phoneOf(data, team, who)
   const playHere = solo && tv === 'off'
   return (
     <div className="desk">
@@ -50,15 +51,19 @@ function View({ code }) {
         {tv === 'on' && apart === false && <p className="desk-warn" role="alert"><strong>Is your TV copying this screen?</strong> Then everyone can see this page. The answers stay covered until the TV is its own screen.</p>}
         <Teams data={data} team={team} pick={setTeam} />
       </section>
-      <section className="desk-remote" aria-label="Your remote"><AlsoPhone code={code} live={data.live} apart={apart} tv={tv} /><Framed src={`#/gm/${code}?desk=1`} title="Your remote" w={390} /></section>
-      <Phone code={code} people={people} person={person} pick={setWho} opened={!!openingOf(data)} />
+      <section className="desk-remote" aria-label="Your remote"><AlsoPhone code={code} live={data.live} night={openingOf(data)?.night} apart={apart} tv={tv} /><Framed src={`#/gm/${code}?desk=1`} title="Your remote" w={390} /></section>
+      <Phone code={code} people={people} person={person} pick={id => { setWho(id); setTeam(at) }} joining={stage === 'join'} opened={!!openingOf(data)} />
     </div>
   )
 }
 
-// "Use my phone too": a one-time code that makes the host's phone a second remote.
-function AlsoPhone({ code, live, apart, tv }) {
-  const [at, setAt] = useState('off') // off, sure, wait, on, late, joined, failed
+// "Stepping away?": a one-time code that makes the host's phone a second remote.
+// Once one has joined, the button says so for the rest of that game.
+function AlsoPhone({ code, live, night, apart, tv }) {
+  const mark = String(night ?? 'on')
+  const [joined, setJoined] = useState(() => sessionStorage.getItem(PHONE(code)))
+  const has = joined === mark
+  const [at, setAt] = useState('off') // off, sure, wait, on, late, failed
   const [img, setImg] = useState(null)
   const pass = live.also?.pass, seen = useRef(null)
   const show = async () => {
@@ -75,20 +80,28 @@ function AlsoPhone({ code, live, apart, tv }) {
   useEffect(() => {
     if (at !== 'on') return
     if (pass) seen.current = pass
-    else if (seen.current) setAt('joined')
-  }, [at, pass])
+    else if (seen.current) {
+      try { sessionStorage.setItem(PHONE(code), mark) } catch { /* private mode */ }
+      setJoined(mark)
+      setAt('off')
+    }
+  }, [at, pass, code, mark])
   useEffect(() => {
-    if (at !== 'on' && at !== 'joined') return
-    const t = setTimeout(() => setAt(at === 'on' ? 'late' : 'off'), at === 'on' ? 175000 : 6000)
+    if (at !== 'on') return
+    const t = setTimeout(() => setAt('late'), 175000)
     return () => clearTimeout(t)
   }, [at])
   const close = <button type="button" className="btn ghost" onClick={() => setAt('off')}>Close</button>
   return (<>
-    <h2>Your remote <small>{at === 'joined' ? <span className="ok" role="status">Your phone is a remote too</span> : <button type="button" onClick={() => (apart === false && tv !== 'off' ? setAt('sure') : show())}>Use my phone too</button>}</small></h2>
-    {!['off', 'joined'].includes(at) && <div className="desk-also" role="dialog" aria-label="Use my phone too">
+    <h2>Your remote</h2>
+    <button type="button" className={has ? 'desk-step has' : 'desk-step'} onClick={() => (apart === false && tv !== 'off' ? setAt('sure') : show())}>
+      <svg viewBox="0 0 34 44" aria-hidden="true"><rect x="3" y="2" width="28" height="40" rx="6" /><path d="M10 11h5v5h-5zM19 11h5v5h-5zM10 20h5v5h-5zM19 20h2M24 20v5M19 25h2M14 35h6" /></svg>
+      <span role="status"><strong>{has ? 'Your phone is a remote too' : 'Stepping away?'}</strong><small>{has ? 'Use either one. Press for a new code.' : 'Make your phone the remote too'}</small></span>
+    </button>
+    {at !== 'off' && <div className="desk-also" role="dialog" aria-label="Make your phone the remote too">
       {at === 'sure' && <><h3>Can everyone see this screen?</h3><p>Whoever scans the code gets the remote and the answers.</p><button type="button" className="btn gold" onClick={show}>Only I can, show it</button></>}
       {at === 'wait' && <p>One moment…</p>}
-      {at === 'on' && <><h3>Scan this with your phone</h3><img src={img} alt="QR code that makes your phone a remote" /><p>Then use whichever is closer. Both stay on the same screen.</p></>}
+      {at === 'on' && <><h3>Scan this with your phone</h3><img src={img} alt="QR code that makes your phone a remote" /><p>Then walk around with it. This computer keeps working too, so just carry on here when you’re back.</p></>}
       {at === 'late' && <><h3>That code ran out</h3><button type="button" className="btn gold" onClick={show}>New code</button></>}
       {at === 'failed' && <><h3>That didn’t go through</h3><p>Check the internet on this computer.</p><button type="button" className="btn gold" onClick={show}>Try again</button></>}
       {at !== 'wait' && close}
@@ -139,21 +152,39 @@ function Teams({ data, team, pick }) {
 function phoneOf(data, team, who) {
   const rows = crews(data), c = rows.find(r => r.team.id === team) ?? rows[0]
   const people = c?.people.filter(p => !p.noPhone) ?? []
-  return { people, person: people.find(x => x.id === who) ?? people.find(x => x.joined) ?? people[0] }
+  return { at: c?.team.id, people, person: people.find(x => x.id === who) ?? people.find(x => x.joined) ?? people[0] }
 }
 
 // The heading names whose phone it is. Pressing it lists the rest of the team (a real select,
 // see-through, on top of the words).
-function Phone({ code, people, person: p, pick, opened }) {
+// The page in the frame is that player's own, and the mouse works on it (lib/phoneLine.js).
+function Phone({ code, people, person: p, pick, joining, opened }) {
+  const [their, setTheir] = useState({})
+  const keep = useRef(pick)
+  useEffect(() => { keep.current = pick })
+  useEffect(() => {
+    const hear = e => {
+      if (e.origin !== location.origin || e.data?.ftt !== 'phone') return
+      // Whoever's being helped stays up, even when a teammate's phone comes in.
+      if (e.data.used) keep.current(e.data.id)
+      else setTheir(e.data)
+    }
+    window.addEventListener('message', hear)
+    return () => window.removeEventListener('message', hear)
+  }, [])
+  const t = p && their.id === p.id ? their : {}
+  const note = !p ? null : t.tapping ? <small className="busy" role="status">{p.name} is tapping now</small>
+    : opened && !p.joined ? <small>{joining ? 'Not in yet. Press Play for them.' : 'Not in yet. Play for them here.'}</small>
+    : <small>{t.here ? 'Phone’s on. You can use it too.' : 'Phone isn’t open. Play for them here.'}</small>
   const out = x => opened && !x.joined
   return (
     <section className="desk-phone" aria-label="A player’s phone">
       <h2 className={people.length > 1 ? 'can' : undefined}>
         <span className="whose"><span>{p ? `${p.name}’s phone` : 'Players’ phones'}</span>{people.length > 1 && <i aria-hidden="true" />}</span>
-        {p && out(p) && <small>not in yet</small>}
+        {note}
         {people.length > 1 && <select aria-label="Whose phone to show" value={p.id} onChange={e => pick(e.target.value)}>{people.map(x => <option key={x.id} value={x.id}>{x.name}{out(x) ? ' (not in yet)' : ''}</option>)}</select>}
       </h2>
-      {p ? <Framed src={`#/play/${code}?watch=1&as=${p.id}`} title={`What ${p.name} sees`} w={390} still /> : <p>Players’ phones show here once there are teams.</p>}
+      {p ? <Framed src={`#/play/${code}?watch=1&as=${p.id}`} title={`${p.name}’s phone`} w={390} /> : <p>Players’ phones show here once there are teams.</p>}
     </section>
   )
 }
@@ -170,7 +201,7 @@ function Framed({ src, title, w, h, still }) {
   const k = size ? size[0] / w : 1
   return (
     <div ref={box} className="desk-frame" style={h ? { aspectRatio: `${w} / ${h}` } : { flex: 1 }}>
-      {size && <iframe title={title} src={src} tabIndex={still ? -1 : undefined} allow="autoplay; fullscreen" style={{ width: w, height: h ?? size[1] / k, transform: `scale(${k})`, pointerEvents: still ? 'none' : undefined }} />}
+      {size && <iframe title={title} src={src} tabIndex={still ? -1 : undefined} allow="autoplay; fullscreen; camera" style={{ width: w, height: h ?? size[1] / k, transform: `scale(${k})`, pointerEvents: still ? 'none' : undefined }} />}
     </div>
   )
 }

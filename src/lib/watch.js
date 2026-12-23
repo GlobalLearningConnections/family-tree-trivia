@@ -1,6 +1,7 @@
 // The host's computer can show the TV and the players' phones beside its remote
-// (pages/Desk.jsx). Those are the real pages in frames that only watch (?watch=1): they
-// never make a sound and never change the game, because the real TV is doing both.
+// (pages/Desk.jsx). Those are the real pages in frames (?watch=1). They never make a sound and
+// never move the night, because the real TV does both. A player's phone in a frame can still be
+// used with the mouse, and then it answers for that player.
 const framed = typeof window !== 'undefined' && window.self !== window.top
 export const watching = framed && /[?&]watch=1/.test(window.location.hash)
 export const inDesk = framed && /[?&](watch|desk)=1/.test(window.location.hash)

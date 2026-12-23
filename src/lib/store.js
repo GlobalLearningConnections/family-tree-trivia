@@ -64,6 +64,8 @@ export const setLive = (code, ...a) => watching ? Promise.resolve() : by(code).s
 // Moves the night on from the screen this remote was looking at. If the host's other remote
 // already moved it, nothing happens.
 export const moveLive = (code, ...a) => watching ? Promise.resolve() : by(code).moveLive(code, ...a)
+// One player's own line, for the host's computer to help with (lib/phoneLine.js). Never saved.
+export const openLine = (code, ...a) => by(code).openLine(code, ...a)
 export const answer = (code, ...a) => by(code).answer(code, ...a)
 // The host's one-time code: gives back the game master key, or null if it's been used.
 export const claim = (code, ...a) => by(code).claim(code, ...a)
