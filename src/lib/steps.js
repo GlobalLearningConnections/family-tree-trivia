@@ -3,15 +3,19 @@ import { now as clockNow } from './clock.js'
 import { STOPS } from './challenges.js'
 
 // `grand` is the grand finale (lib/finale.js), which only changes what follows the last
-// question, so a game under way keeps its place.
-export function makeSteps(deck, grand = false) {
+// question, so a game under way keeps its place. `maps` stops at the village map before every
+// round, for a team to choose where to go (lib/chooseStop.js). `route` is what they've chosen so
+// far. The stops nobody has chosen yet follow in their usual order, so the night's length never changes.
+export function makeSteps(deck, grand = false, { maps = false, route = [] } = {}) {
   const steps = [{ type: 'lobby' }, { type: 'rollcall', stop: 'express' }, { type: 'boarding', stop: 'express' }, { type: 'intro', stop: 'express' }]
-  for (const s of STOPS) {
-    const qs = deck.filter(q => q.stop === s.id)
-    if (!qs.length) continue
-    steps.push({ type: 'stop', stop: s.id })
-    for (const q of qs) steps.push({ type: 'q', stop: s.id, q: q.id }, { type: 'reveal', stop: s.id, q: q.id })
-    if (s.id !== 'snowball') steps.push({ type: 'train', stop: s.id })
+  const order = stopOrder(deck, route)
+  if (maps && order.length) steps.push({ type: 'map', stop: 'express' })
+  for (const id of order) {
+    steps.push({ type: 'stop', stop: id })
+    for (const q of deck.filter(q => q.stop === id)) steps.push({ type: 'q', stop: id, q: q.id }, { type: 'reveal', stop: id, q: q.id })
+    if (id === LAST_STOP) continue
+    if (maps) steps.push({ type: 'map', stop: id })
+    steps.push({ type: 'train', stop: id })
   }
   if (grand) {
     const g = (type, stop) => ({ type, ...(stop && { stop }), grand: true })
@@ -20,6 +24,14 @@ export function makeSteps(deck, grand = false) {
   }
   steps.push({ type: 'mailbox', stop: 'mailbox' }, { type: 'key', stop: 'mailbox' }, { type: 'northpole', stop: 'northpole' }, { type: 'awards', stop: 'northpole' })
   return steps
+}
+
+// The Midnight Snowball is the last question of the night, whatever anyone chooses.
+export const LAST_STOP = 'snowball'
+export function stopOrder(deck, route = []) {
+  const played = STOPS.map(s => s.id).filter(id => deck.some(q => q.stop === id))
+  const chosen = [...new Set(route)].filter(id => played.includes(id) && id !== LAST_STOP)
+  return [...chosen, ...played.filter(id => !chosen.includes(id))]
 }
 
 export function clueIndex(q, live, now = clockNow()) {

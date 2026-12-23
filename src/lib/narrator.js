@@ -55,6 +55,7 @@ export function trainLine(leaders = []) {
 export function lineFor(step, q, leaders) {
   if (!step) return null
   if (step.type === 'train') return trainLine(leaders)
+  if (step.type === 'map') return teamClips(leaders ?? []).join('+') || null // whoever is choosing
   if (step.type === 'stop') return 'stop-' + step.stop
   if (step.type === 'q') {
     if (q?.stop === 'letters' && q.remembering?.length) return 'q-letters-mem'

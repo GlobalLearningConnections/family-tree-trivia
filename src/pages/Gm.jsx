@@ -13,11 +13,13 @@ import { STOPS } from '../lib/challenges.js'
 import { useNow } from '../lib/useNow.js'
 import MusicControls from '../components/MusicControls.jsx'
 import FinishCard from '../components/FinishCard.jsx'
+import { choiceAt } from '../lib/chooseStop.js'
 import { isFinal } from '../lib/finale.js'
+import StopChooser from '../components/StopChooser.jsx'
 import SingNudge from '../components/SingNudge.jsx'
 import SoundBoard from '../components/SoundBoard.jsx'
 
-const STEP_LABEL = { lobby: 'Lobby: everyone joins', rollcall: 'Roll call: Conductor Orion reads out the captains', boarding: 'Captains board: team photos and names', intro: 'Christmas Eve Express: how to play', stop: 'Arrive at a new stop', q: 'Question open', reveal: 'Answer revealed', train: 'All aboard: the train leaderboard', mailbox: 'The Enchanted Mailbox reads the scrolls', key: 'The Golden Key', rest: 'That was the last question!', home: 'The train goes back to town', gates: 'Through the gates to the North Pole', northpole: 'Welcome to the North Pole', awards: 'Opening the presents' }
+const STEP_LABEL = { lobby: 'Lobby: everyone joins', rollcall: 'Roll call: Conductor Orion reads out the captains', boarding: 'Captains board: team photos and names', intro: 'Christmas Eve Express: how to play', map: 'The village map', stop: 'Arrive at a new stop', q: 'Question open', reveal: 'Answer revealed', train: 'All aboard: the train leaderboard', mailbox: 'The Enchanted Mailbox reads the scrolls', key: 'The Golden Key', rest: 'That was the last question!', home: 'The train goes back to town', gates: 'Through the gates to the North Pole', northpole: 'Welcome to the North Pole', awards: 'Opening the presents' }
 
 export default function Gm() {
   const { code } = useParams()
@@ -38,6 +40,7 @@ export default function Gm() {
   const i = data.live.step
   const rolls = rollsUp(data)
   const arriving = step.type === 'stop' && now - data.live.at < (rolls ? readyAt(step.stop) : step.stop === 'jar' ? ARRIVE_MS : 0)
+  const choosing = step.type === 'map' && choiceAt(data).choices.length > 0
   const drive = canDrive(code, data.game.settings)
   const main = gmRole(code) === 'main'
   return (
@@ -83,9 +86,10 @@ export default function Gm() {
           )}
           {step.type === 'q' && readingOf(q) && <button className="btn gold" style={{ width: '100%', justifyContent: 'center', margin: '6px 0' }} onClick={() => setLive(code, { readAt: clockNow() })}>🔊 Read it again</button>}
           {step.type === 'q' && <p><strong>{left}s left</strong>{data.live.pausedLeft != null && ' (paused)'} · {Object.values(ans).filter(a => a.locked).length} of {teams.length} teams locked in</p>}
+          {choosing && <StopChooser data={data} />}
           <div className="row" style={{ marginTop: 10 }}>
             <button className="btn ghost" onClick={() => goTo(data, backIndex(data))} disabled={i === 0}>Back</button>
-            {step.type !== 'rest' && <button className="btn" style={{ flex: 1, justifyContent: 'center', fontSize: 20, minHeight: 56 }} onClick={() => goTo(data, i + 1)} disabled={i >= steps.length - 1}>{step.type === 'q' ? 'Reveal the answer' : arriving ? 'Skip to the question' : 'Next'}</button>}
+            {step.type !== 'rest' && !choosing && <button className="btn" style={{ flex: 1, justifyContent: 'center', fontSize: 20, minHeight: 56 }} onClick={() => goTo(data, i + 1)} disabled={i >= steps.length - 1}>{step.type === 'q' ? 'Reveal the answer' : arriving ? 'Skip to the question' : 'Next'}</button>}
           </div>
           {step.type === 'rest' && <p style={{ margin: '10px 0 0' }}>The TV is waiting, and nobody can see the scores. When everyone is ready, press <strong>Finish the game</strong> at the bottom of this page.</p>}
           {arriving && <p className="small muted">{rolls ? 'The train is rolling up on the TV. When everyone is ready to begin, press Next for the first question.' : 'The TV is taking everyone into the sweet shop. It’s about 20 seconds, then press Next for the first question.'}</p>}

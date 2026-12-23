@@ -18,6 +18,26 @@ export const BUILDINGS = {
   globe: { box: [1275, 720, 360, 295], sign: [1455, 1036] },
   carols: { box: [1645, 675, 350, 370], sign: [1826, 1057] },
 }
+const pct = (n, of) => `${(n / of) * 100}%`
+// Where a building goes on the map, with room for `pad` around it.
+export function placeOf(id, pad = 0) {
+  const [x, y, w, h] = BUILDINGS[id].box
+  return { left: pct(x - pad, MAP_W), top: pct(y - pad, MAP_H), width: pct(w + pad * 2, MAP_W), height: pct(h + pad * 2, MAP_H) }
+}
+// The building's own piece of the painting.
+export const MAP_ART = `${import.meta.env.BASE_URL}art/village-map.jpg`
+export function pieceOf(id) {
+  const [x, y, w, h] = BUILDINGS[id].box
+  return { backgroundImage: `url(${MAP_ART})`, backgroundSize: `${pct(MAP_W, w)} ${pct(MAP_H, h)}`, backgroundPosition: `${pct(x, MAP_W - w)} ${pct(y, MAP_H - h)}` }
+}
+export function signOf(id) {
+  const { box: [x, y, w, h], sign } = BUILDINGS[id]
+  return { left: pct(sign[0] - x, w), top: pct(sign[1] - y, h) }
+}
+// The same piece with its lights out, for a stop that's been played (public/art/map/dark). It's
+// a little bigger than the building, to take its glow off the snow, and fades out at the edges.
+export const DARK_PAD = 60
+export const darkArt = id => `${import.meta.env.BASE_URL}art/map/dark/${id}.webp`
 // Who stands at each stop, doing their thing. Small copies in public/art/map/<stop>.webp are
 // already lit like the painting. feet: where they stand [x, y]. tall: their height,
 // always less than door, the height of the door there (or the nearest thing to one).

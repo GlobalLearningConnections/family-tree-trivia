@@ -7,6 +7,7 @@ import { useParams, Routes, Route, Navigate, Link, useLocation } from 'react-rou
 import { useGame, inviteUrl } from '../lib/useGame.js'
 import { current } from '../lib/night.js'
 import { grandOn } from '../lib/finale.js'
+import { choosesOn, switchChoosing } from '../lib/chooseStop.js'
 import { dayOf, showDay } from '../lib/dates.js'
 import { savePlayer, removePlayer, addLink, removeLink, updateGame, saveSub, removeSub, isHost, setTeams, gameMasterLink, online } from '../lib/store.js'
 import { readiness, startOver } from '../lib/start.js'
@@ -550,6 +551,18 @@ function Settings({ data }) {
   )
 }
 
+// Off plays the stops in their usual order. It can be switched in the middle of a game.
+function WinnersChooseSwitch({ code, game }) {
+  const data = useGame(code)
+  const late = !!data?.live && !!current(data).step.grand
+  return (
+    <label className="row" style={{ gap: 10, alignItems: 'center', marginTop: 10 }}>
+      <input type="checkbox" checked={choosesOn(game)} disabled={!data || late} onChange={e => switchChoosing(data, e.target.checked)} style={{ width: 22, height: 22 }} />
+      <span><strong>🏘 Winners choose the next stop</strong> <span className="small muted">(after each round, the winning team picks the next building on the village map. Off: the usual order)</span></span>
+    </label>
+  )
+}
+
 // Off gives the short ending. It can't change once the finale has begun.
 function GrandFinaleSwitch({ code, game }) {
   const data = useGame(code)
@@ -588,6 +601,7 @@ function CoHost({ code, game }) {
         <input type="checkbox" checked={game?.settings?.trainArrives !== false} onChange={e => updateGame(code, { settings: { trainArrives: e.target.checked } })} style={{ width: 22, height: 22 }} />
         <span><strong>🚂 The train rolls up at every stop</strong> <span className="small muted">(like on the stop pages: a ride through the village and a hello before each round, about 10 seconds more per stop. Set it before you start the game)</span></span>
       </label>
+      <WinnersChooseSwitch code={code} game={game} />
       <GrandFinaleSwitch code={code} game={game} />
       <label className="row" style={{ gap: 10, alignItems: 'center', marginTop: 10 }}>
         <input type="checkbox" checked={!!game?.settings?.helperControls} onChange={e => updateGame(code, { settings: { helperControls: e.target.checked } })} style={{ width: 22, height: 22 }} />

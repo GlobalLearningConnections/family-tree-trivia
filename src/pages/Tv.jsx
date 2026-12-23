@@ -39,6 +39,9 @@ import { SCENES } from '../scenes/index.js'
 import { Arrive } from '../scenes/Stage.jsx'
 import RollUp from '../scenes/RollUp.jsx'
 import { Rest, TrainHome, MailboxScene, GoldenKey, Gates, Party } from '../scenes/Finale.jsx'
+import VillageNight, { OUT_MS } from '../scenes/VillageNight.jsx'
+import { choiceAt } from '../lib/chooseStop.js'
+import { MAP_ART, darkArt } from '../lib/villageMap.js'
 import Safely from '../components/Safely.jsx'
 import { rollsUp, arrivalPart, insideAt } from '../lib/arrival.js'
 import SweetShop, { ShopArrival } from '../components/SweetShop.jsx'
@@ -56,6 +59,7 @@ export default function Tv() {
   const [go, setGo] = useState(showStarted)
   useCastLive(data, go)
   useEffect(() => { fetchMusic() }, []) // ready before the click, so the show opens on the drums
+  useEffect(() => { for (const src of [MAP_ART, ...Object.keys(SCENES).concat('jar').map(darkArt)]) new Image().src = src }, []) // and the village map, so it never pops in
   // One click on the laptop starts the show: sound, voices, full screen, stays awake.
   if (!go) return (
     <button className="tv show-curtain" style={{ backgroundImage: `url(${art('village')})` }} onClick={() => { startShow(); setGo(true) }}>
@@ -80,7 +84,7 @@ export default function Tv() {
   const wait = !!data.live.arriving
   const rolling = rollsUp(data) && (wait || step.type === 'stop')
   const part = rolling ? arrivalPart(step.stop ?? 'express', t) : 'inside'
-  const talk = rolling && (wait || part !== 'inside') ? null : lineFor(step, q, leadersOf(sum, teams))
+  const talk = rolling && (wait || part !== 'inside') ? null : lineFor(step, q, step.type === 'map' ? callsOut(data) : leadersOf(sum, teams))
   const travelling = part === 'ride' ? ':ride' : ''
   const bg = FINALE_BG[step.grand && step.type] ?? (step.type === 'lobby' ? 'village' : ['rollcall', 'boarding'].includes(step.type) ? 'stops/express-2' : painted ? `stops/${step.stop}-${step.type === 'stop' || painted < 2 ? 1 : 2}` : stop?.art ?? 'village')
   return (
@@ -88,7 +92,7 @@ export default function Tv() {
       <div className="snow" aria-hidden="true" />
       <Garland />
       <JoeCue say={data.say} />
-      <NarratorCue on={narratorOn(data.game)} line={talk} id={`${data.game.code}:${data.live.step}:${data.live.at}`} wait={step.type === 'lobby' && musicOn(data.game) && musicVolume(data.game) > 0 ? OVERTURE : 0} />
+      <NarratorCue on={narratorOn(data.game)} line={talk} id={`${data.game.code}:${data.live.step}:${data.live.at}`} wait={step.type === 'lobby' && musicOn(data.game) && musicVolume(data.game) > 0 ? OVERTURE : step.type === 'map' ? OUT_MS / 1000 : 0} />
       <Soundtrack game={data.game} step={travelling ? { type: 'train' } : wait ? { type: 'stop' } : step} q={q} id={`${data.live.step}:${data.live.at}${travelling}`} />
       {rolling
         ? <RollUp key={data.live.at} stop={stop ?? STOPS[0]} set={SCENES[step.stop]?.set} t={t} teams={step.type === 'lobby' ? [] : trainOrder(sum, teams)} game={data.game} wait={wait}>
@@ -98,6 +102,12 @@ export default function Tv() {
       <FixLog live={data.live} teams={teams} now={now} />
     </div>
   )
+}
+
+// Father Christmas says who is choosing, once the lights have gone out.
+function callsOut(data) {
+  const { chooser, choices, final } = choiceAt(data)
+  return chooser && choices.length > 1 && !final ? [chooser.team] : []
 }
 
 // The painting behind each part of the finale (scenes/Finale.jsx).
@@ -115,6 +125,7 @@ function Screen({ data, step, q, stop, sum, now }) {
         : SCENES[step.stop] ? <Arrive key={data.live.at} stop={stop} set={SCENES[step.stop].set} />
         : <StopCard stop={stop} data={data} />)}
       {(step.type === 'q' || step.type === 'reveal') && q && <Question q={q} data={data} now={now} reveal={step.type === 'reveal'} />}
+      {step.type === 'map' && <VillageNight key={data.live.at} data={data} t={now - data.live.at} />}
       {step.type === 'train' && <Train data={data} sum={sum} stop={stop} />}
       {!step.grand && ENDING[step.type]?.({ data, sum })}
       {step.grand && step.type !== 'awards' && <Safely key={step.type + data.live.at} instead={(ENDING[step.type] ?? ENDING.waiting)({ data, sum })}><Finale data={data} step={step} sum={sum} now={now} /></Safely>}
@@ -797,10 +808,12 @@ function TownTree({ data }) {
 function Train({ data, sum, stop }) {
   const order = trainOrder(sum, data.teams)
   const top = leadersOf(sum, data.teams).map(t => t.name)
+  const { steps } = current(data), then = data.live.maps && steps[data.live.step + 1]
+  const next = then?.type === 'stop' && STOPS.find(s => s.id === then.stop)
   return (
     <div className="tv-center">
       <div className="tv-card wide train-card">
-        <p className="kicker">Leaving {stop?.place ?? 'the station'}. All aboard!</p>
+        <p className="kicker">Leaving {stop?.place ?? 'the station'}. {next ? `Next stop: ${next.place}!` : 'All aboard!'}</p>
         <h1>{top.length > 2 ? `It's a ${top.length}-way tie for Conductor!` : top.length > 1 ? `${top.join(' and ')} are tied as Conductors!` : `${top[0]} are our Conductors!`}</h1>
         {data.live.trainTip
           ? <p className="train-tip">🚂 The cars are in order of total points so far. Most points rides up front, fewest at the back.</p>
