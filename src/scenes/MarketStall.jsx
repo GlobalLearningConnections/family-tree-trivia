@@ -12,7 +12,7 @@ export default function MarketStall({ q, reveal, clock, after, crew, told }) {
           return (
             <div key={o.id} className={`tale-scroll ${i < told || reveal ? 'open' : ''} ${reveal ? (fib ? 'fib' : 'true') : ''}`}>
               <i className="rod" /><span className="letter-seal">{String.fromCharCode(65 + i)}</span>
-              <div className="tale-paper"><Fit max={0.03}>{o.label}</Fit></div>
+              <div className="tale-paper"><Fit max={0.03} lit>{o.label}</Fit></div>
               <i className="rod low" />
               {reveal && (fib ? <span className="fib-stamp">FIB!</span> : <span className="tale-true">✓ true</span>)}
             </div>

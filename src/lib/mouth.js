@@ -28,7 +28,7 @@ export const chatter = seconds => CHATTER[Math.floor(seconds / 0.14) % CHATTER.l
 
 // The recording is read separately, so nothing here can change how it sounds.
 const heard = new Map() // address => levels, or null while loading or if it can't be read
-function levels(src) {
+export function levelsOf(src) {
   if (!heard.has(src)) {
     heard.set(src, null)
     fetch(src).then(r => r.arrayBuffer())
@@ -43,6 +43,6 @@ function levels(src) {
 export function mouthOf(who) {
   const s = speaker() ?? narratorSpeaks()
   if (s?.who !== who) return null
-  const l = s.src && levels(s.src)
+  const l = s.src && levelsOf(s.src)
   return shape(l ? l[Math.floor(s.seconds / STEP)] ?? 0 : chatter(s.seconds))
 }

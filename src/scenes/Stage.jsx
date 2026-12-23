@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { useFit } from '../lib/useFit.js'
 import { teamArt } from '../lib/challenges.js'
+import { Lit } from '../components/Captions.jsx'
 import Safely from '../components/Safely.jsx'
 import Entrance, { useEntrance } from './Entrance.jsx'
 import './scenes.css'
@@ -25,18 +26,19 @@ export function Stage({ q, stop, paintings, hosted, className = '', children, af
   )
 }
 
-// Words that fill the prop they're written on, as big as they'll go.
-export function Fit({ max = 0.045, className = '', children, deps = [], as: Tag = 'div' }) {
+// Words that fill the prop they're written on, as big as they'll go. `lit`: they light up while
+// they're being read out.
+export function Fit({ max = 0.045, className = '', children, deps = [], lit, as: Tag = 'div' }) {
   const ref = useRef(null)
   useFit(ref, max, [typeof children === 'string' ? children : '', ...deps])
-  return <Tag ref={ref} className={`fit ${className}`}>{children}</Tag>
+  return <Tag ref={ref} className={`fit ${className}`}>{lit ? <Lit text={children} /> : children}</Tag>
 }
 
 // The question itself, on whatever the scene writes it on.
 export function Prompt({ q, clock, max, text = q.prompt, className = '' }) {
   return (
     <div className={`prompt-prop ${className}`} style={className === 'plank' ? { backgroundImage: `url(${import.meta.env.BASE_URL}art/set/snowy-plank.webp)` } : undefined}>
-      <Fit as="h2" max={max}>{text}</Fit>
+      <Fit as="h2" max={max} lit>{text}</Fit>
       {clock}
     </div>
   )

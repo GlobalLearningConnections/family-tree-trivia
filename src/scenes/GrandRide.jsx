@@ -1,6 +1,7 @@
 // The grand train ride that opens the night. lib/grandRide.js has the story and the times.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Character from '../components/Character.jsx'
+import { Said } from '../components/Captions.jsx'
 import Orion3d from '../components/Orion3d.jsx'
 import FatherChristmas from '../components/FatherChristmas.jsx'
 import GoldPlay from '../opening/GoldPlay.jsx'
@@ -88,7 +89,7 @@ export default function GrandRide({ data, now, voice }) {
   )
 }
 
-const Says = ({ children }) => children ? <p className="story-line ride-line" key={children} style={{ '--len': children.length }}><span className="said">{children}</span></p> : null
+const Says = ({ children }) => children ? <p className="story-line ride-line" key={children} style={{ '--len': children.length }}><Said text={children} /></p> : null
 const Steam = () => <div className="ride-steam" aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6].map(i => <i key={i} style={{ '--i': i }} />)}</div>
 
 function wind() {
@@ -129,7 +130,7 @@ function Welcome({ data, t, voice, asking }) {
     if (k < 0 || !voice || asking || said.current === k) return
     said.current = k
     const clip = namesClip(lines[k].text)
-    if (clip && clockNow() - starts[k] < 1500) playLine('father', lines[k].names.map(n => n.say).join(', '), clip.src)
+    if (clip && clockNow() - starts[k] < 1500) playLine('father', '', clip.src) // the pen writes his words
   }, [k, voice, asking]) // eslint-disable-line react-hooks/exhaustive-deps
   const key = `${starts[0]}|${seconds.join()}|${lines.map(l => l.text).join()}`
   const ink = useMemo(() => lines.map((l, i) => {

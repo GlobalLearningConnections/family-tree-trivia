@@ -1,0 +1,17 @@
+{
+ "lobby": "Welcome, one and all, to our Christmas Village! Take out your phone, scan the magic code on the screen, and tap your name to join.",
+ "boarding": "Captains! Tap the link in your text, or scan the code on the screen. Snap a photo of your crew, choose your team name... and climb aboard! The quickest crews ride up front, and the very last becomes the caboose.",
+ "intro": "All aboard the Christmas Eve Express! [softly] Now, listen closely. The village runs on family memories... and tonight, they have gone foggy. Every right answer writes a glowing line on your team's Memory Scroll. Anyone on your team may answer on their phone. Tap Lock in when you all agree... and locked is locked! If a question is about you, your phone goes quiet. [playfully] So zip it! Leaders ride up front as the Conductor... and last place rides in the caboose! And at midnight, the Enchanted Mailbox will give the Golden Key... to the very best memory keepers.",
+ "mailbox": "At last, we reach the Enchanted Mailbox. Every crew posts its Memory Scroll... and the mailbox reads them, one by one.",
+ "reveal": "And the answer is...",
+ "key": "The Golden Key goes to...",
+ "northpole": "[in awe] And the village melts away into... the North Pole! Christmas is saved!",
+ "awards": "And now, it is time for Santa's Awards. That is me.",
+ "train-lead": "And our Conductors are...",
+ "train-tie": "Oh ho! It's a tie for the lead!",
+ "train-go": "Great job, Conductors! Now, lead us to our next stop!",
+ "stop-likely": "Next stop... the Reindeer Stables, for Most Likely To! Everyone votes on who is most likely to... well, you'll see! Teams score by guessing what the family picked.",
+ "stop-ice": "Next stop... the Frozen Pond, for Thin Ice! The juiciest questions of the night, for double points. And don't worry... a wrong answer never costs you a thing.",
+ "q-likely": "Who is most likely? Cast your vote!",
+ "q-ice": "Careful on the ice... here's a question for double points!"
+}
