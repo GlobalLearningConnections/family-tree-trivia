@@ -132,7 +132,7 @@
 .shop-title span { font-size: min(3vw, 5.4vh) } .shop-title strong { font-weight: 400; font-size: min(6.6vw, 11.8vh); max-width: 9em }
 @keyframes title-by { 0% { opacity: 0; transform: translateY(3vh) } 14%, 80% { opacity: 1; transform: none } 100% { opacity: 0; transform: translateX(-4vw) scale(1.06) } }
 .shop-rules { position: absolute; left: 50%; bottom: 3vh; width: max-content; max-width: 76vw; margin: 0; translate: -50% 0; padding: .35em .9em .25em; box-sizing: border-box; text-align: center; text-wrap: balance; font-weight: 700; font-size: min(2.3vw, 4.1vh); line-height: 1.2; color: #FFF6E0; background: rgba(34,12,20,.82); border-radius: .7em; animation: rules-by 21.5s linear both }
-/* Read along with Father Christmas, then again beside the sign until the question. */
+/* Read along with Miss Puff, then again beside the sign until the question. */
 @keyframes rules-by { 0%, 19% { opacity: 0 } 21%, 55% { opacity: 1; left: 50% } 57% { opacity: 0; left: 50% } 57.1%, 96% { opacity: 0; left: 40.5% } 100% { opacity: 1; left: 40.5% } }
 .arriving .shop-camera { transform-origin: 0 0; animation: shop-shots 21.5s both }
 @keyframes shop-shots {
