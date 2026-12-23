@@ -28,9 +28,9 @@ export const LINES = [
 
 // Where the story is at `s` seconds: the line, and how many of its words have been said.
 // k is -1 before it starts and LINES.length once it's over.
-export function storyAt(s) {
+export function storyAt(s, lines = LINES, ends = STORY_ENDS) {
   if (s == null || s < 0) return { k: -1, said: 0 }
-  if (s >= STORY_ENDS) return { k: LINES.length, said: 0 }
-  const k = LINES.findLastIndex(l => s >= l.times[0] - 0.15)
-  return { k: Math.max(0, k), said: LINES[Math.max(0, k)].times.filter(t => s >= t).length }
+  if (s >= ends) return { k: lines.length, said: 0 }
+  const k = lines.findLastIndex(l => s >= l.times[0] - 0.15)
+  return { k: Math.max(0, k), said: lines[Math.max(0, k)].times.filter(t => s >= t).length }
 }

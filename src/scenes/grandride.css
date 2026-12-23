@@ -1,0 +1,66 @@
+/* The grand train ride (GrandRide.jsx). As in the story, what moves only slides, grows or
+   fades, so a laptop can keep up while somebody is talking. */
+:is(.ride-depart, .ride-tour, .ride-gates) { background: #22143c; overflow: hidden }
+:is(.ride-depart, .ride-gates) .stage img { width: 100%; height: 100%; object-fit: cover; display: block }
+.ride-line { bottom: 33vh; font-size: min(3.6vw, 6.4vh) }
+
+/* Orion takes the front seat */
+.ride-orion { position: absolute; left: 50%; bottom: 30vh; width: 38vh; margin-left: -19vh; animation: ride-aboard .8s calc(7000ms + var(--t)) ease-in both }
+@keyframes ride-aboard { to { transform: translate(-22vw, 14vh) scale(.4); opacity: 0 } }
+.ride-steam i { position: absolute; left: calc(28vw + var(--i) * 4vw); bottom: calc(16vh + var(--i) * 4vh); width: 18vw; height: 18vw; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,245,252,.92), transparent); opacity: 0; animation: steam 2.4s calc(var(--i) * .1s) ease-out }
+.ride-depart .story-line { bottom: 76vh }
+.roll-train.pulling-out { animation: ride-out 4.4s calc(9000ms + var(--t)) cubic-bezier(.6,0,.9,.5) both }
+@keyframes ride-out { 12% { transform: translateX(.6vw) } to { transform: translateX(-112vw) } }
+
+/* The village goes by, clock tower first */
+.street { position: absolute; left: 0; top: 0; height: 100vh; width: var(--long); display: flex; animation: street var(--ms) var(--late) linear both; will-change: transform }
+@keyframes street { from { transform: translateX(calc(100vw - var(--long))) } to { transform: none } }
+.street img { height: 100vh; flex: none; display: block; margin-right: -1px }
+.street b { position: absolute; top: 4.5vh; transform: translateX(-50%); padding: .5vh 2.2vh; border-radius: 9vh; white-space: nowrap; font: 400 4vh/1.3 'Berkshire Swash', serif; color: #ffe3a0; background: rgba(42,16,62,.86); border: .3vh solid #c99a3c }
+.waver { position: absolute; bottom: 21vh; background-size: 700% 100%; background-repeat: no-repeat; animation: waver .62s var(--d) steps(7, jump-none) infinite alternate }
+@keyframes waver { from { background-position: 0 0 } to { background-position: 100% 0 } }
+.roll-train.touring { animation: ride-in 3s var(--late) cubic-bezier(.2,.7,.4,1) both, ride-off 2.4s calc(var(--ms) + var(--late) - 2400ms) ease-in forwards }
+@keyframes ride-in { from { transform: translateX(105vw) } to { transform: none } }
+@keyframes ride-off { to { transform: translateX(-108vw) } }
+.ride-tour .story-line { bottom: auto; top: 13vh }
+
+/* The locked gates, and the cold */
+.ride-chill { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, rgba(20,34,90,.35), rgba(6,8,34,.86)); opacity: 0; transition: opacity 2.6s }
+.cold .ride-chill { opacity: 1 }
+.ride-gates .roll-track { transition: opacity 2.6s } .ride-gates.cold .roll-track { opacity: .5 }
+.ride-gates .ride-line { bottom: 74vh }
+.ride-flurry i { position: absolute; left: 0; width: 16vw; height: .5vh; border-radius: 9px; background: linear-gradient(90deg, transparent, rgba(235,245,255,.9)); animation: ride-flurry 1.7s calc(var(--i) * -.23s) linear infinite }
+@keyframes ride-flurry { from { transform: translate(-20vw, -4vh) } to { transform: translate(110vw, 9vh) } }
+.ride-hello { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; font: 400 min(12vw, 22vh)/1 'Berkshire Swash', serif; color: #dcecff; text-shadow: 0 0 .3em rgba(120,180,255,.9), 0 .04em 0 #0b1238; animation: ride-hello 3.6s ease-in both }
+@keyframes ride-hello { from { opacity: 0; transform: scale(.86) } 35% { opacity: 1 } to { transform: scale(1.06) } }
+
+/* The old scroll and the golden ink */
+.ride-scroll { position: absolute; right: 4vw; top: 6vh; width: 56vw; height: 88vh; z-index: 3; animation: ride-unroll 1.6s 1s cubic-bezier(.3,.9,.3,1) both }
+@keyframes ride-unroll { from { transform: translateY(-4vh) scaleY(.08); opacity: 0 } 20% { opacity: 1 } }
+.ride-paper { position: absolute; inset: 3vh 1.6vw; overflow: hidden; box-sizing: border-box; padding: 0 3vw; background: radial-gradient(ellipse at 20% 12%, rgba(120,70,20,.28), transparent 40%), radial-gradient(ellipse at 85% 80%, rgba(120,70,20,.3), transparent 45%), linear-gradient(90deg, #a87b3e, #e6cb93 7%, #f3e0b2 40%, #ecd29b 92%, #a87b3e); box-shadow: inset 0 0 7vh rgba(90,48,12,.55) }
+.ride-paper > div { position: relative; padding: 5vh 0 34vh; transition: transform 1.1s ease-in-out }
+.ride-scroll h1 { margin: 0 0 1.5vh; text-align: center; font: 400 9.5vh/1 'Berkshire Swash', serif; color: #7d1523 }
+.ride-names { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6vh 2vw; margin-bottom: 1.6vh }
+.ride-name { position: relative; display: block; height: 7.4vh; white-space: nowrap; font: 400 calc(min(5.4vh, 3.05vw) * var(--size, 1))/7.4vh 'Berkshire Swash', serif }
+.ride-name.long { grid-column: 1 / -1 }
+.ride-name > span { display: inline-block; padding: 0 .12em; opacity: 0; color: #b8730a; background: linear-gradient(#ffdf6b, #d9960f 45%, #8f5206 60%, #f0b428); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 .12vh 0 rgba(80,40,0,.75)) }
+.ride-name.on > span { opacity: 1; animation: ride-ink var(--ms) linear both }
+@keyframes ride-ink { from { clip-path: inset(-10% 100% -20% 0) } to { clip-path: inset(-10% -5% -20% 0) } }
+.ride-quill { position: absolute; left: 0; bottom: 1.6vh; height: 17vh; z-index: 4; animation: ride-quill var(--ms) linear both, ride-scratch .19s ease-in-out infinite alternate; filter: drop-shadow(.6vh .8vh .5vh rgba(60,30,0,.4)) }
+@keyframes ride-quill { from { left: 0 } to { left: 82% } }
+@keyframes ride-scratch { from { translate: 0 .5vh; rotate: -3deg } to { translate: .3vh -.7vh; rotate: 3deg } }
+.ride-memory { margin-top: 5vh; padding-top: 3vh; text-align: center; border-top: .3vh solid rgba(125,21,35,.35); opacity: 0; transition: opacity 1.6s }
+.ride-memory.on { opacity: 1 }
+.ride-memory h2 { margin: 0 0 1.5vh; font: 400 5.4vh/1.1 'Berkshire Swash', serif; color: #6b2a4a }
+.ride-memory .ride-name { display: inline-block; margin: 0 2vw; font-size: 7vh; height: 9vh; line-height: 9vh }
+.ride-scroll .scroll-rod { position: absolute; left: 0; right: 0; height: 5vh; border-radius: 3vh; z-index: 2; background: linear-gradient(#8a4a1c, #e0a050 35%, #6b3410); box-shadow: 0 1vh 2vh rgba(20,8,30,.5) }
+.ride-scroll .scroll-rod.top { top: 0 } .ride-scroll .scroll-rod.bottom { bottom: 0; top: auto }
+.ride-ready { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 3vh; animation: ride-ready .9s .4s cubic-bezier(.2,1.2,.4,1) both }
+.ride-paper > div { opacity: 1 } .asking .ride-paper > div { opacity: .13; transition: opacity .8s, transform 1.1s }
+.ride-ready p { margin: 0; max-width: 40vw; text-align: center; font: 400 7vh/1.1 'Berkshire Swash', serif; color: #7d1523 }
+.ride-ready .gold-play strong { color: #5a2410; text-shadow: none; font-size: 4vh }
+.ride-ready .gold-play-disc { width: 26vh; height: 26vh }
+@keyframes ride-ready { from { opacity: 0; transform: scale(.8) } }
+.ride-rule { z-index: 6 }
+@media (prefers-reduced-motion: reduce) { .ride-flurry, .ride-steam { display: none } .ride-scroll, .ride-hello, .ride-ready, .waver, .ride-quill, .ride-name.long { grid-column: 1 / -1 }
+.ride-name > span { animation: none !important } }

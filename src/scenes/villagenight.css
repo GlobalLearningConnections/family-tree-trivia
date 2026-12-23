@@ -25,3 +25,7 @@
 /* Ten seconds to choose (mapClock). */
 .night-clock { flex: none; display: grid; place-items: center; width: 10vh; height: 10vh; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #fff3c4, #ffd263 40%, #f2ae2e); color: #7d1523; text-shadow: none; font: 800 6vh/1 'Baloo 2', sans-serif; box-shadow: 0 .6vh 0 #9a6410 }
 .night-clock.hurry { background: #b0123f; color: #fff; box-shadow: 0 .6vh 0 #5c0c18 }
+/* After the train ride: close on the train at the station, then back to see the village. */
+.night-frame.from-station { transform-origin: 14% 92%; animation: from-station 7s var(--late) cubic-bezier(.5,0,.2,1) both }
+@keyframes from-station { 0%, 28% { transform: scale(3.1) } to { transform: none } }
+.story-line.station-line { font-size: min(3.8vw, 6.8vh); bottom: 5vh }

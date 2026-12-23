@@ -14,7 +14,6 @@ import { playing } from './family.js'
 import { isGM, makeTeams, resizeTeams, pickCaptain, bonusKind, unboarded } from './teams.js'
 import { getNote, setNote } from './demoStore.js'
 import { sayMs } from './pace.js'
-import { READY } from './joe.js'
 import { ORION } from './hosts.js'
 
 export const INTRO = 3 // the first screen after the opening: how to play
@@ -112,10 +111,8 @@ export async function beginGame(data) {
 export const nudge = (code, team) => setLive(code, { nudge: { team, at: now() } })
 
 // ---- What Conductor Orion says (lib/hosts.js) ----
-// While the host sets up. Father Christmas helps from offstage with lines he already has.
-const father = id => ({ who: 'father', id, text: READY.find(l => l.id === id).text })
-const orion = key => ({ who: 'express', text: ORION[key] })
-export const PATTER = [orion('gather'), father('seats'), orion('snowmen'), father('manners'), orion('snack'), father('phones'), orion('elves'), father('quiet')]
+// While the host sets up. Every line is his.
+export const PATTER = ['gather', 'seats', 'snowmen', 'quiet', 'snack', 'phones', 'elves', 'reindeer'].map(key => ({ who: 'express', text: ORION[key] }))
 const GAP = 4500, LATER = 14000
 // Which line it is after `t` ms, or null between lines. The second time around he takes his time.
 export function patterAt(t) {
@@ -128,3 +125,5 @@ export function patterAt(t) {
     if (t < at) return null
   }
 }
+// While the code is up he asks again every so often, until everybody's aboard.
+export const REMIND_MS = 32000

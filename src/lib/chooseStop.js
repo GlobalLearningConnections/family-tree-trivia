@@ -63,10 +63,11 @@ export const pickStop = (data, id) => setLive(data.game.code, { pick: id, pickAt
 export const CHOOSE_MS = 10000
 export const CALL_MS = 1800 // the team is called before their time starts
 export const LIGHTS_MS = 3200 // first, the lights go out where everyone has just been
+export const PULL_IN_MS = 7600 // after the grand train ride: close up on the station, then back
 export const SHOW_MS = 4000 // the choice glows on the map before the train leaves
 export function mapClock(data, at = now()) {
   const { live } = data, { just, choices, picked, chooser } = choiceAt(data)
-  const from = live.at + (just ? LIGHTS_MS : 0) + CALL_MS
+  const from = live.at + (just ? LIGHTS_MS : live.pullIn ? PULL_IN_MS : 0) + CALL_MS
   // Nothing to decide, or it was decided before the map came up.
   const settled = choices.length < 2 || (!!picked && live.pickAt != null && live.pickAt < live.at)
   const ends = settled ? from : from + CHOOSE_MS + (live.more ?? 0)

@@ -1,5 +1,6 @@
 // Running the night from the computer: the TV, the remote and a player's phone side by side.
 // The TV itself is a window of its own, because this view shows the answers.
+import { isRide } from '../lib/grandRide.js'
 import { useEffect, useRef, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useGame } from '../lib/useGame.js'
@@ -152,7 +153,7 @@ function Teams({ data, team, pick }) {
     if (stage && stage !== 'done') return stage !== 'join' ? '' : { waiting: 'not in yet', photo: 'taking a picture', mascot: 'choosing a mascot', aboard: 'aboard' }[c.state]
     const a = q && data.live.answers?.[q.id]?.[c.team.id]
     if (step.type === 'q') return a?.locked ? 'locked in' : a ? 'answering' : 'thinking'
-    return data.live.chooser === c.team.id ? 'choosing the stop' : ''
+    return data.live.chooser === c.team.id && !isRide(data) ? 'choosing the stop' : ''
   }
   const rows = crews(data)
   if (!rows.length) return null
