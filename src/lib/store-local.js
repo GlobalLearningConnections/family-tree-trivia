@@ -40,8 +40,9 @@ export function openLine(code, id, hear, ready) {
   if (typeof BroadcastChannel === 'undefined') return { send() {}, close() {} }
   const ch = new BroadcastChannel(`ftt:${code}:${id}`)
   ch.onmessage = e => hear(e.data)
-  queueMicrotask(ready)
-  return { send: m => ch.postMessage(m), close: () => { ch.onmessage = null; ch.close() } }
+  let on = true
+  queueMicrotask(() => on && ready())
+  return { send: m => { if (on) ch.postMessage(m) }, close: () => { on = false; ch.onmessage = null; ch.close() } }
 }
 const mutateLive = (code, fn) => mutate(code, g => { if (g.live) fn(g.live) })
 

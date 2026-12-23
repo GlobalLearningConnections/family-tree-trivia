@@ -1,7 +1,9 @@
 /* How to play, told as a story (StoryTime.jsx). */
 .storytime { background: #22143c }
-.story-place { opacity: 0; scale: 1; transition: opacity 1.4s ease-in-out, scale 9s ease-out }
-.story-place.on { opacity: 1; scale: 1.07 }
+/* This runs beside the voice on a laptop, so what moves only slides, grows or fades. Nothing
+   with a blur or a shadow filter changes while he talks. */
+.story-place { opacity: 0; visibility: hidden; transform: scale(1); transition: opacity 1.4s ease-in-out, transform 9s ease-out, visibility 0s 1.4s }
+.story-place.on { opacity: 1; visibility: visible; transform: scale(1.07); transition-delay: 0s }
 .story-place img { width: 100%; height: 100%; object-fit: cover; display: block }
 .story-shade { position: absolute; inset: 0; background: linear-gradient(transparent 48%, rgba(18,8,38,.55) 68%, rgba(18,8,38,.94)) }
 
@@ -12,17 +14,19 @@
 .is-fog .story-fog { opacity: 1 }
 @keyframes fog-roll { from { transform: translateX(-9%) } to { transform: translateX(16%) } }
 
-.story-orion { position: absolute; left: calc(50% - 45 * var(--u)); bottom: calc(5 * var(--u)); width: calc(29 * var(--u)); filter: drop-shadow(0 .8vh 1.6vh rgba(10,4,24,.6)); transition: left 1.4s ease-in-out; animation: story-in 1.2s cubic-bezier(.2,.9,.3,1.1) both }
+.story-orion { position: absolute; left: calc(50% - 45 * var(--u)); bottom: calc(5 * var(--u)); width: calc(29 * var(--u)); transition: transform 1.4s ease-in-out; animation: story-in 1.2s cubic-bezier(.2,.9,.3,1.1) both }
 /* He crosses over so everyone can see the engine. */
-:is(.is-train, .is-end) .story-orion { left: calc(50% + 17 * var(--u)) }
-@keyframes story-in { from { transform: translateX(-30vw) } }
+:is(.is-train, .is-end) .story-orion { transform: translateX(calc(62 * var(--u))) }
+@keyframes story-in { from { translate: -30vw 0 } }
 
 .story-prop { position: absolute; left: calc(50% + 4 * var(--u)); top: 11vh; width: calc(34 * var(--u)); height: calc(27 * var(--u)); display: grid; place-items: center; animation: story-prop 1s cubic-bezier(.2,1.3,.4,1) both }
-.story-prop svg { height: 100%; max-width: 100%; filter: drop-shadow(0 0 calc(1.6 * var(--u)) rgba(255,201,74,.85)); animation: story-float 4s ease-in-out infinite }
+.story-prop svg { height: 100%; max-width: 100%; animation: story-float 4s ease-in-out infinite }
 .is-key .story-prop svg { height: auto; width: 88% }
+.story-prop::before { content: ''; position: absolute; inset: -14%; background: radial-gradient(closest-side, rgba(255,201,74,.62), rgba(255,201,74,.25) 60%, transparent) }
+.story-prop svg { position: relative }
 @keyframes story-prop { from { transform: translateY(8vh) scale(.6); opacity: 0 } }
 @keyframes story-float { 0%, 100% { transform: rotate(-3deg) } 50% { transform: translateY(-1.4vh) rotate(2deg) } }
-.story-ink { fill: none; stroke: #E08A00; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1; animation: story-ink .8s calc(.5s + var(--i) * .7s) ease-out both; filter: drop-shadow(0 0 5px #FFC94A) }
+.story-ink { fill: none; stroke: #E08A00; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1; animation: story-ink .8s calc(.5s + var(--i) * .7s) ease-out both }
 @keyframes story-ink { from { stroke-dashoffset: 1; opacity: 0 } 5% { opacity: 1 } to { stroke-dashoffset: 0 } }
 .story-prop .screen { fill: #6d3fa8; transition: fill .8s }
 .story-prop :is(.awake, .asleep, .shackle) { transition: opacity .6s, transform .35s }
@@ -39,10 +43,10 @@
 .story-prop .is-hush .asleep { opacity: 1 }
 
 /* One line at a time, as big as it can be on two rows. */
-.story-line { position: absolute; left: 4vw; right: 4vw; bottom: 3.4vh; z-index: 6; margin: 0; text-align: center; font: 800 min(6vw, 10.4vh)/1.12 'Baloo 2', sans-serif; text-wrap: balance; color: #fff6e0; text-shadow: 0 .05em 0 #2a0f3d, 0 0 .5em rgba(20,6,40,.95); animation: story-line .4s ease-out both }
-.story-line span { transition: color .15s; opacity: .82 }
+.story-line { position: absolute; left: 4vw; right: 4vw; bottom: 3.4vh; z-index: 6; margin: 0; text-align: center; font: 800 min(6vw, 10.4vh)/1.12 'Baloo 2', sans-serif; text-wrap: balance; color: #fff6e0; text-shadow: 0 .05em 0 #2a0f3d, 0 0 .2em rgba(20,6,40,.9); animation: story-line .4s ease-out both }
+.story-line span { opacity: .82 }
 .story-line .said { color: #ffd257; opacity: 1 }
-.story-line .on { text-shadow: 0 .05em 0 #2a0f3d, 0 0 .35em rgba(255,201,74,.9) }
+.story-line .on { text-shadow: 0 .05em 0 #2a0f3d, 0 0 .2em rgba(255,201,74,.9) }
 .story-line.story-end { bottom: 8vh; font: 400 min(11vw, 19vh)/1 'Berkshire Swash', serif }
 @keyframes story-line { from { transform: translateY(2vh); opacity: 0 } }
-@media (prefers-reduced-motion: reduce) { .storytime * { animation: none !important } .story-place { scale: 1 !important } }
+@media (prefers-reduced-motion: reduce) { .storytime * { animation: none !important } .story-place { transform: none !important } }
