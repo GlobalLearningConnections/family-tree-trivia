@@ -1,24 +1,13 @@
-import { teamArt } from '../lib/challenges.js'
 import { trainOrder, leadersOf } from '../lib/score.js'
-import { homeOrder, scrollOf, linesText, pointsText, winnersTitle, NAMED_MS, TOWN_MS, GATES_MS } from '../lib/finale.js'
+import { homeOrder, isIn, waitingFor, pointsText, winnersTitle, NAMED_MS, POINTS_MS, SCORES_MS, TOWN_MS, GATES_MS } from '../lib/finale.js'
+import { stopArt as art } from '../lib/stopArt.js'
 import { Ride, Track, Train } from './RollUp.jsx'
 import { Fit } from './Stage.jsx'
+import { Place, Title, Mascot } from './Place.jsx'
+import { ScrollBoard, Crowd } from './Verdict.jsx'
 import Confetti from '../components/Confetti.jsx'
-import './finale.css'
 
 // The grand finale on the TV, scene by scene (lib/finale.js has the order and the times).
-// Everything is an existing painting with a few pieces drawn over it.
-const art = name => `${import.meta.env.BASE_URL}art/stops/${name}.jpg`
-
-const Place = ({ painting, className = '', children, after }) => (
-  <div className={`scene-set finale ${className}`}>
-    <div className="stage"><div className="stage-paint"><img src={art(painting)} alt="" /></div>{children}</div>
-    {after}
-  </div>
-)
-const Title = ({ kicker, children, className = '' }) => (
-  <div className={`finale-title ${className}`}>{kicker && <span>{kicker}</span>}<strong>{children}</strong></div>
-)
 const Key = () => (
   <svg className="gold-key" viewBox="0 0 200 90" aria-hidden="true">
     <defs><linearGradient id="gk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFF3B8" /><stop offset=".45" stopColor="#FFC94A" /><stop offset="1" stopColor="#A86A12" /></linearGradient></defs>
@@ -27,7 +16,6 @@ const Key = () => (
     <circle cx="34" cy="28" r="5" fill="#FF4F8B" />
   </svg>
 )
-const Mascot = ({ team, game, className = '', style }) => <img className={`finale-mascot ${className}`} style={style} src={teamArt(team, game)} alt={team.name} />
 
 // The last question is over. Everything waits for the host.
 export function Rest() {
@@ -43,27 +31,23 @@ export function TrainHome({ data, t }) {
   )
 }
 
-// Every team's scroll flies into the mailbox, which counts its lines.
+// The teams count their own points, and each scroll flies in as its team drops it.
 export function MailboxScene({ data, pip }) {
-  const lines = data.teams.map(team => ({ team, n: scrollOf(data, team).count })).sort((a, b) => a.n - b.n || a.team.name.localeCompare(b.team.name))
+  const { teams, live } = data
+  const all = !waitingFor(data).length
   return (
-    <Place painting="mailbox-1" className={`mailing ${lines.length > 8 ? 'many' : ''}`} after={pip}>
-      <Title>The Enchanted Mailbox</Title>
-      <div className="slot-glow" style={{ '--n': lines.length }} />
-      {lines.map(({ team }, i) => <i key={team.id} className="flying-scroll" style={{ '--i': i, '--team': team.colour }} />)}
-      <div className="tallies" style={{ '--cols': Math.min(5, Math.ceil(lines.length / 2)) }}>
-        {lines.map(({ team, n }, i) => (
-          <div key={team.id} className="tally" style={{ '--i': i, '--team': team.colour }}>
-            <Fit max={0.019} className="tally-name">{team.name}</Fit>
-            <span>{linesText(n)}</span>
-          </div>
-        ))}
-      </div>
+    <Place painting="mailbox-1" className={`mailing ${teams.length > 8 ? 'many' : ''}`}>
+      <Title kicker={all ? null : 'Count your points, then drop in your scroll'}>{all ? 'Every scroll is in!' : 'The Enchanted Mailbox'}</Title>
+      <div className="slot-glow" />
+      <ScrollBoard teams={teams} live={live} note />
+      {teams.map(team => isIn(live, team) && <i key={team.id} className="flying-scroll" style={{ '--team': team.colour }} />)}
+      {pip}
     </Place>
   )
 }
 
-// "The Golden Key goes to..." and then the name, with the orchestra.
+// "The Golden Key goes to..." and then the name, with the orchestra, in front of the whole
+// village. The points come after it: the winners' first, then everybody's.
 export function GoldenKey({ data, sum, t }) {
   const winners = leadersOf(sum, data.teams)
   const named = t >= NAMED_MS
@@ -72,14 +56,16 @@ export function GoldenKey({ data, sum, t }) {
       <div className="dusk" />
       <div className="rays" />
       <Key />
+      <Crowd />
       <p className="goes-to">The Golden Key goes to…</p>
       {named && <>
-        <Fit as="h1" max={0.085} className="key-names" deps={[named]}>{winnersTitle(winners, data.teams)}!</Fit>
-        <p className="key-points">{pointsText(sum[winners[0]?.id] ?? 0)}{winners.length > 1 ? ' each' : ''}</p>
+        <Fit as="h1" max={0.085} className="key-names" deps={[named]}>{winnersTitle(winners, data.teams)}</Fit>
+        <p className="key-points"><b>saved Christmas!</b>{t >= POINTS_MS && <span>{pointsText(sum[winners[0]?.id] ?? 0)}{winners.length > 1 ? ' each' : ''}</span>}</p>
         <div className="key-mascots">{winners.length <= 6 && winners.map((w, i) => <Mascot key={w.id} team={w} game={data.game} style={{ '--i': i }} />)}</div>
-        <div className="key-rest" style={{ '--n': data.teams.length }}>
+        {t >= SCORES_MS && <div className="key-rest" style={{ '--n': data.teams.length }}>
           {trainOrder(sum, data.teams).filter(x => !winners.includes(x)).map(x => <span key={x.id} style={{ '--team': x.colour }}>{x.name} <b>{sum[x.id]}</b></span>)}
-        </div>
+        </div>}
+        <Confetti />
       </>}
     </Place>
   )
@@ -99,7 +85,7 @@ export function Gates({ data, sum, t, pip }) {
     </Place>
   )
   return (
-    <Place painting="northpole-1" className="roll-up arrived" after={<><Track><Train teams={order} sum={sum} game={data.game} className="stopping" /></Track>
+    <Place painting="northpole-1" className="roll-up arrived" after={<><Track><Train teams={order} sum={sum} scores={sum} game={data.game} className="stopping" /></Track>
       <Title kicker={`${winnersTitle(winners, data.teams)}${winners.length > 3 || winners.length === 1 ? '' : ','}`} className="lead">Conductors, lead the way!</Title></>} />
   )
 }

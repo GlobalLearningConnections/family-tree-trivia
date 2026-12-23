@@ -3,8 +3,13 @@ import { existsSync } from 'node:fs'
 import { makeSteps } from './steps.js'
 import { goTo, finishGame, backIndex, current } from './night.js'
 import { putPreview, loadGame } from './store.js'
-import { homeOrder, scrollOf, winnersTitle, questionsLeft, isSealed, isFinal } from './finale.js'
-import { awards, totals, scoreQuestion } from './score.js'
+import { homeOrder, scrollOf, winnersTitle, questionsLeft, isSealed, isFinal, isIn, waitingFor, SCROLLS, THINK_AT, GATHER_MS, VERDICT_MS } from './finale.js'
+import { totals } from './score.js'
+import { awardsOf, awardsAt, awardsMs, awardNames } from './awards.js'
+import { comingUp } from './castLive.js'
+import { clipFor } from './castClips.js'
+import { PIP_THINK, AWARDS } from './hosts.js'
+import { vote } from './store.js'
 import { lineFor } from './narrator.js'
 import { sceneFor } from './soundtrack.js'
 import { pretendCast, answerFor } from './preview.js'
@@ -23,7 +28,7 @@ describe('the grand finale', () => {
     const last = short.findLastIndex(s => s.type === 'reveal')
     expect(grand.slice(0, last + 1)).toEqual(short.slice(0, last + 1))
     expect(short.slice(last + 1).map(s => s.type)).toEqual(['mailbox', 'key', 'northpole', 'awards'])
-    expect(grand.slice(last + 1).map(s => s.type)).toEqual(['rest', 'home', 'mailbox', 'key', 'gates', 'northpole', 'awards'])
+    expect(grand.slice(last + 1).map(s => s.type)).toEqual(['rest', 'home', 'mailbox', 'verdict', 'key', 'gates', 'northpole', 'awards'])
   })
   it('waits after the last question however often Next is pressed', async () => {
     start(0)
@@ -51,7 +56,7 @@ describe('the grand finale', () => {
   })
   it('keeps the scores secret until the key, then keeps them still', () => {
     const steps = makeSteps(deck, true).filter(s => s.grand)
-    expect(steps.filter(isSealed).map(s => s.type)).toEqual(['rest', 'home', 'mailbox'])
+    expect(steps.filter(isSealed).map(s => s.type)).toEqual(['rest', 'home', 'mailbox', 'verdict'])
     expect(steps.filter(isFinal).map(s => s.type)).toEqual(['key', 'gates', 'northpole', 'awards'])
     const teams = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
     expect(homeOrder({ history: [{ order: ['b', 'c'] }] }, teams).map(t => t.id)).toEqual(['b', 'c', 'a'])
@@ -73,8 +78,78 @@ describe('the grand finale', () => {
     expect(winnersTitle(teams.slice(0, 1), teams)).toBe('The a')
     expect(winnersTitle(teams.slice(0, 3), teams)).toBe('The a, The b and The c')
     expect(winnersTitle(teams, teams)).toBe('Every single team')
-    const live = { revealed: {}, adjust: [{ team: 'a', points: 2 }, { team: 'c', points: 2 }] }
-    expect(awards([], live, teams).at(-1).teams).toEqual(['a', 'c'])
+  })
+})
+
+describe('dropping the scrolls in the mailbox', () => {
+  const teams = [{ id: 't1', name: 'The Penguins', members: ['p1', 'p2'] }, { id: 't2', name: 'The Yetis', members: ['p3'] }]
+  const mailbox = makeSteps(deck, true).findIndex(s => s.type === 'mailbox')
+  const open = async () => {
+    putPreview({ game: { code: CODE, settings: {} }, players: [], subs: [], teams, deck, live: { step: mailbox - 1, answers: {}, votes: { [SCROLLS]: { p1: 'in' } }, dropped: { t2: true }, revealed: {} } })
+    await goTo(await load(), mailbox)
+  }
+  const waiting = async () => waitingFor(await load()).map(t => t.id)
+  it('starts empty, and one person drops it for the whole team', async () => {
+    await open()
+    expect((await load()).live.q).toBe(SCROLLS) // or the database turns the phones away
+    expect(await waiting()).toEqual(['t1', 't2'])
+    await vote(CODE, SCROLLS, 'p2', 'in')
+    expect(await waiting()).toEqual(['t2'])
+    expect(isIn({ dropped: { t2: true } }, teams[1])).toBe(true)
+  })
+  it('never holds up the night, and Back from the key keeps the scrolls', async () => {
+    await open()
+    await vote(CODE, SCROLLS, 'p2', 'in')
+    for (const type of ['verdict', 'key']) { const d = await load(); await goTo(d, d.live.step + 1); expect(await at()).toBe(type) }
+    const d = await load()
+    await goTo(d, backIndex(d))
+    expect(await at()).toBe('mailbox')
+    expect(await waiting()).toEqual(['t2'])
+  })
+  it('gives Pip time to finish every line', () => {
+    expect(THINK_AT).toHaveLength(PIP_THINK.length)
+    const secs = [5.4, 6.2, 5.8, 5.5], ends = [...THINK_AT.slice(1), GATHER_MS]
+    THINK_AT.forEach((from, i) => expect(from + secs[i] * 1000).toBeLessThan(ends[i]))
+    expect(VERDICT_MS).toBeGreaterThan(GATHER_MS)
+  })
+})
+
+describe('Santa’s Awards', () => {
+  const teams = ['The Penguins', 'The Yetis', 'Grandma’s Gang', 'The Snow Owls'].map((name, i) => ({ id: 't' + i, name, members: [] }))
+  const qs = ['letters', 'lightup', 'jar', 'snowball'].map(stop => ({ id: stop, stop, kind: 'choice', answer: 'a', points: 2, seconds: 30, options: [{ id: 'a', label: 'A' }] }))
+  // Which teams got each stop right. A stop that isn't named wasn't played.
+  const night = right => ({ game: { code: CODE, settings: {} }, players: [], teams, deck: qs, live: { step: 0, votes: {}, revealed: Object.fromEntries(Object.keys(right).map(id => [id, true])), answers: Object.fromEntries(Object.entries(right).map(([id, who]) => [id, Object.fromEntries(who.map(i => ['t' + i, { value: 'a' }]))])) } })
+  const words = a => a.lines.map(l => l[1])
+  it('has each character name the winners of their own round', () => {
+    const [letters, jar] = awardsOf(night({ letters: [1], jar: [0, 1] }))
+    expect(letters.lines.map(l => l[0])).toEqual(['letters', 'letters'])
+    expect(words(letters)).toEqual([AWARDS.letters.lead, 'The Yetis.'])
+    expect(letters.opens).toBe(letters.lines[1][2])
+    expect(words(jar)).toEqual([AWARDS.jar.lead, 'It is a tie.', 'The Penguins.', 'The Yetis.'])
+    expect(jar.opens).toBe(jar.lines[2][2])
+  })
+  it('has something to say when nobody scored, when everyone tied, and about nothing that wasn’t played', () => {
+    const list = awardsOf(night({ letters: [], snowball: [0, 1, 2, 3] }))
+    expect(list.map(a => a.stop)).toEqual(['letters', 'snowball'])
+    expect(words(list[0])).toEqual([AWARDS.letters.none])
+    expect(words(list[1])).toEqual([AWARDS.snowball.lead, 'It is a tie, and a big one.'])
+    const thrown = night({ letters: [0] })
+    thrown.deck = thrown.deck.map(q => ({ ...q, spoiled: true }))
+    expect(awardsOf(thrown)).toEqual([])
+  })
+  it('records typed team names ahead of time, with Father Christmas for Wick', () => {
+    const data = night({ letters: [2], lightup: [2], jar: [0] })
+    expect(awardNames(data)).toEqual([['letters', 'Grandma’s Gang.'], ['father', 'Grandma’s Gang.']])
+    data.live.step = makeSteps(qs, true).findIndex(s => s.type === 'gates')
+    expect(comingUp(data)).toEqual(awardNames(data))
+    for (const a of awardsOf(night({ letters: [0], lightup: [0, 1, 3], jar: [3], snowball: [] }))) for (const [who, line] of a.lines) expect(clipFor(who, line), line).toBeTruthy()
+  })
+  it('opens them one at a time, and then they’re all open', () => {
+    const list = awardsOf(night({ letters: [1], jar: [0] }))
+    expect(awardsAt(list, 0).at).toBe(-1)
+    expect(awardsAt(list, 7000).at).toBe(0)
+    expect(awardsAt(list, awardsMs(list) - 1).at).toBe(1)
+    expect(awardsAt(list, awardsMs(list)).at).toBe(2)
   })
 })
 
@@ -86,14 +161,12 @@ describe('Memory Scroll', () => {
     revealed: Object.fromEntries(full.map(q => [q.id, true])), bets: { t1: 3, t2: 2 }, votes: {},
     answers: Object.fromEntries(full.map((q, n) => [q.id, { t1: { value: answerFor(q, right(n)) }, t2: { value: answerFor(q, false) } }])),
   })
-  it('has a line for every question that scored, and its points add up', () => {
-    const live = play(n => n % 3 > 0), data = { deck: full, live, ...cast }
+  it('adds up to exactly the team’s total, bets and the game master’s points included', () => {
+    const live = { ...play(n => n % 3 > 0), adjust: [{ team: 't1', points: 2, reason: 'singing' }] }, data = { deck: full, live, ...cast }
     for (const t of cast.teams) {
       const s = scrollOf(data, t)
-      const scored = full.filter(q => scoreQuestion(q, live.answers[q.id], cast.teams, {}, live.bets)[t.id] > 0)
-      expect(s.count).toBe(scored.length)
-      const lost = full.reduce((n, q) => n + Math.min(0, scoreQuestion(q, live.answers[q.id], cast.teams, {}, live.bets)[t.id]), 0)
-      expect(s.stops.flatMap(x => x.lines).reduce((n, l) => n + l.points, 0) + lost).toBe(totals(full, live, cast.teams).sum[t.id])
+      expect(s.stops.flatMap(x => x.lines).reduce((n, l) => n + l.points, 0)).toBe(totals(full, live, cast.teams).sum[t.id])
+      if (t.id === 't2') expect(s.stops.flatMap(x => x.lines).map(l => l.note)).toContain('You bet 2, and it got away')
     }
   })
   it('reads well for every kind of question', () => {

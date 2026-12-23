@@ -1,0 +1,37 @@
+/* Santa's Awards. The painting keeps its bottom 40% clear for the row of gifts. */
+.finale-title.small { top: 3.5% } .finale-title.small strong { font-size: calc(3.6 * var(--u)) }
+.awards .stage::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, transparent 30%, rgba(16,6,40,.5)); z-index: 0 }
+.award { position: absolute; left: 27%; right: 27%; top: 12%; height: 56%; z-index: 4; display: grid; justify-items: center }
+.award-stop { width: 100%; height: calc(4.4 * var(--u)); margin: 0; display: grid; place-content: center; text-align: center; line-height: 1; color: #FFF6E0; text-shadow: var(--glow); animation: fin-in .6s both }
+.gift { position: relative; width: var(--g); height: var(--g); --g: calc(8.4 * var(--u)) }
+.gift i { position: absolute; display: block }
+.gift-box { left: 6%; right: 6%; bottom: 0; height: 66%; border-radius: 4%; background: linear-gradient(90deg, transparent 41%, #A86A12 41%, #FFE08A 45%, #FFC94A 55%, #A86A12 59%, transparent 59%), linear-gradient(100deg, rgba(255,255,255,.28), transparent 35%, rgba(20,0,30,.3)), var(--paper); box-shadow: 0 .7vh 1.4vh rgba(10,0,30,.55) }
+.gift-lid { left: 0; right: 0; top: 18%; height: 19%; z-index: 1; border-radius: 5% / 16%; background: linear-gradient(90deg, transparent 42%, #A86A12 42%, #FFE9A8 46%, #FFC94A 54%, #A86A12 58%, transparent 58%), linear-gradient(rgba(255,255,255,.35), transparent 55%), var(--paper); box-shadow: 0 .3vh .6vh rgba(10,0,30,.4) }
+.gift-bow { left: 26%; right: 26%; top: 0; height: 21%; z-index: 2; background: radial-gradient(ellipse at 25% 55%, transparent 26%, #FFD96E 28% 58%, transparent 60%) left / 52% 100% no-repeat, radial-gradient(ellipse at 75% 55%, transparent 26%, #FFD96E 28% 58%, transparent 60%) right / 52% 100% no-repeat, radial-gradient(circle at 50% 70%, #E8A92A 14%, transparent 15%) }
+.award > .gift { --g: calc(20 * var(--u)); margin-top: calc(1.5 * var(--u)); animation: name-land .6s cubic-bezier(.2,1.5,.4,1) both }
+.award > .gift.shaking i { animation: gift-shake .5s .7s ease-in-out infinite }
+@keyframes gift-shake { 25% { transform: translateX(-1.5%) rotate(-1.6deg) } 75% { transform: translateX(1.5%) rotate(1.6deg) } }
+.award > .gift.open { animation: gift-sink .7s .1s ease-in both }
+@keyframes gift-sink { to { transform: translateY(40%) scale(.4); opacity: 0 } }
+.gift.open .gift-lid, .gift.open .gift-bow { animation: lid-off .7s cubic-bezier(.2,.8,.4,1) both }
+@keyframes lid-off { to { transform: translate(60%, -160%) rotate(50deg); opacity: 0 } }
+.award-won { position: absolute; inset: calc(4.8 * var(--u)) -9% 0; display: grid; grid-template-rows: 1fr calc(9 * var(--u)); justify-items: center }
+.award-won::before { content: ''; position: absolute; left: 50%; top: 42%; width: calc(46 * var(--u)); height: calc(46 * var(--u)); translate: -50% -50%; background: radial-gradient(closest-side, rgba(255,224,138,.6), transparent) }
+.award-mascots { position: relative; min-height: 0; width: 100%; display: flex; justify-content: center; align-items: flex-end; gap: calc(1.2 * var(--u)) }
+.award-names { position: relative; width: 100%; height: 100%; margin: 0; display: grid; place-content: center; text-align: center; line-height: 1; color: #FFE08A; text-shadow: var(--glow); animation: name-land .7s .1s cubic-bezier(.2,1.6,.4,1) both }
+.awards .presenter { position: absolute; left: 6.5%; right: auto; bottom: 31%; width: calc(15 * var(--u)); z-index: 5; animation: present-in .7s cubic-bezier(.2,1.2,.4,1) both }
+.awards .presenter.at-snowball { width: calc(19 * var(--u)) } .awards .presenter.at-tales, .awards .presenter.at-jar { width: calc(14 * var(--u)) }
+@keyframes present-in { from { opacity: 0; transform: translateX(calc(-16 * var(--u))) } }
+.awards .presenter .crier-bubble { width: calc(18 * var(--u)); box-sizing: border-box; margin-left: 0; font-size: calc(1.45 * var(--u)); text-align: center; text-wrap: balance }
+.award-row { position: absolute; left: 6%; right: 6%; bottom: 2.5%; z-index: 4; display: grid; grid-template-columns: repeat(var(--n), minmax(0, calc(12 * var(--u)))); justify-content: center; gap: calc(.7 * var(--u)); transition: bottom 1s }
+.award-row.finished { bottom: 9% }
+.award-small { display: grid; justify-items: center; align-content: end; gap: calc(.5 * var(--u)); transition: opacity .4s; animation: mascot-up .6s calc(1s + var(--i) * .3s) cubic-bezier(.2,1.5,.4,1) backwards }
+.award-small > .gift, .award-faces { height: calc(7.6 * var(--u)); --g: calc(7.6 * var(--u)) }
+.award-small.now > .gift { opacity: .25 }
+.award-faces { width: 100%; display: flex; justify-content: center; align-items: flex-end }
+.award-faces .finale-mascot { max-width: 60%; margin: 0 calc(-.6 * var(--u)); animation: mascot-up .6s cubic-bezier(.2,1.5,.4,1) backwards }
+.award-faces span { font-size: calc(5.4 * var(--u)); line-height: 1.2; color: #FFF6E0 }
+.award-tag { width: 100%; height: calc(3.1 * var(--u)); padding: 0 calc(.4 * var(--u)); box-sizing: border-box; display: grid; place-content: center; text-align: center; font-weight: 800; line-height: 1; color: #4a2a0c; border-radius: calc(.5 * var(--u)); background: linear-gradient(90deg, #E2BC64, #FBEBB8 50%, #E2BC64); box-shadow: 0 .4vh .8vh rgba(10,0,30,.5) }
+.told .award-tag { color: #8c1730 }
+.award-small small { width: 100%; text-align: center; font-size: calc(1.05 * var(--u)); font-weight: 700; line-height: 1.1; color: #FFF6E0; text-shadow: 0 0 .5em #1a0830, 0 0 .3em #1a0830 }
+@media (prefers-reduced-motion: reduce) { .gift.open { opacity: 0 } }

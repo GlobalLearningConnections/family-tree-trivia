@@ -7,13 +7,13 @@ import { useGame } from '../lib/useGame.js'
 import { current, goTo, skipIndex, backIndex, resting, canGoOn, firstStep } from '../lib/night.js'
 import { timeLeft, clueIndex } from '../lib/steps.js'
 import { clockHeld } from '../lib/clock.js'
-import { totals, trainOrder, leadersOf, scoreQuestion, winnersOf, pollTop, awards } from '../lib/score.js'
+import { totals, trainOrder, leadersOf, scoreQuestion, winnersOf, pollTop } from '../lib/score.js'
 import { STOPS, teamArt } from '../lib/challenges.js'
 import { useNow } from '../lib/useNow.js'
 import Garland from '../components/Garland.jsx'
 import Character from '../components/Character.jsx'
 import { STANDS } from '../components/HostStand.jsx'
-import { PAINTED } from '../lib/stopArt.js'
+import { PAINTED, stopArt } from '../lib/stopArt.js'
 import { HOSTS, SNEAK, BABY_ASK, GLOBE_ASK, PUFF_OPEN, PUFF_GASP, puffDuring, puffReveal, flashOpen, flashDuring, flashReveal, tillyOpen, tillyDuring, tillyReveal, helloOf, PIP_MAIL, PIP_KEY, figgyOpen, figgyYourTurn, figgyDuring, figgyReveal } from '../lib/hosts.js'
 import { singScore } from '../lib/songs.js'
 import { appOf, youtubeId, pauseSeconds } from '../lib/music.js'
@@ -31,7 +31,7 @@ import { sayable } from '../lib/castClips.js'
 import { rollLines, useCastLive } from '../lib/castLive.js'
 import { readingOf, ASKS_IN_BOX } from '../lib/reading.js'
 import { timeline, startedBy, sayMs } from '../lib/pace.js'
-import { listOf } from '../lib/finale.js'
+import { listOf, pointsText, GATHER_MS, VERDICT_MS } from '../lib/finale.js'
 import Soundtrack from '../components/Soundtrack.jsx'
 import { fetchMusic, musicOn, musicVolume, OVERTURE } from '../lib/soundtrack.js'
 import JoeCue from '../components/JoeCue.jsx'
@@ -42,6 +42,8 @@ import { gooseOn } from '../lib/goose.js'
 import RollUp from '../scenes/RollUp.jsx'
 import StoryTime from '../scenes/StoryTime.jsx'
 import { Rest, TrainHome, MailboxScene, GoldenKey, Gates, Party } from '../scenes/Finale.jsx'
+import { Verdict } from '../scenes/Verdict.jsx'
+import Awards, { AwardsCard } from '../scenes/Awards.jsx'
 import VillageNight, { OUT_MS } from '../scenes/VillageNight.jsx'
 import { choiceAt, mapClock, pickStop, chooseStop } from '../lib/chooseStop.js'
 import { isOpening, openingOf } from '../lib/opening.js'
@@ -56,7 +58,7 @@ import '../tv.css'
 import '../shop.css'
 
 const BASE = import.meta.env.BASE_URL
-const art = name => `${BASE}art/${name}.jpg`
+const art = name => (name.startsWith('stops/') ? stopArt(name.slice(6)) : `${BASE}art/${name}.jpg`)
 
 export default function Tv() {
   const { code } = useParams()
@@ -65,6 +67,7 @@ export default function Tv() {
   const [go, setGo] = useState(() => watching || showStarted())
   useCastLive(data, go && !watching)
   useMapClock(data, now, go && !watching)
+  useVerdict(data, now, go && !watching)
   useArrowKeys(data, go && !watching)
   useEffect(() => tellDesk(code.toUpperCase(), go), [code, go])
   useEffect(() => { fetchMusic() }, []) // ready before the click, so the show opens on the drums
@@ -110,6 +113,7 @@ export default function Tv() {
   const rolling = !goose && rollsUp(data) && (wait || step.type === 'stop')
   const part = rolling ? arrivalPart(step.stop ?? 'express', t) : 'inside'
   const talk = goose || step.type === 'intro' || (rolling && (wait || part !== 'inside')) ? null : lineFor(step, q, step.type === 'map' ? callsOut(data) : leadersOf(sum, teams))
+  const gathering = step.type === 'verdict' && t >= GATHER_MS // everybody comes running, to the drums
   const travelling = part === 'ride' ? ':ride' : ''
   const bg = FINALE_BG[step.grand && step.type] ?? (step.type === 'lobby' ? 'village' : ['rollcall', 'boarding'].includes(step.type) ? 'stops/express-2' : step.stop === 'snowball' && ['q', 'reveal'].includes(step.type) ? 'stops/snowball-in' : painted ? `stops/${step.stop}-${step.type === 'stop' || painted < 2 ? 1 : 2}` : stop?.art ?? 'village')
   return (
@@ -118,7 +122,7 @@ export default function Tv() {
       <Garland />
       <JoeCue say={data.say} />
       <NarratorCue on={narratorOn(data.game)} line={talk} id={`${data.game.code}:${data.live.step}:${data.live.at}`} wait={step.type === 'lobby' && musicOn(data.game) && musicVolume(data.game) > 0 ? OVERTURE : step.type === 'map' ? OUT_MS / 1000 : 0} />
-      <Soundtrack game={data.game} step={goose ? { type: 'q' } : travelling ? { type: 'train' } : wait ? { type: 'stop' } : step} q={goose ? null : q} id={`${data.live.step}:${data.live.at}${travelling}${goose ? ':goose' : ''}`} />
+      <Soundtrack game={data.game} step={goose ? { type: 'q' } : travelling ? { type: 'train' } : wait ? { type: 'stop' } : gathering ? { type: 'gather' } : step} q={goose ? null : q} id={`${data.live.step}:${data.live.at}${travelling}${goose ? ':goose' : gathering ? ':gather' : ''}`} />
       {goose ? <Goose key={data.live.geese} line={data.live.goose.line} /> : rolling
         ? <RollUp key={data.live.at} stop={stop ?? STOPS[0]} set={SCENES[step.stop]?.set} t={t} teams={step.type === 'lobby' ? [] : trainOrder(sum, teams)} game={data.game} wait={wait}>
           {step.stop === 'jar' && <SweetShopArrival data={data} stop={stop} t={t - insideAt('jar')} />}
@@ -138,6 +142,13 @@ function useMapClock(data, now, on) {
   const leave = !!c && c.go && !!c.picked
   useEffect(() => { if (stuck) pickStop(data, c.choices[Math.floor(Math.random() * c.choices.length)]) }, [stuck, at]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (leave) chooseStop(data, c.picked) }, [leave, at]) // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+// Once everybody has gathered, the TV goes on to the Golden Key by itself, so the name lands
+// with the orchestra. The host can press for it too.
+function useVerdict(data, now, on) {
+  const ready = on && !!data?.live && !isOpening(data) && current(data).step.type === 'verdict' && now - data.live.at >= VERDICT_MS && canDrive(data.game.code, data.game.settings)
+  useEffect(() => { if (ready) goTo(data, data.live.step + 1) }, [ready, data?.live?.at]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 // The computer's arrow keys (or a slide clicker) work like the remote's Next and Back, for a
@@ -166,7 +177,7 @@ function callsOut(data) {
 }
 
 // The painting behind each part of the finale (scenes/Finale.jsx).
-const FINALE_BG = { rest: 'village', home: 'stops/lightup-3', mailbox: 'stops/mailbox-1', key: 'stops/mailbox-1', gates: 'stops/northpole-1', northpole: 'stops/northpole-2', awards: 'stops/northpole-2' }
+const FINALE_BG = { rest: 'village', home: 'stops/lightup-3', mailbox: 'stops/mailbox-1', verdict: 'stops/mailbox-1', key: 'stops/mailbox-1', gates: 'stops/northpole-1', northpole: 'stops/northpole-2', awards: 'stops/northpole-2' }
 
 function Screen({ data, step, q, stop, sum, now }) {
   return (
@@ -184,8 +195,7 @@ function Screen({ data, step, q, stop, sum, now }) {
       {step.type === 'train' && <Train data={data} sum={sum} stop={stop} />}
       {!step.grand && ENDING[step.type]?.({ data, sum })}
       {step.grand && step.type !== 'awards' && <Safely key={step.type + data.live.at} instead={(ENDING[step.type] ?? ENDING.waiting)({ data, sum })}><Finale data={data} step={step} sum={sum} now={now} /></Safely>}
-      {step.type === 'awards' && <Awards data={data} />}
-      {(step.type === 'train' || (step.type === 'stop' && step.stop !== 'jar' && !SCENES[step.stop])) && <ScoreStrip teams={data.teams} sum={sum} />}
+      {step.type === 'awards' && <Safely key={data.live.at} instead={<AwardsCard data={data} />}><Awards data={data} t={now - data.live.at} /></Safely>}
     </>
   )
 }
@@ -205,6 +215,7 @@ function Finale({ data, step, sum, now }) {
     case 'rest': return <Rest />
     case 'home': return <TrainHome data={data} t={t} />
     case 'mailbox': return <MailboxScene data={data} pip={pip(PIP_MAIL)} />
+    case 'verdict': return <Verdict data={data} t={t} />
     case 'key': return <GoldenKey data={data} sum={sum} t={t} />
     case 'gates': return <Gates data={data} sum={sum} t={t} pip={pip(PIP_KEY)} />
     default: return <Party data={data} sum={sum} />
@@ -442,7 +453,7 @@ function Question({ q, data, now, reveal }) {
             <div key={t.id} className={`lock ${a?.locked ? 'on' : ''}`} style={{ borderColor: t.colour }}>
               <span className="dot" style={{ background: t.colour }} />{t.name}
               {!reveal && <span className="small">{a?.locked ? ' locked' : a ? ' thinking' : ''}</span>}
-              {reveal && <strong className={pts[t.id] > 0 ? 'plus' : ''}> {pts[t.id] > 0 ? `+${pts[t.id]}` : pts[t.id] < 0 ? pts[t.id] : ''}</strong>}
+              {reveal && <strong className={pts[t.id] > 0 ? 'plus' : ''}> {pts[t.id] > 0 ? '★' : pts[t.id] < 0 ? '✗' : ''}</strong>}
               {reveal && q.kind === 'number' && a && <span className="small"> ({a.value})</span>}
             </div>
           )
@@ -723,7 +734,6 @@ function StarResult({ q, team, votes }) {
   return (
     <div className="star-result">
       <span className="stars" aria-label={`${sc.avg.toFixed(1)} stars`}>{[1, 2, 3, 4, 5].map(k => <span key={k} className={k <= Math.round(sc.avg) ? 'on' : ''}>★</span>)}</span>
-      <strong>+{sc.points}</strong>
     </div>
   )
 }
@@ -843,7 +853,7 @@ function Train({ data, sum, stop }) {
         <p className="kicker">Leaving {stop?.place ?? 'the station'}. {next ? `Next stop: ${next.place}!` : 'All aboard!'}</p>
         <h1>{top.length > 2 ? `It's a ${top.length}-way tie for Conductor!` : top.length > 1 ? `${top.join(' and ')} are tied as Conductors!` : `${top[0]} are our Conductors!`}</h1>
         {data.live.trainTip
-          ? <p className="train-tip">🚂 The cars are in order of total points so far. Most points rides up front, fewest at the back.</p>
+          ? <p className="train-tip">🚂 The cars are in order of total points so far. Most points rides up front, fewest at the back. The scores stay secret until the end!</p>
           : <p className="train-go">Great job! Now, lead us to our next stop!</p>}
         <MagicTrain teams={order} sum={sum} game={data.game} />
       </div>
@@ -851,15 +861,14 @@ function Train({ data, sum, stop }) {
   )
 }
 
-function Mailbox({ data, sum }) {
-  const order = [...trainOrder(sum, data.teams)].reverse()
+function Mailbox({ data }) {
   return (
     <div className="tv-center with-pip">
       <div className="tv-card wide">
         <h1>The Enchanted Mailbox</h1>
         <p className="big">Every crew posts its Memory Scroll. The mailbox reads them one by one…</p>
         <div className="scrolls">
-          {order.map((t, i) => <div key={t.id} className="scroll" style={{ animationDelay: `${i * 1.2}s`, borderColor: t.colour }}><strong>{t.name}</strong><span>{sum[t.id]} lines</span></div>)}
+          {data.teams.map((t, i) => <div key={t.id} className="scroll" style={{ animationDelay: `${i * 1.2}s`, borderColor: t.colour }}><strong>{t.name}</strong></div>)}
         </div>
       </div>
       <PipBox line={data.game.preview?.arrive ? '' : PIP_MAIL} />
@@ -877,7 +886,8 @@ function KeyScene({ data, sum }) {
         <svg className="key" viewBox="0 0 120 60" aria-hidden="true"><circle cx="24" cy="30" r="18" fill="none" stroke="#FFC94A" strokeWidth="8" /><rect x="40" y="26" width="70" height="8" rx="3" fill="#FFC94A" /><rect x="88" y="34" width="8" height="14" fill="#FFC94A" /><rect x="100" y="34" width="8" height="10" fill="#FFC94A" /></svg>
         <p className="kicker">The Golden Key goes to</p>
         <h1>{winners.map(t => t.name).join(' and ')}!</h1>
-        <p className="big">Pip turns it in the gates…</p>
+        <p className="big">{pointsText(best ?? 0)}{winners.length > 1 ? ' each' : ''}</p>
+        <p>{top.filter(t => !winners.includes(t)).map(t => `${t.name} ${sum[t.id]}`).join(' · ')}</p>
       </div>
       <PipBox line={PIP_KEY} />
     </div>
@@ -904,33 +914,8 @@ function NorthPole({ data, sum }) {
   )
 }
 
-function Awards({ data }) {
-  const list = awards(data.deck, data.live, data.teams)
-  const name = id => data.teams.find(t => t.id === id)?.name
-  return (
-    <div className="tv-center">
-      <div className="tv-card wide">
-        <h1>Time to open presents!</h1>
-        <div className="presents">
-          {list.map((a, i) => (
-            <div key={a.title} className="present" style={{ animationDelay: `${i * 2.5}s` }}>
-              <div className="box" style={{ animationDelay: `${i * 2.5}s` }} aria-hidden="true" />
-              <div className="inside" style={{ animationDelay: `${i * 2.5 + 0.8}s` }}><strong>{a.title}</strong><span>{(a.teams ?? [a.team]).length > 3 ? `${a.teams.length} teams` : listOf((a.teams ?? [a.team]).map(name))}</span><span className="small">{a.note}</span></div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function ScoreStrip({ teams, sum }) {
-  const order = trainOrder(sum, teams)
-  return <div className="scorestrip">{order.map(t => <span key={t.id} style={{ borderColor: t.colour }}><span className="dot" style={{ background: t.colour }} />{t.name} <strong>{sum[t.id]}</strong></span>)}</div>
-}
-
 function FixLog({ live, teams, now }) {
   const recent = (live.adjust ?? []).filter(a => now - a.at < 12000)
   if (!recent.length) return null
-  return <div className="fixlog">{recent.map(a => <div key={a.at}>Game master: +{a.points} to {teams.find(t => t.id === a.team)?.name} for {a.reason}</div>)}</div>
+  return <div className="fixlog">{recent.map(a => <div key={a.at}>The game master gave {teams.find(t => t.id === a.team)?.name} extra points for {a.reason}</div>)}</div>
 }

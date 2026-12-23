@@ -8,17 +8,18 @@ import { goTo } from './night.js'
 import { now } from './clock.js'
 import { storyTimes } from './crier.js'
 import { helloMs } from './reading.js'
+import { SCROLLS, VERDICT_MS, isIn, nextLabel } from './finale.js'
+import { awardsOf, awardsMs } from './awards.js'
 import { answerFor, voteFor, ourTeamOf, theOthers } from './preview.js'
 
 // Shortest time each screen stays up. It also waits for whoever is talking to finish.
-const SHOW = { lobby: 9000, boarding: 24000, intro: 53000, stop: 7000, reveal: 7000, train: 9000, mailbox: 9000, key: 10000, gates: 17000, northpole: 14000, awards: 14000 }
+const SHOW = { lobby: 9000, boarding: 24000, intro: 53000, stop: 7000, reveal: 7000, train: 9000, mailbox: 9000, verdict: VERDICT_MS + 4000, key: 13000, gates: 17000, northpole: 14000 }
 // Some browsers never notice a voice has finished, so an answer doesn't wait long for one.
 const longestWait = step => (step.type === 'reveal' ? 8000 : 40000)
 // Two teams board seven seconds apart. A big family's teams come quicker.
 export const boardGap = teams => Math.min(7000, 42000 / teams)
 export const showFor = (step, q, teams) => step.type === 'rollcall' ? 2500 + teams * 8000 + 1500
   : step.type === 'boarding' ? Math.max(SHOW.boarding, 10000 + teams * boardGap(teams))
-  : step.type === 'mailbox' ? Math.max(SHOW.mailbox, 4000 + teams * 1000) // one scroll at a time
   : step.type === 'stop' && step.stop === 'jar' ? ARRIVE_MS + 1500
   : step.type === 'reveal' && q?.kind === 'sing' ? 14500 : step.type === 'reveal' && q?.stop === 'lightup' ? 5000 : SHOW[step.type] ?? 8000
 
@@ -71,6 +72,9 @@ function type(frame, value) {
 // The very latest state, for checks made a moment after a tap.
 const liveNow = previewLive
 
+// What the button on a team's phone says at the mailbox.
+export const DROP = 'Drop our scroll in the mailbox'
+
 // One look at the round, a few times a second. `once(name, fn)` does something a single
 // time per screen. Returns 'ready' when the train is in and the round can begin, and 'done'
 // when the last screen has had its time.
@@ -100,11 +104,18 @@ export function runTick({ data, steps, step, q, i, end, quiet, once, gm, phone }
       const at = readyAt(step.stop ?? 'express')
       return t > at && (quiet || t > at + 6000) ? 'ready' : undefined
     }
+    // Every team drops its scroll. The phone on show looks through its own first.
+    if (step.grand && step.type === 'mailbox') {
+      them.forEach((x, k) => { if (t > 5000 + k * 1500) once('drop ' + x.id, () => vote(code, SCROLLS, x.members[0], 'in')) })
+      if (t > 7000) once('look', () => phone?.contentDocument?.querySelector('[aria-label="Next page"]')?.click())
+      if (t > 12000 && !isIn(data.live, us)) once('drop us', () => tap(phone, x => x === DROP) || vote(code, SCROLLS, me, 'in'))
+      if (t < 17000 || !isIn(data.live, us)) return
+    }
     const singNext = q?.kind === 'sing' && steps[i + 1]?.type === 'q'
-    const need = rolls ? readyAt(step.stop) + 1500 : showFor(step, q, data.teams.length)
+    const need = rolls ? readyAt(step.stop) + 1500 : step.type === 'awards' ? awardsMs(awardsOf(data)) + 6000 : showFor(step, q, data.teams.length)
     if (t < need || (!singNext && !quiet && t < need + longestWait(step))) return
     if (i >= end) return 'done'
-    return void next('Next')
+    return void next(nextLabel(step))
   }
 
   if (q.kind === 'sing') return singing({ data, q, t, once, press, next, phone })

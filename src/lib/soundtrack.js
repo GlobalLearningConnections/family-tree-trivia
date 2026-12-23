@@ -44,11 +44,13 @@ export function sceneFor(step, q) {
     case 'home': case 'train': return ride(1, { cue: departure, train: 1 })
     // The narrator speaks first on these two, and the orchestra lands as he finishes.
     case 'key': return grand(0.9, { cue: slam - 3 })
+    case 'gather': return grand(0.9, { cue: top }) // the drums, all the way to the key
     case 'gates': return grand(0.9, { train: 1 }) // the winners drive the train through
     case 'northpole': return grand(0.9, { cue: finale - 6.5 })
     case 'awards': return grand(0.55)
     case 'rollcall': case 'boarding': case 'intro': return ride(0.35)
     case 'mailbox': return ride(0.4)
+    case 'verdict': return ride(0.25)
     case 'map': case 'stop': return ride(0.45)
     default: return ride(0.35)
   }

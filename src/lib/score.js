@@ -87,32 +87,3 @@ export function trainRole(sum, order, i) {
   if (pts(i) === pts(0)) return 'Conductor'
   return i === order.length - 1 && pts(i) < pts(i - 1) ? 'Caboose' : null
 }
-
-// Prizes opened as presents at the end.
-export function awards(deck, live, teams) {
-  const { sum, byStop } = totals(deck, live, teams)
-  const order = trainOrder(sum, teams)
-  const out = []
-  if (order[0]) out.push({ title: 'Keepers of the Golden Key', team: order[0].id, teams: leadersOf(sum, teams).map(t => t.id), note: `${sum[order[0].id]} points` })
-  const stopWins = {}
-  for (const pts of Object.values(byStop)) {
-    const max = Math.max(...Object.values(pts))
-    if (max > 0) for (const [t, v] of Object.entries(pts)) if (v === max) stopWins[t] = (stopWins[t] ?? 0) + 1
-  }
-  const conductor = Object.entries(stopWins).sort((a, b) => b[1] - a[1])[0]
-  if (conductor) out.push({ title: 'Best Conductor', team: conductor[0], note: `won ${conductor[1]} stops` })
-  const ranks = live.history ?? []
-  if (ranks.length >= 2) {
-    const first = ranks[0], last = ranks[ranks.length - 1]
-    const jump = teams.map(t => ({ t: t.id, j: first.order.indexOf(t.id) - last.order.indexOf(t.id) })).sort((a, b) => b.j - a.j)[0]
-    if (jump?.j > 0) out.push({ title: 'Comeback Caboose', team: jump.t, note: `climbed ${jump.j} places` })
-  }
-  const close = {}
-  for (const q of deck.filter(q => q.kind === 'number' && live.revealed?.[q.id])) {
-    const p = scoreQuestion({ ...q, bet: false }, live.answers?.[q.id], teams)
-    for (const [t, v] of Object.entries(p)) if (v > 0) close[t] = (close[t] ?? 0) + 1
-  }
-  const guess = Object.entries(close).sort((a, b) => b[1] - a[1])[0]
-  if (guess) out.push({ title: 'Best Guessers', team: guess[0], note: `closest ${guess[1]} times` })
-  return out.reverse() // biggest prize opened last
-}

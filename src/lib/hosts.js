@@ -30,7 +30,30 @@ export const TREE_ASK = 'Put these people in order, with the oldest at the top.'
 
 // Pip keeps the Enchanted Mailbox, and lets the winners into the North Pole.
 export const PIP_MAIL = 'Post your scrolls, dear friends. If you remembered well, the North Pole will open.'
+// He thinks very hard about who won, then calls everybody in (scenes/Verdict.jsx).
+export const PIP_THINK = [
+  'Every scroll is in. Quiet please, everyone. This is my serious face.',
+  'Hmm. Yes. Hmm. Oh, this one smells of gingerbread.',
+  'I have counted on my fingers. I have counted on my toes. I had to borrow some toes.',
+  'My goodness. I know who saved Christmas. Everybody, come quickly.',
+]
 export const PIP_KEY = 'The key fits. The gates of the North Pole are open.'
+
+// Santa's Awards: each stop's own character says who won their round (lib/awards.js). `ms` is
+// how long they take to say `lead`, and `none` is for a round where nobody scored.
+export const AWARDS = {
+  letters: { who: 'letters', ms: 3800, lead: 'Hoo-hoo. The finest letter readers in the village are...', none: 'Nobody knew the handwriting. Back in the mailbag it goes.' },
+  lightup: { who: 'lightup', ms: 3000, lead: 'My lamps burn brightest tonight for...', none: 'Not one lamp was lit. We shall sit cosily in the dark.' },
+  trim: { who: 'trim', ms: 3100, lead: 'The best tree trimmers in my whole forest are...', none: 'Nobody got the tree right. I will fix it myself, as usual.' },
+  tales: { who: 'tales', ms: 4400, lead: 'Oyez, oyez. My tall tales could not fool...', none: 'I fooled every one of you. The prize is mine.' },
+  jar: { who: 'jar', ms: 3600, lead: 'The sweetest guessers in my shop are...', none: 'Nobody guessed my sweets. More for me, dears.' },
+  portraits: { who: 'portraits', ms: 3400, lead: 'The sharpest eyes in my studio belong to...', none: 'Nobody knew the babies. I blame the bonnets.' },
+  globe: { who: 'globe', ms: 2600, lead: 'Nobody sees through a snowstorm like...', none: 'Nobody saw through the snow. I shook it too hard.' },
+  carols: { who: 'carols', ms: 3400, lead: 'Bravissimo. The finest voices of the night are...', none: 'Nobody sang. The silence was lovely.' },
+  snowball: { who: 'flip', ms: 4000, lead: 'Flop, the envelope. The midnight snowball goes to...', none: 'Nobody caught the snowball. It hit Flop.' },
+}
+export const AWARD_TIE = 'It is a tie.'
+export const AWARD_BIG_TIE = 'It is a tie, and a big one.'
 
 // Conductor Orion, while everybody finds a seat and joins the game (lib/opening.js).
 export const ORION = {
