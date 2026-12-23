@@ -2,8 +2,8 @@
 // character says welcome, and everyone walks in while Father Christmas explains the round.
 // Times are in ms from the start of the screen, and match scenes/rollup.css.
 //
-// The run-throughs on each stop's page always play it. On game night it's only on when
-// settings.trainArrives is, and otherwise every stop arrives just as it did before.
+// The run-throughs on each stop's page always play it. So does game night, unless
+// settings.trainArrives is switched off: then the round starts with the shorter arrival.
 import { HELLO, PIP_MAIL, PIP_KEY, figgyReveal, flashOpen, tillyOpen } from './hosts.js'
 import { ROLL_OPEN, timeline } from './pace.js'
 import { ARRIVE_MS } from './sweetShop.js'
@@ -12,7 +12,10 @@ export const RIDE_MS = 6000 // the train crossing the village
 export const HELLO_MS = 2600 // after pulling in, before the character speaks
 const RULES_FROM = 1000 // walking in, before Father Christmas starts (Arrive shows them as he does)
 
-export const trainArrives = game => !!(game?.preview?.arrive || game?.settings?.trainArrives)
+export const trainArrives = game => !!game?.preview?.arrive || game?.settings?.trainArrives !== false
+// A game that started without it keeps the short arrivals to the end: its characters say
+// their hello at the first question instead, and mustn't say it twice.
+export const rollsUp = ({ game, deck }) => trainArrives(game) && !deck?.some(q => q.first)
 
 // What each character says as the train pulls in: lines already recorded in their voice.
 // Miss Puff says hers inside her shop, once everyone is through the door.

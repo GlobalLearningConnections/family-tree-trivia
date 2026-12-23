@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync, existsSync } from 'node:fs'
-import { WELCOME, RIDE_MS, trainArrives, arrivalPart, insideAt, readyAt } from './arrival.js'
+import { WELCOME, RIDE_MS, trainArrives, rollsUp, arrivalPart, insideAt, readyAt } from './arrival.js'
 import { HOW_TO_PLAY } from './howToPlay.js'
 import { clipFor } from './castClips.js'
 import { stopPictures } from './stopArt.js'
@@ -9,10 +9,14 @@ import { buildDeck } from './deck.js'
 import { helloOf } from './hosts.js'
 
 describe('the train rolling up to a stop', () => {
-  it('stays off on game night unless it is switched on', () => {
-    expect(trainArrives({ settings: {} })).toBe(false)
-    expect(trainArrives({ settings: { trainArrives: true } })).toBe(true)
-    expect(trainArrives({ settings: {}, preview: { arrive: true } })).toBe(true)
+  it('is on for game night unless it is switched off, and always on in the run-throughs', () => {
+    expect(trainArrives({ settings: {} })).toBe(true)
+    expect(trainArrives({ settings: { trainArrives: false } })).toBe(false)
+    expect(trainArrives({ settings: { trainArrives: false }, preview: { arrive: true } })).toBe(true)
+  })
+  it('never starts halfway through a game that began without it', () => {
+    expect(rollsUp({ game: { settings: {} }, deck: [{ first: true }, {}] })).toBe(false)
+    expect(rollsUp({ game: { settings: {} }, deck: [{ greeted: true }, {}] })).toBe(true)
   })
   it('rides, says hello, then goes inside, at every stop', () => {
     for (const { id } of STOPS) {
@@ -32,7 +36,7 @@ describe('the train rolling up to a stop', () => {
     const players = ['Ann', 'Bo', 'Cy', 'Di', 'Ed'].map((name, i) => ({ id: 'p' + i, name, age: String(20 + i * 7), profile: {} }))
     const settings = { stops: { trim: { on: true, count: 2 } } }
     const first = settings => buildDeck({ game: { family: 'X', settings }, players, subs: [] }, 3)[0]
-    const before = first(settings), after = first({ ...settings, trainArrives: true })
+    const before = first({ ...settings, trainArrives: false }), after = first(settings)
     expect(helloOf(before).length).toBe(1)
     expect(helloOf(after).length).toBe(0)
     expect(after.seconds).toBeLessThan(before.seconds)

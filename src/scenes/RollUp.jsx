@@ -41,7 +41,7 @@ export default function RollUp({ stop, set, t, teams, game, wait, children }) {
   return (
     <div className="scene-set roll-up walk-in">
       <div className="stage"><img src={outside(id)} alt="" /></div>
-      <p className="arrive-rules">{stop.what}</p>
+      <p className="arrive-rules">{stop.what}{id === 'snowball' && game.settings?.bet !== false && <strong> Place your bet on your phones now!</strong>}</p>
       <div className={`crier-box at-${id}`}>{ready && <Ready />}{STANDS[id]()}</div>
     </div>
   )

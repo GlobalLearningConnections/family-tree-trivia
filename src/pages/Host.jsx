@@ -570,8 +570,8 @@ function CoHost({ code, game }) {
       </label>
       <div style={{ marginTop: 10 }}><MusicControls code={code} game={game} /></div>
       <label className="row" style={{ gap: 10, alignItems: 'center', marginTop: 10 }}>
-        <input type="checkbox" checked={!!game?.settings?.trainArrives} onChange={e => updateGame(code, { settings: { trainArrives: e.target.checked } })} style={{ width: 22, height: 22 }} />
-        <span><strong>🚂 The train rolls up at every stop</strong> <span className="small muted">(like on the stop pages: a ride through the village and a hello first, about 10 seconds more per stop. Set it before you start the game)</span></span>
+        <input type="checkbox" checked={game?.settings?.trainArrives !== false} onChange={e => updateGame(code, { settings: { trainArrives: e.target.checked } })} style={{ width: 22, height: 22 }} />
+        <span><strong>🚂 The train rolls up at every stop</strong> <span className="small muted">(like on the stop pages: a ride through the village and a hello before each round, about 10 seconds more per stop. Set it before you start the game)</span></span>
       </label>
       <label className="row" style={{ gap: 10, alignItems: 'center', marginTop: 10 }}>
         <input type="checkbox" checked={!!game?.settings?.helperControls} onChange={e => updateGame(code, { settings: { helperControls: e.target.checked } })} style={{ width: 22, height: 22 }} />
