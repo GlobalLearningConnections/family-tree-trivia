@@ -1,7 +1,7 @@
 import { useRef, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useGame } from '../lib/useGame.js'
-import { answer, vote, placeBet } from '../lib/store.js'
+import { answer, vote, placeBet, teamPick, now as clockNow } from '../lib/store.js'
 import { current } from '../lib/night.js'
 import { getNote, setNote, removeNote } from '../lib/demoStore.js'
 import { timeLeft, clueIndex } from '../lib/steps.js'
@@ -10,7 +10,11 @@ import { teamOf } from '../lib/teams.js'
 import { isAway, playing } from '../lib/family.js'
 import { STOPS } from '../lib/challenges.js'
 import { useNow } from '../lib/useNow.js'
-import { choiceAt } from '../lib/chooseStop.js'
+import { choiceAt, mapClock } from '../lib/chooseStop.js'
+import { openingOf, isOpening } from '../lib/opening.js'
+import { pieceOf } from '../lib/villageMap.js'
+import JoinOpening, { Nudge } from '../opening/JoinOpening.jsx'
+import '../components/chooser.css'
 import { FinalePhone } from '../components/MemoryScroll.jsx'
 import Garland from '../components/Garland.jsx'
 
@@ -25,6 +29,8 @@ export default function Play() {
   if (data === undefined) return <div className="scene" />
   if (!data) return <Shell><div className="paper">No game with code {code}.</div></Shell>
   const me = data.players.find(p => p.id === meId)
+  const pickMe = id => { if (id) setNote(KEY(code), id); else removeNote(KEY(code)); setMeId(id) }
+  if (openingOf(data) && (isOpening(data) || !me)) return <JoinOpening data={data} me={me} pickMe={pickMe} now={now} />
   if (!me) {
     const list = playing(data.players).filter(p => !p.noPhone && p.name.toLowerCase().includes(find.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name))
     return (
@@ -35,16 +41,17 @@ export default function Play() {
           <input aria-label="Find your name" placeholder="Type your name" value={find} onChange={e => setFind(e.target.value)} />
           <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
             {data.players.some(isAway) && list.length === 0 && <p className="small">Can't find your name? Ask your game master to mark you as coming.</p>}
-            {list.map(p => <button key={p.id} className="btn ghost" onClick={() => { setNote(KEY(code), p.id); setMeId(p.id) }}>{p.name}</button>)}
+            {list.map(p => <button key={p.id} className="btn ghost" onClick={() => pickMe(p.id)}>{p.name}</button>)}
           </div>
         </div>
       </Shell>
     )
   }
   const team = teamOf(data.teams, me.id)
-  const switchMe = () => { removeNote(KEY(code)); setMeId(null) }
+  const switchMe = () => pickMe(null)
   return (
     <Shell colour={team?.colour}>
+      <Nudge data={data} team={team} now={clockNow()} />
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <div><strong style={{ fontSize: 20 }}>{me.name}</strong>{team && <div className="small"><span className="dot" style={{ background: team.colour, display: 'inline-block', width: 12, height: 12, borderRadius: 99, marginRight: 6 }} />Team {team.name}</div>}</div>
         <button className="btn small ghost" style={{ background: 'var(--paper)' }} onClick={switchMe}>Not you?</button>
@@ -70,7 +77,7 @@ function Live({ data, me, team, now }) {
   if (!team) return <div className="paper" style={{ marginTop: 12 }}>{isAway(me) ? 'You’re marked as not coming tonight. If you’re here, ask your game master to put you on a team.' : 'You’re watching! You aren’t on a team, so enjoy the show.'}</div>
   if (step.type === 'stop' && step.stop === 'snowball' && data.game.settings.bet) return <Bet data={data} team={team} sum={sum} />
   if ((step.type === 'q' || step.type === 'reveal') && q) return <Answer key={q.id} data={data} q={q} me={me} team={team} now={now} reveal={step.type === 'reveal'} />
-  if (step.type === 'map') return <Choosing data={data} team={team} />
+  if (step.type === 'map' || (step.type === 'intro' && data.live.chooser === team.id)) return <Choosing data={data} team={team} early={step.type === 'intro'} />
   if (step.grand) return <FinalePhone data={data} step={step} team={team} sum={sum} now={now} />
   const order = trainOrder(sum, data.teams)
   const place = order.findIndex(t => t.id === team.id)
@@ -85,15 +92,28 @@ function Live({ data, me, team, now }) {
   )
 }
 
-// The village map is on the TV. The team that won says where to go next, and the host taps it.
-function Choosing({ data, team }) {
+// The team that won picks the next stop here. Before the first round it's the first crew
+// aboard, who can choose while everyone hears how to play.
+function Choosing({ data, team, early }) {
   const { choices, picked, chooser, final } = choiceAt(data)
+  const clock = mapClock(data, clockNow())
   const next = STOPS.find(s => s.id === picked)
-  const ours = chooser?.team.id === team.id && !final && choices.length > 1
+  const ours = data.live.chooser === team.id && !final && choices.length > 1
+  if (ours && (early || clock.open)) return (
+    <div className="paper choose-mine" style={{ marginTop: 12 }}>
+      {!early && <div className={`choose-clock${clock.left <= 3 ? ' hurry' : ''}`} role="timer" aria-label={`${clock.left} seconds left`}>{clock.left}</div>}
+      <h2>{early ? 'You were first aboard!' : 'Your team chooses!'}</h2>
+      <p style={{ fontSize: 19, margin: '0 0 10px' }}>{next ? `${next.name} is next. Tap another to change it.` : 'Where should the train go next?'}</p>
+      <div className="chooser-grid">
+        {STOPS.filter(s => choices.includes(s.id)).map(s => (
+          <button key={s.id} type="button" aria-pressed={picked === s.id} onClick={() => teamPick(data.game.code, team.id, s.id)}><i style={pieceOf(s.id)} /><strong>{s.name}</strong></button>
+        ))}
+      </div>
+    </div>
+  )
   return (
     <div className="paper" style={{ marginTop: 12, textAlign: 'center' }}>
-      <h2>{next ? `Next stop: ${next.name}` : ours ? 'Your team chooses!' : choices.length ? `${chooser.team.name} are choosing` : 'The village is dark'}</h2>
-      {ours && !next && <p style={{ fontSize: 20 }}>Where should the train go next? Agree on a building and shout it out!</p>}
+      <h2>{next ? `Next stop: ${next.name}` : choices.length ? `${chooser.team.name} are choosing` : 'The village is dark'}</h2>
       <p className="muted">Eyes on the TV!</p>
     </div>
   )

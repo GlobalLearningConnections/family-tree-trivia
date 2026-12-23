@@ -1,7 +1,8 @@
 // Browser-only store: everything lives in this browser, with tabs kept in sync.
 // Used for tests and when no online database is set up.
 import { defaultStops } from './challenges.js'
-import { ops, liveOps, uid, newPlayer, newSub, freshLive } from './ops.js'
+import { ops, liveOps, uid, newPlayer, newSub, freshLive, nameTaken, fingerprint } from './ops.js'
+import { hostKey } from './keys.js'
 import { now } from './clock.js'
 import { isDemo, readDemo, writeDemo, addDemo } from './demoStore.js'
 
@@ -78,7 +79,8 @@ export const removeLink = async (code, id) => mutate(code, ops.removeLink(id))
 export const saveSub = async (code, sub) => mutate(code, ops.saveSub(sub.id ? sub : newSub(sub, now()), now()))
 export const removeSub = async (code, id) => mutate(code, ops.removeSub(id))
 export const setTeams = async (code, teams) => mutate(code, ops.setTeams(teams))
-export const startNight = async (code, deck) => mutate(code, g => { g.deck = deck; g.live = freshLive(now()) })
+export const startNight = async (code, deck, extra = {}) => mutate(code, g => { g.deck = deck; g.live = { ...freshLive(now()), ...extra } })
+export const saveDeck = async (code, deck) => mutate(code, ops.setDeck(deck))
 export const isRunning = async code => !!read(code)?.live
 
 // Invite links: everything a player's link may see.
@@ -106,7 +108,19 @@ export const setLive = async (code, patch) => mutateLive(code, liveOps.patch(pat
 export const answer = async (code, qid, teamId, value, extra = {}) => mutateLive(code, liveOps.answer(qid, teamId, value, extra, now()))
 export const vote = async (code, qid, playerId, optionId) => mutateLive(code, liveOps.vote(qid, playerId, optionId))
 export const placeBet = async (code, teamId, n) => mutateLive(code, liveOps.bet(teamId, n))
-export const board = async (code, teamId, patch) => mutateLive(code, liveOps.board(teamId, patch, now()))
+export const board = async (code, teamId, patch) => {
+  if (nameTaken(read(code)?.live, teamId, patch)) return false
+  mutateLive(code, liveOps.board(teamId, patch, now()))
+  return true
+}
+export async function claim(code, ticket) {
+  const pass = await fingerprint(ticket)
+  if (read(code)?.live?.opening?.pass !== pass) return null
+  mutateLive(code, liveOps.claim(now()))
+  return read(code).hostKey ?? hostKey(code)
+}
+export const join = async (code, playerId, here = true) => mutateLive(code, liveOps.join(playerId, here, now()))
+export const teamPick = async (code, teamId, stop) => mutateLive(code, liveOps.teamPick(teamId, stop, now()))
 export const adjustScore = async (code, team, points, reason) => mutateLive(code, liveOps.adjust({ team, points, reason, at: now() }))
 
 export const saveState = () => 'saved'

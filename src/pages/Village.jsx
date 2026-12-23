@@ -5,10 +5,13 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import { useAccount, openedGroup, canLogIn, myPage } from '../lib/account.js'
 import { useGame } from '../lib/useGame.js'
-import { isHost, canDrive } from '../lib/store.js'
+import { isHost, canDrive, onPhone } from '../lib/store.js'
 import { STOPS } from '../lib/challenges.js'
 import { stopPictures } from '../lib/stopArt.js'
-import { readiness, startFresh } from '../lib/start.js'
+import { readiness } from '../lib/start.js'
+import { beginOpening, isOpening, playersOf } from '../lib/opening.js'
+import { isRunning, now } from '../lib/store.js'
+import { startShow } from '../lib/tvSession.js'
 import { BUILDINGS, KEEPERS, STATION_BUTTON, MAP_W, MAP_H, MAP_ART, placeOf, pieceOf, signOf } from '../lib/villageMap.js'
 import Keeper from '../components/Keeper.jsx'
 import Snowfall from '../components/Snowfall.jsx'
@@ -41,7 +44,7 @@ function HostVillage({ code }) {
   return (
     <>
       <Map family={data.game.family} to={s => `/host/${code}/stops/${s.id}`}
-        station={canDrive(code, data.game.settings) && <button type="button" onClick={() => setAsking(true)}><Play />{data.live ? 'Back to the game' : 'Start the game'}</button>} />
+        station={canDrive(code, data.game.settings) && <button type="button" onClick={() => setAsking(true)}><Play />Start a new game</button>} />
       {asking && <StartBox data={data} onClose={() => setAsking(false)} />}
     </>
   )
@@ -144,52 +147,67 @@ function Box({ label, onClose, children }) {
   )
 }
 
-// Always one more step, so nobody starts the real game by accident.
+// Pressing "Start a new game" goes straight to the host's QR code, unless a game is already
+// going: then it asks first, so nobody wipes the real one by accident.
 function StartBox({ data, onClose }) {
   const nav = useNavigate()
   const { code } = data.game
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const { ready, noCaptain } = readiness(data)
-  // The last step of Teams and start is where a game is started over.
-  const teamsPage = useCallback(step => { try { localStorage.setItem('ftt:draft:teamsStep:' + code, step) } catch { /* private mode */ } nav(`/host/${code}/teams`) }, [code, nav])
-  async function start() {
+  const [over, setOver] = useState(false)
+  // Left at the very first screen, there's nothing to lose. From another day, starting again
+  // is what they most likely want.
+  const going = !!data.live && !over && (isOpening(data) || data.live.step > 0)
+  const today = going && now() - data.live.at < 6 * 3600e3
+  const phone = onPhone()
+  const few = playersOf(data).length < 2, noQuestions = !readiness(data).questions
+  const back = useCallback(() => { if (!phone) startShow(); nav(phone ? `/gm/${code}` : `/tv/${code}`) }, [phone, nav, code])
+  async function start(sure) {
+    // The click that starts it also switches on the sound and fills the screen.
+    startShow()
     setBusy(true); setErr('')
     try {
-      // Found one already running: this box changes to say so.
-      if (await startFresh(data) === 'started') nav(`/gm/${code}`)
-    } catch (e) { console.warn(e); setErr("That didn't go through. Check your internet and try again.") }
-    setBusy(false)
+      // Another device may have started one since this page last heard.
+      if (!sure && !data.live && await isRunning(code)) return setBusy(false)
+      await beginOpening(data)
+      nav(`/tv/${code}`)
+    } catch (e) { console.warn(e); setErr("That didn't go through. Check your internet and try again."); setBusy(false) }
   }
-  if (data.live && !busy) return (
-    <Box label="Back to the game" onClose={onClose}>
-      <h2>Game night is already going</h2>
-      <p>Carry on right where you left off. Nothing is lost.</p>
+  if (few || noQuestions) return (
+    <Box label="Not ready yet" onClose={onClose}>
+      <h2>{few ? 'Add your family first' : 'No questions yet'}</h2>
+      <p>{few ? 'The game needs at least two players.' : 'The questions come from what your family sends in.'}</p>
       <div className="row">
-        <button type="button" className="btn ghost" onClick={() => teamsPage(5)}>Start over instead</button>
-        <button type="button" className="btn gold" onClick={() => nav(`/gm/${code}`)}>Back to the game</button>
+        <button type="button" className="btn ghost" onClick={onClose}>Back to the village</button>
+        <button type="button" className="btn gold" onClick={() => nav(`/host/${code}/${few ? 'people' : 'invites'}`)}>{few ? 'Add people' : 'Invite the family'}</button>
       </div>
     </Box>
   )
-  if (!ready) return (
-    <Box label="Not ready yet" onClose={onClose}>
-      <h2>The teams aren't ready yet</h2>
-      <p>Put everyone on a team first, then the train can leave.</p>
+  if (going && !busy) return (
+    <Box label="A game is already going" onClose={onClose}>
+      <h2>{today ? 'A game is already going' : 'There’s an older game here'}</h2>
+      <p>{isOpening(data) ? 'It was still being set up.' : today ? 'Carry on right where you left off, or start again from the beginning.' : 'It was never finished. A new game starts from the beginning.'}</p>
       <div className="row">
-        <button type="button" className="btn ghost" onClick={onClose}>Back to the village</button>
-        <button type="button" className="btn gold" onClick={() => teamsPage(4)}>Go to Teams</button>
+        <button type="button" className={`btn ${today ? 'ghost' : 'gold'}`} onClick={() => setOver(true)}>Start a new game</button>
+        <button type="button" className={`btn ${today ? 'gold' : 'ghost'}`} onClick={back}>{today ? 'Back to the game' : 'Open the old one'}</button>
       </div>
+    </Box>
+  )
+  if (phone) return (
+    <Box label="Start on the computer" onClose={onClose}>
+      <h2>Start on the computer</h2>
+      <p>Open this village on the computer that goes on the TV, and press Start a new game there. This phone can be the remote.</p>
+      <div className="row"><button type="button" className="btn gold" onClick={onClose}>Got it</button></div>
     </Box>
   )
   return (
-    <Box label="Start game night?" onClose={onClose}>
-      <h2>Start game night?</h2>
-      <p>This starts the real game on the TV for everyone.</p>
-      {noCaptain > 0 && <p className="warn-line">{noCaptain} {noCaptain === 1 ? 'team has' : 'teams have'} no captain yet.</p>}
+    <Box label="Start a new game" onClose={onClose}>
+      <h2>{over ? 'Start again from the beginning?' : 'Start a new game?'}</h2>
+      <p>{over ? 'The scores and answers so far will be gone. Your family, their facts and the teams stay.' : 'All you need is this computer and your phone.'}</p>
       {err && <p role="alert" className="form-err">{err}</p>}
       <div className="row">
         <button type="button" className="btn ghost" disabled={busy} onClick={onClose}>Not yet</button>
-        <button type="button" className="btn gold" disabled={busy} onClick={start}>{busy ? 'All aboard…' : 'Start the game'}</button>
+        <button type="button" className="btn gold" disabled={busy} onClick={() => start(over)}>{busy ? 'All aboard…' : 'Start a new game'}</button>
       </div>
     </Box>
   )

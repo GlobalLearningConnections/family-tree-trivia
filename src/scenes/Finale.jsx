@@ -27,7 +27,7 @@ const Key = () => (
     <circle cx="34" cy="28" r="5" fill="#FF4F8B" />
   </svg>
 )
-const Mascot = ({ team, game, className = '', style }) => <img className={`finale-mascot ${className}`} style={style} src={teamArt(team.name, game)} alt={team.name} />
+const Mascot = ({ team, game, className = '', style }) => <img className={`finale-mascot ${className}`} style={style} src={teamArt(team, game)} alt={team.name} />
 
 // The last question is over. Everything waits for the host.
 export function Rest() {

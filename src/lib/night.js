@@ -4,7 +4,9 @@ import { now } from './clock.js'
 import { makeSteps } from './steps.js'
 import { totals, trainOrder } from './score.js'
 import { grandOn, restIndex } from './finale.js'
-import { planOf } from './chooseStop.js'
+import { planOf, chooserAt } from './chooseStop.js'
+
+const OPENED = 3 // how to play
 
 export function current(data) {
   const steps = makeSteps(data.deck ?? [], grandOn(data.game), planOf(data))
@@ -17,7 +19,8 @@ export async function goTo(data, idx, extra) {
   const { steps } = current(data)
   // A run-through stays inside its own stop, whoever presses the buttons. Going past its last
   // screen finishes it.
-  const { start = 0, end = steps.length - 1 } = data.game.preview ?? {}
+  // A game that opened the easy way (lib/opening.js) never goes Back into the old lobby.
+  const { start = data.live.opening ? OPENED : 0, end = steps.length - 1 } = data.game.preview ?? {}
   if (data.game.preview && idx > end) return setLive(data.game.code, { over: true })
   let i = Math.max(start, Math.min(end, idx))
   // Nothing but "Finish the game" goes past the last question.
@@ -26,6 +29,12 @@ export async function goTo(data, idx, extra) {
   const st = steps[i]
   const t = now()
   const patch = { step: i, at: t, endsAt: null, pausedLeft: null, singAt: null, playAt: null, readAt: null, studioQ: null, studioCmd: null, trainTip: null, pick: null, maps: planOf(data).maps, ...(data.game.preview && { over: null }), q: st.type === 'q' ? st.q : null, ...extra }
+  Object.assign(patch, { chooser: null, more: null, nudge: null, pickAt: null })
+  if (patch.maps && ['intro', 'map'].includes(st.type)) {
+    patch.chooser = chooserAt({ ...data, live: { ...data.live, ...patch } }, st.stop)?.team.id ?? null
+    // The first crew aboard can choose while everyone hears how to play. That choice stands.
+    if (st.type === 'map' && steps[data.live.step].type === 'intro') { delete patch.pick; delete patch.pickAt }
+  }
   if (st.type === 'q') {
     const q = data.deck.find(x => x.id === st.q)
     patch.endsAt = t + q.seconds * 1000

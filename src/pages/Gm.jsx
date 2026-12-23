@@ -17,6 +17,8 @@ import NoRemote from '../components/NoRemote.jsx'
 import MusicControls from '../components/MusicControls.jsx'
 import FinishCard from '../components/FinishCard.jsx'
 import { choiceAt } from '../lib/chooseStop.js'
+import { isOpening } from '../lib/opening.js'
+import HostOpening from '../opening/HostOpening.jsx'
 import { isFinal } from '../lib/finale.js'
 import StopChooser from '../components/StopChooser.jsx'
 import SingNudge from '../components/SingNudge.jsx'
@@ -46,6 +48,7 @@ function Remote({ code }) {
   if (key === 'wrong') return <NoRemote code={code} />
   if (!data || key === 'loading') return <div className="scene" />
   if (!data.live) return <div className="scene"><div className="wrap"><div className="paper">The game hasn't started. Start it from <Link to={`/host/${code}/teams`}>Teams</Link>. Father Christmas can already talk on the TV.</div>{canDrive(code, data.game.settings) && <SoundBoard data={data} open />}</div></div>
+  if (isOpening(data)) return <HostOpening data={data} now={now} />
   const { steps, step, q } = current(data)
   const teams = data.teams
   const { sum } = totals(data.deck, data.live, teams)
@@ -103,11 +106,12 @@ function Remote({ code }) {
           )}
           {step.type === 'q' && readingOf(q) && <button className="btn gold" style={{ width: '100%', justifyContent: 'center', margin: '6px 0' }} onClick={() => setLive(code, { readAt: clockNow() })}>🔊 Read it again</button>}
           {step.type === 'q' && <p><strong>{left}s left</strong>{data.live.pausedLeft != null && ' (paused)'} · {Object.values(ans).filter(a => a.locked).length} of {teams.length} teams locked in</p>}
-          {choosing && <StopChooser data={data} />}
+          {choosing && <StopChooser data={data} now={now} />}
           <div className="row" style={{ marginTop: 10 }}>
-            <button className="btn ghost" onClick={() => goTo(data, backIndex(data))} disabled={i === 0}>Back</button>
+            <button className="btn ghost" onClick={() => goTo(data, backIndex(data))} disabled={i <= (data.live.opening ? 3 : 0)}>Back</button>
             {step.type !== 'rest' && !choosing && <button className="btn" style={{ flex: 1, justifyContent: 'center', fontSize: 20, minHeight: 56 }} onClick={() => goTo(data, i + 1)} disabled={i >= steps.length - 1}>{step.type === 'q' ? 'Reveal the answer' : arriving ? 'Skip to the question' : 'Next'}</button>}
           </div>
+          {step.type === 'intro' && data.live.chooser && <p className="small muted">{teams.find(t => t.id === data.live.chooser)?.name} were first aboard, so they’re choosing the first stop on their phones. Press Next when everyone knows how to play.</p>}
           {step.type === 'rest' && <p style={{ margin: '10px 0 0' }}>The TV is waiting, and nobody can see the scores. When everyone is ready, press <strong>Finish the game</strong> at the bottom of this page.</p>}
           {arriving && <p className="small muted">{rolls ? 'The train is rolling up on the TV. When everyone is ready to begin, press Next for the first question.' : 'The TV is taking everyone into the sweet shop. It’s about 20 seconds, then press Next for the first question.'}</p>}
           {step.type === 'q' && (

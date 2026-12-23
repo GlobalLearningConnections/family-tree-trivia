@@ -4,7 +4,7 @@
 // live.route holds the stops in the order they were chosen, and live.maps whether this game
 // stops at the map. Both are saved with the game, so a refresh changes nothing.
 // settings.winnersChoose switched off plays the stops in their usual order.
-import { setLive, updateGame } from './store.js'
+import { setLive, updateGame, now } from './store.js'
 import { LAST_STOP, stopOrder } from './steps.js'
 import { totals, trainOrder } from './score.js'
 import { current, goTo } from './night.js'
@@ -54,7 +54,25 @@ export function choiceAt(data) {
   return { before, played, next, decided, choices, picked, final, just: step.stop === 'express' ? null : step.stop, done: [...before, ...played.filter(id => !choices.includes(id))], chooser: chooserAt(data, step.stop) }
 }
 
-export const pickStop = (data, id) => setLive(data.game.code, { pick: id })
+export const pickStop = (data, id) => setLive(data.game.code, { pick: id, pickAt: now() })
+
+// ---- The clock ----
+// The team picks on their own phone and has ten seconds once they've been called. Picking
+// early only lines up the next stop: the map still takes the time it takes. If nobody picks,
+// the game does, so the night never waits. The TV moves things along (useMapClock in Tv.jsx).
+export const CHOOSE_MS = 10000
+export const CALL_MS = 1800 // the team is called before their time starts
+export const LIGHTS_MS = 3200 // first, the lights go out where everyone has just been
+export const SHOW_MS = 4000 // the choice glows on the map before the train leaves
+export function mapClock(data, at = now()) {
+  const { live } = data, { just, choices, picked, chooser } = choiceAt(data)
+  const from = live.at + (just ? LIGHTS_MS : 0) + CALL_MS
+  // Nothing to decide, or it was decided before the map came up.
+  const settled = choices.length < 2 || (!!picked && live.pickAt != null && live.pickAt < live.at)
+  const ends = settled ? from : from + CHOOSE_MS + (live.more ?? 0)
+  return { settled, open: !settled && at < ends, left: settled ? 0 : Math.min(Math.ceil((CHOOSE_MS + (live.more ?? 0)) / 1000), Math.max(0, Math.ceil((ends - at) / 1000))), called: at >= from - CALL_MS, over: at >= ends, go: at >= ends + SHOW_MS, picked, choices, chooser }
+}
+export const moreTime = data => setLive(data.game.code, { more: (data.live.more ?? 0) + 10000 })
 
 // The night with this stop next. Stops already played stay played.
 function routeWith(data, id) {
@@ -76,6 +94,8 @@ export function chooseStop(data, id) {
 export function knownAhead(data) {
   const i = data.live.step ?? 0
   const { step } = current(data)
+  // Before the game is on, the questions and the teams can still change.
+  if (data.live.opening && data.live.opening.stage !== 'done') return []
   let { steps } = current(data)
   let { route } = planOf(data)
   if (step.type === 'map') {

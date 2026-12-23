@@ -4,7 +4,7 @@ import * as local from './store-local.js'
 import * as remote from './store-remote.js'
 import { setHostKey, captureHostLink, rememberGame } from './keys.js'
 import { isDemo } from './demoStore.js'
-export { isHost, gameMasterLink, gmRole, canDrive } from './keys.js'
+export { isHost, gameMasterLink, gmRole, canDrive, onPhone } from './keys.js'
 export { now } from './clock.js'
 
 export const online = !!import.meta.env.VITE_SUPABASE_URL
@@ -46,6 +46,8 @@ export const saveSub = (code, ...a) => by(code).saveSub(code, ...a)
 export const removeSub = (code, ...a) => by(code).removeSub(code, ...a)
 export const setTeams = (code, ...a) => by(code).setTeams(code, ...a)
 export const startNight = (code, ...a) => by(code).startNight(code, ...a)
+// Tonight's questions, without starting the game over.
+export const saveDeck = (code, ...a) => by(code).saveDeck(code, ...a)
 // Is game night going right now? Asks the database, not this screen's copy.
 export const isRunning = code => by(code).isRunning(code)
 
@@ -57,6 +59,10 @@ export const saveState = key => B.saveState(key)
 
 export const setLive = (code, ...a) => by(code).setLive(code, ...a)
 export const answer = (code, ...a) => by(code).answer(code, ...a)
+// The host's one-time code: gives back the game master key, or null if it's been used.
+export const claim = (code, ...a) => by(code).claim(code, ...a)
+export const join = (code, ...a) => by(code).join(code, ...a)
+export const teamPick = (code, ...a) => by(code).teamPick(code, ...a)
 export const vote = (code, ...a) => by(code).vote(code, ...a)
 export const placeBet = (code, ...a) => by(code).placeBet(code, ...a)
 export const say = (code, ...a) => by(code).say(code, ...a)

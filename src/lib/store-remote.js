@@ -222,10 +222,14 @@ export const removeLink = async (code, id) => hostChange(code, 'removeLink', id)
 export const saveSub = async (code, sub) => hostChange(code, 'saveSub', sub.id ? sub : newSub(sub, now()), now())
 export const removeSub = async (code, id) => hostChange(code, 'removeSub', id)
 export const setTeams = async (code, teams) => hostChange(code, 'setTeams', teams)
-export async function startNight(code, deck) {
+export async function saveDeck(code, deck) {
   hostChange(code, 'setDeck', deck)
   await flushNow(code)
-  await rpc('ftt_live_set', { p_code: code, p_key: hostKey(code), p_patch: freshLive(now()), p_reset: true })
+}
+export async function startNight(code, deck, extra = {}) {
+  hostChange(code, 'setDeck', deck)
+  await flushNow(code)
+  await rpc('ftt_live_set', { p_code: code, p_key: hostKey(code), p_patch: { ...freshLive(now()), ...extra }, p_reset: true })
   ping(code)
   await refresh(code)
 }
@@ -259,7 +263,12 @@ export const vote = (code, qid, playerId, optionId) => liveChange(code, liveOps.
 export const placeBet = (code, teamId, n) => liveChange(code, liveOps.bet(teamId, n),
   () => rpc('ftt_bet', { p_code: code, p_team: teamId, p_n: Math.round(Number(n) || 0) }))
 export const board = (code, teamId, patch) => liveChange(code, liveOps.board(teamId, patch, now()),
-  () => rpc('ftt_board', { p_code: code, p_team: teamId, p_photo: patch.photo ?? null, p_name: patch.name ?? null, p_aboard: !!patch.aboard }))
+  () => rpc('ftt_board', { p_code: code, p_team: teamId, p_photo: patch.photo ?? null, p_name: patch.name ?? null, p_aboard: !!patch.aboard, p_mascot: patch.mascot ?? null }))
+export const claim = (code, ticket) => rpc('ftt_host_claim', { p_code: code, p_ticket: ticket })
+export const join = (code, playerId, here = true) => liveChange(code, liveOps.join(playerId, here, now()),
+  () => rpc('ftt_join', { p_code: code, p_player: playerId, p_here: here }))
+export const teamPick = (code, teamId, stop) => liveChange(code, liveOps.teamPick(teamId, stop, now()),
+  () => rpc('ftt_pick', { p_code: code, p_team: teamId, p_stop: stop }))
 export const adjustScore = (code, team, points, reason) => liveChange(code, liveOps.adjust({ team, points, reason, at: now() }),
   () => rpc('ftt_adjust', { p_code: code, p_key: hostKey(code), p_entry: { team, points, reason } }))
 

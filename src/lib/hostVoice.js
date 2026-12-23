@@ -34,6 +34,12 @@ export function hostSay(who, text, turn = 'chat', instead = null) {
   next()
 }
 
+// One particular recording, with its words: Father Christmas calling from offstage.
+export function playLine(who, text, src) {
+  waiting.push({ who, line: text, src })
+  next()
+}
+
 // Stop talking and forget what was waiting: the character has left the screen.
 export function hushHost() {
   clearTimeout(timer)

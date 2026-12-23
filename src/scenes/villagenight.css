@@ -22,3 +22,6 @@
 .night-spot.picked .vmap-sign { transform: translate(-50%, -50%) scale(1.25); background: linear-gradient(#ffe08a, #f2ae2e); border-color: #fff3c4; box-shadow: 0 0 1.4em rgba(255,201,74,.95) }
 @keyframes night-glow { from { opacity: .55 } }
 @media (prefers-reduced-motion: reduce) { .night-map * { animation-duration: .01s !important } }
+/* Ten seconds to choose (mapClock). */
+.night-clock { flex: none; display: grid; place-items: center; width: 10vh; height: 10vh; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #fff3c4, #ffd263 40%, #f2ae2e); color: #7d1523; text-shadow: none; font: 800 6vh/1 'Baloo 2', sans-serif; box-shadow: 0 .6vh 0 #9a6410 }
+.night-clock.hurry { background: #b0123f; color: #fff; box-shadow: 0 .6vh 0 #5c0c18 }

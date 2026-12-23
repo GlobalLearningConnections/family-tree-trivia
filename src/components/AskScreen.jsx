@@ -15,7 +15,7 @@ export default function AskScreen({ scene, who, name, look = '', top, title, chi
       <main className={`ask ${look}`}>
         <div className="ask-scene">
           <img className="ask-painting" src={`${ART}${scene ? `ask/${scene}` : 'village-phone'}.jpg`} alt="" />
-          {who && <img className="ask-who" src={`${ART}ask/${who}.webp`} alt={name} />}
+          {who && (typeof who === 'string' ? <img className="ask-who" src={`${ART}ask/${who}.webp`} alt={name} /> : who)}
           <svg className="ask-snow" aria-hidden="true" viewBox="0 0 390 46" preserveAspectRatio="none">
             <path d="M0 22C40 4 78 6 118 18S196 34 238 20S330 0 390 16V46H0Z" fill="#cfd8f2" />
             <path d="M0 27C40 10 78 12 118 23S196 39 238 26S330 7 390 22V46H0Z" fill="#fffaf0" />

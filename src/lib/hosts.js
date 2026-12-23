@@ -29,6 +29,17 @@ export const helloOf = q => (q.first && !(q.stop === 'letters' && q.remembering)
 export const PIP_MAIL = 'Post your scrolls, dear friends. If you remembered well, the North Pole will open.'
 export const PIP_KEY = 'The key fits. The gates of the North Pole are open.'
 
+// Conductor Orion, while everybody finds a seat and joins the game (lib/opening.js).
+export const ORION = {
+  mirror: 'Welcome aboard, dear host. Put your computer up on the television, then press play.',
+  gather: 'Gather round, everyone, gather round. Find a seat. Any seat. Not that one, that one is mine.',
+  snowmen: 'What do snowmen eat for breakfast? Snowflakes. I will wait.',
+  snack: 'I have waited four hundred years for this train to leave. I can wait for one more trip to the snack table.',
+  elves: 'What do elves learn first at school? The elf-abet.',
+  join: 'Settle in now, we are ready. If you have a phone, point its camera at the code, and follow along.',
+  aboard: 'Splendid work, crew. You are aboard.',
+}
+
 // Miss Puff's lines for Peppermint Predictions. She teases the guesses and the jar,
 // never the person, and a question about someone we're remembering gets a gentle line.
 export const SNEAK = [

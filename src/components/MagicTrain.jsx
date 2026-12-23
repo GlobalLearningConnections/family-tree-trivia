@@ -39,7 +39,7 @@ function Car({ team, x, idx, role, last, pts, game }) {
   const top = BASE - p.h
   const [wx, wy, ww, wh] = p.win
   const id = `mt-${idx}`
-  const pic = team.photo || teamArt(team.name, game)
+  const pic = team.photo || teamArt(team, game)
   const name = team.name || ''
   const long = name.length > 15
   return (

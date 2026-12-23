@@ -5,11 +5,11 @@ import { trainOrder } from './score.js'
 import { teamArt, TEAM_NAMES } from './challenges.js'
 
 describe('boarding the train', () => {
-  it('keeps the first boarding time and adds photo and name later', () => {
+  it('a photo first and a name later: aboard once they have both', () => {
     const l = freshLive(0)
     liveOps.board('t1', { photo: 'https://x/1.jpg' }, 100)(l)
     liveOps.board('t1', { name: 'The Snow Angels' }, 500)(l)
-    expect(l.boarded.t1).toEqual({ at: 100, photo: 'https://x/1.jpg', name: 'The Snow Angels' })
+    expect(l.boarded.t1).toEqual({ at: 500, photo: 'https://x/1.jpg', name: 'The Snow Angels' })
   })
   it('picking a name first does not put a team on the train; the photo does', () => {
     const l = freshLive(0)

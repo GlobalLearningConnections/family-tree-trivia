@@ -10,6 +10,7 @@ import Scan from './pages/Scan.jsx'
 import Tv from './pages/Tv.jsx'
 import Play from './pages/Play.jsx'
 import Gm from './pages/Gm.jsx'
+import StartRemote from './opening/StartRemote.jsx'
 import SealMenu from './components/SealMenu.jsx'
 
 export default function App() {
@@ -29,6 +30,7 @@ export default function App() {
         <Route path="/tv/:code" element={<Tv />} />
         <Route path="/play/:code" element={<Play />} />
         <Route path="/gm/:code" element={<Gm />} />
+        <Route path="/start/:code/:ticket" element={<StartRemote />} />
         <Route path="/preview/:code/:stop" element={<Preview />} />
         <Route path="/board/:code" element={<Board />} />
         <Route path="/board/:code/:team" element={<Board />} />

@@ -17,7 +17,7 @@ import { PAINTED } from '../lib/stopArt.js'
 import { HOSTS, SNEAK, BABY_ASK, GLOBE_ASK, PUFF_OPEN, PUFF_GASP, puffDuring, puffReveal, flashOpen, flashDuring, flashReveal, tillyOpen, tillyDuring, tillyReveal, helloOf, PIP_MAIL, PIP_KEY, figgyOpen, figgyYourTurn, figgyDuring, figgyReveal } from '../lib/hosts.js'
 import { singScore } from '../lib/songs.js'
 import { appOf, youtubeId, pauseSeconds } from '../lib/music.js'
-import { isHost, setLive, now as clockNow } from '../lib/store.js'
+import { canDrive, setLive, now as clockNow } from '../lib/store.js'
 import YouTubePlayer from '../components/YouTubePlayer.jsx'
 import Karaoke from '../components/Karaoke.jsx'
 import { nudgeOf } from '../lib/singTime.js'
@@ -40,7 +40,9 @@ import { Arrive } from '../scenes/Stage.jsx'
 import RollUp from '../scenes/RollUp.jsx'
 import { Rest, TrainHome, MailboxScene, GoldenKey, Gates, Party } from '../scenes/Finale.jsx'
 import VillageNight, { OUT_MS } from '../scenes/VillageNight.jsx'
-import { choiceAt } from '../lib/chooseStop.js'
+import { choiceAt, mapClock, pickStop, chooseStop } from '../lib/chooseStop.js'
+import { isOpening, openingOf } from '../lib/opening.js'
+import TvOpening from '../opening/TvOpening.jsx'
 import { MAP_ART, darkArt } from '../lib/villageMap.js'
 import Safely from '../components/Safely.jsx'
 import { rollsUp, arrivalPart, insideAt } from '../lib/arrival.js'
@@ -58,6 +60,7 @@ export default function Tv() {
   const now = useNow(250)
   const [go, setGo] = useState(showStarted)
   useCastLive(data, go)
+  useMapClock(data, now, go)
   useEffect(() => { fetchMusic() }, []) // ready before the click, so the show opens on the drums
   useEffect(() => { for (const src of [MAP_ART, ...Object.keys(SCENES).concat('jar').map(darkArt)]) new Image().src = src }, []) // and the village map, so it never pops in
   // One click on the laptop starts the show: sound, voices, full screen, stays awake.
@@ -73,6 +76,20 @@ export default function Tv() {
   )
   if (!data) return <div className="tv"><Garland /></div>
   if (!data.live) return <div className="tv" style={{ backgroundImage: `url(${art('village')})` }}><JoeCue say={data.say} /><Garland /><div className="tv-center"><div className="tv-card"><h1>The {data.game.family} Christmas Village</h1><p>Game night hasn't started yet.</p></div></div></div>
+  if (isOpening(data)) {
+    const { stage } = openingOf(data)
+    // The big drums while everyone gathers, then the train waiting at the platform.
+    const music = { gather: { type: 'lobby' }, join: { type: 'boarding' } }[stage] ?? null
+    return (
+      <div className={`tv opening-tv at-${stage}`} style={{ backgroundImage: `url(${art('stops/express-2')})` }}>
+        <div className="snow" aria-hidden="true" />
+        <Garland />
+        <JoeCue say={data.say} />
+        <Soundtrack game={data.game} step={music} id={`opening:${stage}`} />
+        <TvOpening key={stage} data={data} now={now} />
+      </div>
+    )
+  }
   const { step, q } = current(data)
   const stop = STOPS.find(s => s.id === step.stop)
   const teams = data.teams
@@ -102,6 +119,17 @@ export default function Tv() {
       <FixLog live={data.live} teams={teams} now={now} />
     </div>
   )
+}
+
+// Between rounds the TV keeps the time: it picks a stop if the team didn't, shows the choice,
+// and sends the train off.
+function useMapClock(data, now, on) {
+  const at = data?.live?.at
+  const c = on && data?.live && !isOpening(data) && canDrive(data.game.code, data.game.settings) && current(data).step.type === 'map' ? mapClock(data, now) : null
+  const stuck = !!c && c.over && !c.picked && c.choices.length > 0
+  const leave = !!c && c.go && !!c.picked
+  useEffect(() => { if (stuck) pickStop(data, c.choices[Math.floor(Math.random() * c.choices.length)]) }, [stuck, at]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (leave) chooseStop(data, c.picked) }, [leave, at]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 // Father Christmas says who is choosing, once the lights have gone out.
@@ -254,7 +282,7 @@ function Boarding({ data, now }) {
         <h2>Roll Call</h2>
         {data.teams.map(t => (
           <div key={t.id} className={`sign-row${b[t.id]?.at != null ? ' aboard' : ''}`} style={{ '--team': t.colour }}>
-            {b[t.id]?.photo ? <img src={b[t.id].photo} alt="" /> : b[t.id]?.name ? <img src={teamArt(t.name, data.game)} alt="" onError={e => { e.currentTarget.style.visibility = 'hidden' }} /> : <span className="sign-dot" style={{ background: t.colour }} />}
+            {b[t.id]?.photo ? <img src={b[t.id].photo} alt="" /> : b[t.id]?.name ? <img src={teamArt(t, data.game)} alt="" onError={e => { e.currentTarget.style.visibility = 'hidden' }} /> : <span className="sign-dot" style={{ background: t.colour }} />}
             <span><strong>{nameOfP(data, t.captain) || t.name}</strong>{b[t.id]?.at != null ? <em> · {t.name}</em> : b[t.id]?.name ? <em> · {t.name}, taking photo…</em> : <em> · waiting…</em>}</span>
             {b[t.id]?.at != null && <span className="tick">✓</span>}
           </div>

@@ -3,14 +3,14 @@
 // lights up their choice.
 import { useState } from 'react'
 import { STOPS, teamArt } from '../lib/challenges.js'
-import { choiceAt } from '../lib/chooseStop.js'
+import { choiceAt, mapClock, LIGHTS_MS } from '../lib/chooseStop.js'
 import { KEEPERS, BUILDINGS, MAP_ART, DARK_PAD, placeOf, pieceOf, signOf, darkArt } from '../lib/villageMap.js'
 import { LAST_STOP } from '../lib/steps.js'
 import Keeper from '../components/Keeper.jsx'
 import '../village.css'
 import './villagenight.css'
 
-export const OUT_MS = 3200 // the lights going out, before the team is called
+export const OUT_MS = LIGHTS_MS // the lights going out, before the team is called
 
 const ASK = {
   boarded: ['were first aboard!', 'Where to first?'],
@@ -25,6 +25,7 @@ export default function VillageNight({ data, t }) {
   const [out] = useState({ '--out': `${Math.round(1000 - t)}ms` })
   const { done, just, choices, picked, chooser, final } = choiceAt(data)
   const next = STOPS.find(s => s.id === picked)
+  const clock = mapClock(data)
   const asked = !just || t >= OUT_MS
   const played = STOPS.find(s => s.id === just)
   const [who, ask] = ASK[chooser?.why] ?? []
@@ -36,7 +37,8 @@ export default function VillageNight({ data, t }) {
           : !choices.length ? <div><strong>The whole village has gone dark…</strong></div>
           : final ? <div><strong>The clock strikes midnight…</strong><span>One last stop: {next?.name}</span></div>
           : <>
-            {chooser && choices.length > 1 && <img src={teamArt(chooser.team.name, data.game)} alt="" />}
+            {chooser && choices.length > 1 && <img src={teamArt(chooser.team, data.game)} alt="" />}
+            {clock.open && <b className={`night-clock ${clock.left <= 3 ? 'hurry' : ''}`} aria-label={`${clock.left} seconds left`}>{clock.left}</b>}
             {next ? <div><strong>Next stop: {next.name}!</strong></div>
               : <div><strong><em style={{ '--team': chooser.team.colour }}>{chooser.team.name}</em> {who}</strong><span>{ask}</span></div>}
           </>}
