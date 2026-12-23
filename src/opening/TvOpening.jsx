@@ -10,6 +10,7 @@ import { openingOf, ticketOf, ticketLink, newTicket, patterAt, crews, aboard } f
 import { teamArt } from '../lib/challenges.js'
 import { useBoardFit } from '../lib/useBoardFit.js'
 import Character from '../components/Character.jsx'
+import Orion3d from '../components/Orion3d.jsx'
 import MagicTrain from '../components/MagicTrain.jsx'
 import Mirror from './Mirror.jsx'
 import './opening.css'
@@ -78,7 +79,7 @@ function Gather({ data, now }) {
   return (
     <div className="open-gather">
       <h1>Gather round, everyone!</h1>
-      <div className="open-orion big"><Orion /></div>
+      <div className="open-orion big"><Orion3d walksIn><Orion /></Orion3d></div>
       {line && <p key={n} className={`open-bubble ${line.who}`}>{line.who === 'father' && <small>Father Christmas, from the back</small>}{line.text}</p>}
     </div>
   )

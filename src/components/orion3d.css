@@ -1,0 +1,9 @@
+/* The 3D Orion, laid over the painted one so his feet and his size match (Orion3d.jsx).
+   In every clip he stands in the middle, 84% as tall as the picture. */
+.orion3d { position: relative }
+.orion3d canvas { position: absolute; left: 50%; bottom: -8.8%; height: 119%; width: auto; max-width: none; aspect-ratio: 16 / 9; translate: -51% 0; opacity: 0; pointer-events: none }
+.orion3d.on canvas { opacity: 1 }
+.orion3d:is(.on, .coming) .orion3d-paint { visibility: hidden }
+/* He starts beyond the edge of the TV. */
+.orion3d.walking canvas { animation: orion-on 2.6s linear both }
+@keyframes orion-on { from { transform: translateX(-14vw) } }
