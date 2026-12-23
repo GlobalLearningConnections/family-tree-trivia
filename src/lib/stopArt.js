@@ -20,8 +20,18 @@ export const PAINTED = {
 // the new one instead of showing the copy they saved earlier.
 const REVISED = { 'tales-3': 2 }
 
+// Three pictures for every stop's page. The station's third shows the train rolling in. The
+// last three stops borrow close-ups of the village paintings until they get their own.
+const PAGE = {
+  express: ['stops/express-1', 'stops/express-3', 'stops/express-2'],
+  snowball: ['stops/snowball-1', 'stops/snowball-2', 'village'],
+  mailbox: ['stops/mailbox-1', 'stops/mailbox-3', 'stops/mailbox-2'],
+  northpole: ['stops/northpole-1', 'stops/northpole-2', 'stops/northpole-3'],
+}
+
 export function stopPictures(id) {
   const base = import.meta.env.BASE_URL
+  if (PAGE[id]) return PAGE[id].map(f => `${base}art/${f}.jpg`)
   const n = PAINTED[id] ?? 0
   if (n) return Array.from({ length: n }, (_, i) => {
     const f = `${id}-${i + 1}`

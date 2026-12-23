@@ -1,0 +1,54 @@
+import { describe, it, expect } from 'vitest'
+import { readFileSync, existsSync } from 'node:fs'
+import { WELCOME, RIDE_MS, trainArrives, arrivalPart, insideAt, readyAt } from './arrival.js'
+import { HOW_TO_PLAY } from './howToPlay.js'
+import { clipFor } from './castClips.js'
+import { stopPictures } from './stopArt.js'
+import { STOPS } from './challenges.js'
+import { buildDeck } from './deck.js'
+import { helloOf } from './hosts.js'
+
+describe('the train rolling up to a stop', () => {
+  it('stays off on game night unless it is switched on', () => {
+    expect(trainArrives({ settings: {} })).toBe(false)
+    expect(trainArrives({ settings: { trainArrives: true } })).toBe(true)
+    expect(trainArrives({ settings: {}, preview: { arrive: true } })).toBe(true)
+  })
+  it('rides, says hello, then goes inside, at every stop', () => {
+    for (const { id } of STOPS) {
+      expect(arrivalPart(id, 0)).toBe('ride')
+      expect(arrivalPart(id, RIDE_MS)).toBe('hello')
+      expect(arrivalPart(id, insideAt(id))).toBe('inside')
+      expect(readyAt(id), id).toBeGreaterThanOrEqual(insideAt(id))
+    }
+  })
+  it('only says lines that are already recorded', () => {
+    for (const { id } of STOPS) {
+      if (id !== 'jar') expect(WELCOME[id]?.length, id).toBeGreaterThan(0)
+      for (const [who, line] of WELCOME[id] ?? []) expect(clipFor(who, line), line).toBeTruthy()
+    }
+  })
+  it('does not say hello again at the first question', () => {
+    const players = ['Ann', 'Bo', 'Cy', 'Di', 'Ed'].map((name, i) => ({ id: 'p' + i, name, age: String(20 + i * 7), profile: {} }))
+    const settings = { stops: { trim: { on: true, count: 2 } } }
+    const first = settings => buildDeck({ game: { family: 'X', settings }, players, subs: [] }, 3)[0]
+    const before = first(settings), after = first({ ...settings, trainArrives: true })
+    expect(helloOf(before).length).toBe(1)
+    expect(helloOf(after).length).toBe(0)
+    expect(after.seconds).toBeLessThan(before.seconds)
+  })
+})
+
+describe('each stop’s page', () => {
+  it('has three pictures and says how to play', () => {
+    for (const { id } of STOPS) {
+      const pics = stopPictures(id)
+      expect(pics.length, id).toBe(3)
+      for (const p of pics) expect(existsSync('public/' + p.replace(/^\/(family-tree-trivia\/)?/, '').replace(/\?.*/, '')), p).toBe(true)
+      expect(HOW_TO_PLAY[id]?.send && HOW_TO_PLAY[id].answer && HOW_TO_PLAY[id].play, id).toBeTruthy()
+    }
+  })
+  it('has a picture for a team whose name we have no mascot for', () => {
+    expect(readFileSync('public/art/teams/wreath.svg', 'utf8')).toContain('<svg')
+  })
+})

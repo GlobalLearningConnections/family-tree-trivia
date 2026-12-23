@@ -96,13 +96,13 @@ export const RELATIONS = [
   { id: 'parent', label: 'parent of', mutual: false },
 ]
 
-// Ready-made team names, each with its own painted picture in public/art/teams/.
+// Ready-made team names, each with its own painted mascot.
 export const TEAM_NAMES = MASCOTS.map(m => m.name)
 
 // The mascot picture for a team name; a name someone typed themselves gets the wreath.
 export function teamArt(name, game) {
   const m = mascotOf(name, game)
-  return m ? mascotArt(m) : `${import.meta.env.BASE_URL}art/teams/christmas.jpg`
+  return m ? mascotArt(m) : `${import.meta.env.BASE_URL}art/teams/wreath.svg`
 }
 
 export const LIKELY_PROMPTS = [

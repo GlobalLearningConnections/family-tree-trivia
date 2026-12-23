@@ -77,7 +77,7 @@ async function build(real, stopId, { players, subs, teams, pics, me, samples }, 
       studioCode = code
     }
   }
-  const game = { ...real.game, code, createdAt: now(), settings, studioCode, preview: { of: real.game.code, stop: stopId, me, own, samples: !!samples?.[stopId] || (['snowball', 'mailbox', 'northpole'].includes(stopId) && Object.keys(samples ?? {}).length > 0) } }
+  const game = { ...real.game, code, createdAt: now(), settings, studioCode, preview: { of: real.game.code, stop: stopId, arrive: true, me, own, samples: !!samples?.[stopId] || (['snowball', 'mailbox', 'northpole'].includes(stopId) && Object.keys(samples ?? {}).length > 0) } }
   const deck = buildDeck({ game, players, subs, teams }, 7)
   if (STOPS.find(s => s.id === stopId)?.defaultCount && !deck.some(q => q.stop === stopId)) return null
   const steps = makeSteps(deck)
@@ -86,6 +86,8 @@ async function build(real, stopId, { players, subs, teams, pics, me, samples }, 
   game.preview.start = start
   game.preview.photos = photos
   const live = freshLive(now())
+  // The opening, the mailbox and the North Pole have no arrival screen of their own.
+  if (steps[start].type !== 'stop') live.arriving = true
   // Past the opening, both teams are already aboard the train.
   if (!opening) live.boarded = Object.fromEntries(teams.map((t, k) => [t.id, { name: t.name, at: now() - 1000 * (teams.length - k), photo: photos[t.id] }]))
   playEarlier(live, deck.filter(q => before.includes(q.stop)), deck, teams, players)
@@ -106,11 +108,10 @@ export function playedBefore(stopId) {
   return prev ? [prev] : []
 }
 
-// A run starts with the train pulling away from the stop before.
+// A run starts with the train rolling up to the stop (lib/arrival.js).
 export function startStep(steps, stopId) {
   if (stopId === 'express') return 0
-  const i = Math.max(0, steps.findIndex(s => s.stop === stopId))
-  return steps[i - 1]?.type === 'train' ? i - 1 : i
+  return Math.max(0, steps.findIndex(s => s.stop === stopId))
 }
 export const endStep = (steps, stopId) => (stopId === 'express' ? steps.findIndex(s => s.type === 'stop') : steps.findLastIndex(s => s.stop === stopId))
 

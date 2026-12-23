@@ -17,7 +17,7 @@ describe('run-throughs', () => {
       expect(b, id).toBeGreaterThan(a)
       const shown = steps.slice(a, b + 1)
       expect(shown.some(s => s.stop === id), id).toBe(true)
-      if (STOPS.find(s => s.id === id).defaultCount && !['letters'].includes(id)) expect(shown[0].type, id).toBe('train')
+      if (STOPS.find(s => s.id === id).defaultCount) expect(shown[0].type, id).toBe('stop')
       if (STOPS.find(s => s.id === id).defaultCount && id !== 'snowball') expect(shown.at(-1).type, id).toBe('train')
     }
   })
