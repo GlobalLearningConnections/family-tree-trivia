@@ -256,6 +256,7 @@ input[type=date]::-webkit-calendar-picker-indicator { opacity: .8; cursor: point
 .demo-ready .btn { font-size: clamp(18px, 2vw, 28px); padding: .5em 1.1em; white-space: nowrap; border-radius: 99px; animation: demo-glow 1.6s ease-in-out infinite }
 .demo-phone-go { position: absolute; left: 7%; right: 7%; bottom: 6%; justify-content: center; padding: 6px; animation: demo-glow 1.6s ease-in-out infinite }
 .demo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin-top: 12px; padding: 10px 14px; border-radius: 16px; background: rgba(22,12,41,.8) }
+.demo-err { max-width: 560px; margin: 0 auto; text-align: center }
 .demo-who { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px } .demo-who .pv-who { margin: 0 }
 @media (max-width: 860px) { .demo-screens { grid-template-columns: 1fr 1fr } .demo-tv { grid-column: 1 / -1 } }
 @media (prefers-reduced-motion: reduce) { .demo-play, .demo-ready .btn, .demo-phone-go { animation: none } .gallery-strip { transition: none } }

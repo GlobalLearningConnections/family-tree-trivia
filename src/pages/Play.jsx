@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { useGame } from '../lib/useGame.js'
 import { answer, vote, placeBet } from '../lib/store.js'
 import { current } from '../lib/night.js'
+import { getNote, setNote, removeNote } from '../lib/demoStore.js'
 import { timeLeft, clueIndex } from '../lib/steps.js'
 import { totals, trainOrder, trainRole, scoreQuestion } from '../lib/score.js'
 import { teamOf } from '../lib/teams.js'
@@ -17,7 +18,7 @@ export default function Play() {
   const { code } = useParams()
   const data = useGame(code)
   const now = useNow(500)
-  const [meId, setMeId] = useState(() => { try { return localStorage.getItem(KEY(code)) } catch { return null } })
+  const [meId, setMeId] = useState(() => getNote(KEY(code)))
   const [find, setFind] = useState('')
   if (data === undefined) return <div className="scene" />
   if (!data) return <Shell><div className="paper">No game with code {code}.</div></Shell>
@@ -32,14 +33,14 @@ export default function Play() {
           <input aria-label="Find your name" placeholder="Type your name" value={find} onChange={e => setFind(e.target.value)} />
           <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
             {data.players.some(isAway) && list.length === 0 && <p className="small">Can't find your name? Ask your game master to mark you as coming.</p>}
-            {list.map(p => <button key={p.id} className="btn ghost" onClick={() => { try { localStorage.setItem(KEY(code), p.id) } catch { /* private mode */ } setMeId(p.id) }}>{p.name}</button>)}
+            {list.map(p => <button key={p.id} className="btn ghost" onClick={() => { setNote(KEY(code), p.id); setMeId(p.id) }}>{p.name}</button>)}
           </div>
         </div>
       </Shell>
     )
   }
   const team = teamOf(data.teams, me.id)
-  const switchMe = () => { try { localStorage.removeItem(KEY(code)) } catch { /* ignore */ } setMeId(null) }
+  const switchMe = () => { removeNote(KEY(code)); setMeId(null) }
   return (
     <Shell colour={team?.colour}>
       <div className="row" style={{ justifyContent: 'space-between' }}>

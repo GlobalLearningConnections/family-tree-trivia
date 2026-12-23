@@ -1,7 +1,7 @@
 // Plays a round preview by itself at the pace of the real night: the teams think,
 // tap and lock in, and the game master's phone presses its own buttons. It reads how long
 // the screen has been up from the game clock, so pausing or speeding that up just works.
-import { answer, vote, setLive, placeBet, board } from './store.js'
+import { answer, vote, setLive, placeBet, board, previewLive } from './store.js'
 import { ARRIVE_MS } from './sweetShop.js'
 import { trainArrives, insideAt, readyAt } from './arrival.js'
 import { goTo } from './night.js'
@@ -68,7 +68,7 @@ function type(frame, value) {
 }
 
 // The very latest state, for checks made a moment after a tap.
-const liveNow = code => { try { return JSON.parse(localStorage.getItem('ftt:games'))[code].live } catch { return null } }
+const liveNow = previewLive
 
 // One look at the round, a few times a second. `once(name, fn)` does something a single
 // time per screen. Returns 'ready' when the train is in and the round can begin, and 'done'

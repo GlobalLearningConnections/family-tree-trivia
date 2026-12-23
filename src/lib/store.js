@@ -3,6 +3,7 @@
 import * as local from './store-local.js'
 import * as remote from './store-remote.js'
 import { setHostKey, captureHostLink, rememberGame } from './keys.js'
+import { isDemo } from './demoStore.js'
 export { isHost, gameMasterLink, gmRole, canDrive } from './keys.js'
 export { now } from './clock.js'
 
@@ -10,11 +11,12 @@ export const online = !!import.meta.env.VITE_SUPABASE_URL
 const B = online ? remote : local
 captureHostLink()
 
-// Preview games (6-character codes starting PV) live only in this browser, never online,
+// Preview games (6-character codes starting PV) live only on the page showing them (demoStore.js), never online,
 // so trying out a round can't touch a real village.
-export const isPreview = code => /^PV[A-Z0-9]{4}$/.test(code ?? '')
+export const isPreview = isDemo
 const by = code => (isPreview(code) ? local : B)
 export const putPreview = doc => local.putGame(doc)
+export const previewLive = code => local.liveNow(code)
 
 export const subscribe = fn => { const a = B.subscribe(fn), b = B === local ? null : local.subscribe(fn); return () => { a(); b?.() } }
 export async function createGame(g) {
