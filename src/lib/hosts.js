@@ -22,8 +22,15 @@ export const HELLO = {
   trim: [['trim', 'Welcome, welcome to my forest! I trimmed every tree myself, with my own two teeth. Now, let us see if you can put this family in order.']],
   snowball: [['flip', 'Flop. Snowball report.'], ['flop', 'Twelve ready, Flip. I sat on the other two.'], ['flip', 'Outstanding. Nobody panic. One last question.']],
 }
-// A letter from someone we're remembering is opened gently, by Father Christmas.
+// A letter from someone we're remembering has no jolly hello.
 export const helloOf = q => (q.first && !(q.stop === 'letters' && q.remembering) ? HELLO[q.stop] ?? [] : [])
+
+// The plain questions, which never change.
+export const LETTER_ASK = 'Who wrote this letter?'
+export const LETTER_ASK_MEMORY = 'Who always used to say this?'
+export const TOWN_ASK = 'True, or false?'
+export const PUFF_ASK = 'Make your best guess, dears. The closest team wins.'
+export const FLIP_ASK = 'The final question is on the board. Lock in your number.'
 
 // Bristle's question, before he reads out the names.
 export const TREE_ASK = 'Put these people in order, with the oldest at the top.'

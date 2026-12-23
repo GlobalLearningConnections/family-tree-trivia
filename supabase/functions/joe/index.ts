@@ -18,6 +18,7 @@ const CAST: Record<string, { voice: string; how: string; calm?: boolean; gentle?
   globe: { voice: 'XJ2fW4ybq7HouelYYGcL', how: '[excited, playful]', gentle: '[soft, tender]' },
   express: { voice: 'LvmvHEBEmMJBJw9UuhwO', how: '[warm, wise]' },
   letters: { voice: 'pqHfZKP75CvOlQylNhV4', how: '[warm]' },
+  lightup: { voice: '8ZBQD0m1R6EIchgSltwB', how: '[warm, clear]' },
   trim: { voice: 'V1ThYH2bR7pWHIpXpKPj', how: '[proud, fussy]' },
   flip: { voice: 'qQ6yw8h6WDUGtFoZPHRq', how: '[clipped, deadpan]' },
   carols: { voice: 'DLMxnwJE0a28JQLTMJPJ', how: '[warm, unhurried]' },

@@ -3,7 +3,6 @@
 // sound the same on every laptop. One line plays at a time.
 import { duckFor } from './voice.js'
 import { MASCOTS } from './mascots.js'
-import { helloOf } from './hosts.js'
 
 const BASE = import.meta.env.BASE_URL
 const V = 6
@@ -15,28 +14,16 @@ let queued = null // a screen's line, waiting for it to finish
 
 export const LINES = new Set(['lobby', 'boarding', 'intro', 'reveal', 'mailbox', 'key', 'northpole', 'awards', 'awards-end',
   'stop-letters', 'stop-lightup', 'stop-trim', 'stop-tales', 'stop-jar', 'stop-portraits', 'stop-globe', 'stop-carols', 'stop-likely', 'stop-ice', 'stop-snowball',
-  'q-letters', 'q-letters-mem', 'q-lightup', 'q-trim', 'q-trim-height', 'q-tales', 'q-jar', 'q-portraits', 'q-globe', 'q-likely', 'q-ice', 'q-snowball',
+  'q-likely', 'q-ice',
   'train-lead', 'train-tie', 'train-go', ...MASCOTS.map(m => 'team-' + m.id)])
-
-// His recording of a team's name, if it's one of the standard mascots.
-export const teamClip = name => {
-  const m = MASCOTS.find(x => x.name.toLowerCase() === (name ?? '').trim().toLowerCase())
-  return m ? `${BASE}voice/narrator/team-${m.id}.mp3?v=${V}` : null
-}
-
-// His recording of the plain question at a stop, such as "Who wrote this letter?"
-export const plainAsk = q => {
-  const key = q.stop === 'letters' && q.remembering ? 'q-letters-mem' : q.by === 'height' ? 'q-trim-height' : 'q-' + q.stop
-  return LINES.has(key) ? `${BASE}voice/narrator/${key}.mp3?v=${V}` : null
-}
 
 // The very last words of the night, after the awards.
 export const GOODNIGHT = { line: 'Merry Christmas to all, and to all a good night!', src: `${BASE}voice/narrator/awards-end.mp3?v=${V}` }
 
 export const narratorOn = game => game?.settings?.narrator !== false
 
-// The stops whose own character asks the question.
-const ASKS_ITSELF = new Set(['tales', 'jar', 'portraits', 'globe', 'letters', 'trim', 'snowball'])
+// The stops with no character of their own. Everywhere else the stop's character asks.
+const HE_ASKS = new Set(['likely', 'ice'])
 
 // Their names out loud, if every one is recorded and there are only a few.
 function teamClips(leaders) {
@@ -53,18 +40,14 @@ export function trainLine(leaders = []) {
   return [...open, ...said, 'train-go'].join('+')
 }
 
-// Which line goes with a TV screen. Carol-oke questions have music instead. A line can be
+// Which line goes with a TV screen. A line can be
 // several clips joined with "+", played one after another.
 export function lineFor(step, q, leaders) {
   if (!step) return null
   if (step.type === 'train') return trainLine(leaders)
   if (step.type === 'map') return teamClips(leaders ?? []).join('+') || null // whoever is choosing
   if (step.type === 'stop') return 'stop-' + step.stop
-  if (step.type === 'q') {
-    if (q?.stop === 'letters' && q.remembering?.length) return 'q-letters-mem'
-    if (!q || q.kind === 'sing' || ASKS_ITSELF.has(q.stop) || helloOf(q).length) return null
-    return 'q-' + q.stop
-  }
+  if (step.type === 'q') return HE_ASKS.has(q?.stop) ? 'q-' + q.stop : null
   if (step.type === 'reveal') return q?.kind === 'sing' ? null : 'reveal'
   if (step.type === 'mailbox') return null // Pip's
   if (step.grand) {
