@@ -25,6 +25,23 @@ export const HELLO = {
 // A letter from someone we're remembering has no jolly hello.
 export const helloOf = q => (q.first && !(q.stop === 'letters' && q.remembering) ? HELLO[q.stop] ?? [] : [])
 
+// How each round works, said by its own character as everyone walks in: [who, line], in turn.
+export const RULES = {
+  letters: [['letters', 'Every letter in my post office has lost its name. I will read each one out loud, and you pick who wrote it.']],
+  lightup: [['lightup', "I will tell you something about this family. Is it true, or is it false? Be quick, you have only ten seconds. Every right answer lights up the tree in your team's colour."]],
+  trim: [['trim', 'I will give you a few names. Put them in order, exactly the way I ask. Then my trees will glide into place, and show you the answer.']],
+  tales: [['tales', 'I shall tell you three stories about one person. Two of them are true, and one is a great big fib. Listen closely, and find the fib!']],
+  jar: [['jar', 'I will ask you a question, and you guess the number, like the sweets in my jar. The closest team wins. Guess it exactly, and you earn a bonus.']],
+  portraits: [['portraits', 'I will show you a baby photo. Look closely at that little face, then tell me which grown-up it is today!']],
+  globe: [['globe', 'The snow in my globe clears very slowly. When you know who is inside, tap their name! The sooner you get it right, the more points you win!']],
+  carols: [['carols', 'Each team gets a song. Sing along with the words on the screen, and when the singer stops, you keep going! Everybody else gives you one to five stars.']],
+  snowball: [['flip', 'Listen up. Midnight. One question. Every team may bet up to five points. Get it right, you win them. Get it wrong, you lose them.']],
+}
+// Every character says this before their answer, except Figgy, whose answer is the stars.
+export const ANSWER = 'And the answer is...'
+export const TOWN_TRUE = 'It is true.', TOWN_FALSE = 'It is false.'
+export const TREE_TOP = 'From the top.'
+
 // The plain questions, which never change.
 export const LETTER_ASK = 'Who wrote this letter?'
 export const LETTER_ASK_MEMORY = 'Who always used to say this?'
@@ -97,8 +114,8 @@ export const PUFF_GASP = 'Ooh! A team has locked in! How exciting!'
 export const puffDuring = (q, i) => pick(SNEAK, i)
 export function puffReveal(q, winners, guessed = true) {
   if (q.remembering) return `Sweet memories of ${q.remembering.join(' and ')}. The answer is ${q.answer}.`
-  if (!winners.length) return guessed ? `It's ${q.answer}! Oh my stars, what wild guesses!` : `It's ${q.answer}! Every last sweet counted!`
-  return `It's ${q.answer}! Sweets for ${winners.join(' and ')}!`
+  if (!winners.length) return guessed ? `${q.answer}! Oh my stars, what wild guesses!` : `${q.answer}! Every last sweet counted!`
+  return `${q.answer}! Sweets for ${winners.join(' and ')}!`
 }
 
 // Monsieur Flashbulb's lines for Baby, It's Cold Outside. Every baby is magnificent,
@@ -114,7 +131,7 @@ export const flashOpen = () => `Welcome to the Old Photo Studio! ${BABY_ASK}`
 export const flashDuring = (q, i) => pick(POSE, i)
 export function flashReveal(q, name) {
   if (q.remembering) return `Ah… ${name}. A treasured portrait, kept with love.`
-  return `It is ${name}! Magnificent!`
+  return `${name}! Magnificent!`
 }
 
 // Tilly Tinker's lines for Snow Globe Memories. She's a very excited little toymaker;

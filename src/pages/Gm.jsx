@@ -192,7 +192,7 @@ function Remote({ code }) {
         {drive && <div className="paper">
           <label className="row" style={{ gap: 10, alignItems: 'center' }}>
             <input type="checkbox" checked={data.game.settings?.narrator !== false} onChange={e => updateGame(code, { settings: { narrator: e.target.checked } })} style={{ width: 22, height: 22 }} />
-            <span><strong>📖 Father Christmas, the storyteller</strong><br /><span className="small muted">Reads each new screen aloud on the TV. Turn off for quiet.</span></span>
+            <span><strong>📖 Father Christmas, the storyteller</strong><br /><span className="small muted">Speaks between the stops on the TV. Each stop’s own character does the talking inside. Turn off for quiet.</span></span>
           </label>
         </div>}
         {drive && <div className="paper"><MusicControls code={code} game={data.game} /></div>}

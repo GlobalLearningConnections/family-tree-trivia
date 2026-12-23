@@ -1,5 +1,5 @@
 // The train rolling up to a stop: it rides through the village, pulls in, the stop's own
-// character says welcome, and everyone walks in while Father Christmas explains the round.
+// character says welcome, and everyone walks in while they explain the round.
 // Times are in ms from the start of the screen, and match scenes/rollup.css.
 //
 // The run-throughs on each stop's page always play it. So does game night, unless
@@ -10,7 +10,7 @@ import { ARRIVE_MS } from './sweetShop.js'
 
 export const RIDE_MS = 6000 // the train crossing the village
 export const HELLO_MS = 2600 // after pulling in, before the character speaks
-const RULES_FROM = 1000 // walking in, before Father Christmas starts (Arrive shows them as he does)
+const RULES_FROM = 1000 // a moment to start, before the words
 
 export const trainArrives = game => !!game?.preview?.arrive || game?.settings?.trainArrives !== false
 // A game that started without it keeps the short arrivals to the end: its characters say
@@ -30,8 +30,8 @@ export const WELCOME = {
   northpole: [['pip', PIP_KEY]],
 }
 
-// How long Father Christmas takes to explain each round.
-const RULES_MS = { letters: 9400, lightup: 11500, trim: 16800, tales: 12100, portraits: 10500, globe: 15600, carols: 16200, snowball: 12700 }
+// How long each character's recording of the rules takes (RULES in hosts.js).
+const RULES_MS = { letters: 7500, lightup: 12000, trim: 9200, tales: 10700, jar: 11300, portraits: 8000, globe: 9700, carols: 9200, snowball: 9200 }
 
 export const welcomeTimes = id => timeline(WELCOME[id].map(([, line]) => line), RIDE_MS + HELLO_MS)
 // Everyone waits for the character to finish: their recordings can run a little longer than
