@@ -118,7 +118,7 @@ function Fields({ data, p }) {
       <div className="paper">
         <h2>{lost ? 'Memories' : 'Fun facts'}</h2>
         {(lost ? memoryKinds(nameFor(p)) : KINDS).map(k => (
-          <KindSection key={k.id} draftKey={`fact:host:${code}:${p.id}:${k.id}`} code={code} k={k} max={Number(game.settings.factsPerPerson ?? 3)} mine={factsOf(subs, p.id, k.id)}
+          <KindSection key={k.id} draftKey={`fact:host:${code}:${p.id}:${k.id}`} k={k} lost={lost ? nameFor(p) : ''} max={Number(game.settings.factsPerPerson ?? 3)} mine={factsOf(subs, p.id, k.id)}
             onSave={(id, d) => saveSub(code, { id, kind: k.id, about: p.id, data: d, ...(subs.some(s => s.id === id) ? {} : { by: BY_GM }) })} onRemove={id => removeSub(code, id)} />
         ))}
       </div>

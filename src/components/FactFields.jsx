@@ -1,30 +1,62 @@
 // The photo and fun fact boxes game masters fill in: on a person's profile (Profiles.jsx)
 // and on the page for someone the family has lost (pages/Me.jsx).
 import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { shrinkPhoto } from '../lib/useGame.js'
 import { uploadPhoto } from '../lib/store.js'
 import { useDraft } from '../lib/useDraft.js'
+import { BLANK, factToSave, tellOrder } from '../lib/ask.js'
+import { ideasFor, addIdea, truthSlot, written } from '../lib/ideas.js'
 
+// A photo dropped a little off its box would make the browser leave the page to show it.
+const hasFiles = e => [...(e.dataTransfer?.types ?? [])].some(t => t === 'Files' || t === 'text/uri-list')
+const stayHere = e => { if (hasFiles(e) && !e.defaultPrevented) { e.preventDefault(); e.dataTransfer.dropEffect = 'none' } }
+
+// A photo: pick one, drag one in from anywhere, or point at the box and paste.
 export function PhotoPick({ label, value, onPick, id, code }) {
   const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState(false)
-  const take = async e => {
-    const f = e.target.files?.[0]
-    e.target.value = ''
-    if (!f) return
-    setBusy(true); setErr(false)
-    try { onPick(await uploadPhoto(code, await shrinkPhoto(f))) } catch { setErr(true) } finally { setBusy(false) }
+  const [err, setErr] = useState('')
+  const [over, setOver] = useState(false)
+  const box = useRef(null), working = useRef(false)
+  const add = async files => {
+    if (working.current) return
+    const f = files.find(x => x.type.startsWith('image/') || /\.(heic|heif|jpe?g|png|webp|gif)$/i.test(x.name)) ?? files[0]
+    // Some apps promise a photo and never hand it over.
+    if (!f || !f.size) return setErr('That photo didn’t come through. Save it to your desktop first, then drag it from there.')
+    working.current = true
+    setBusy(true); setErr('')
+    let small
+    try {
+      try { small = await shrinkPhoto(f) } catch { return setErr('We can’t open that one. Try a JPG or PNG photo.') }
+      try { onPick(await uploadPhoto(code, small)) } catch { setErr('That photo didn’t upload. Try again?') }
+    } finally { working.current = false; setBusy(false) }
   }
+  const latest = useRef(add)
+  useEffect(() => { latest.current = add })
+  useEffect(() => {
+    const paste = e => {
+      const files = [...(e.clipboardData?.files ?? [])]
+      if (!files.length || !(box.current.matches(':hover') || box.current.contains(document.activeElement))) return
+      e.preventDefault()
+      latest.current(files)
+    }
+    window.addEventListener('dragover', stayHere)
+    window.addEventListener('drop', stayHere)
+    window.addEventListener('paste', paste)
+    return () => { window.removeEventListener('dragover', stayHere); window.removeEventListener('drop', stayHere); window.removeEventListener('paste', paste) }
+  }, [])
+  const drag = e => { if (hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; setOver(true) } }
+  const drop = e => { if (hasFiles(e)) { e.preventDefault(); setOver(false); add([...e.dataTransfer.files]) } }
   return (
-    <div className="photo-pick">
-      {value ? <img className="photo" src={value} alt="" /> : <div className="photo" aria-hidden="true" />}
+    <div ref={box} className={`photo-pick${over ? ' over' : ''}`} onDragEnter={drag} onDragOver={drag} onDrop={drop} onDragLeave={e => { if (!box.current.contains(e.relatedTarget)) setOver(false) }}>
+      <label htmlFor={id} className="photo-tile">{value ? <img className="photo" src={value} alt="" draggable={false} /> : <span className="photo" aria-hidden="true"><span>{over ? 'Drop it!' : 'Drag a photo here'}</span></span>}</label>
       <div>
         <strong id={`${id}-label`}>{label}</strong>
         <div className="row">
-          <label className="btn ghost small">{busy ? 'Adding…' : value ? 'Change photo' : 'Add a photo'}<input id={id} className="sr-only" type="file" accept="image/*" aria-describedby={`${id}-label`} disabled={busy} onChange={take} /></label>
+          <label className="btn ghost small">{busy ? 'Adding…' : value ? 'Change photo' : 'Add a photo'}<input id={id} className="sr-only" type="file" accept="image/*,.heic,.heif" aria-describedby={`${id}-label`} disabled={busy} onChange={e => { const files = [...e.target.files]; e.target.value = ''; if (files.length) add(files) }} /></label>
           {value && !busy && <SureButton onSure={() => onPick('')}>Remove</SureButton>}
         </div>
-        {err && <span className="small" role="alert">That photo didn't upload. Try again?</span>}
+        {err && <span className="small" role="alert">{err}</span>}
       </div>
     </div>
   )
@@ -52,28 +84,12 @@ export function memoryKinds(name) {
   return KINDS.map(k => ({ ...k, title: help[k.id][0], help: help[k.id][1], example: help[k.id][2] ?? k.example }))
 }
 
-const BLANK = { lines: ['', '', ''], fib: 2, clues: ['', '', '', ''] }
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('')
-
-function valid(kind, d) {
-  if (kind === 'letter') return !!d.text?.trim()
-  if (kind === 'tale') return d.lines.every(l => l.trim())
-  if (kind === 'number') return !!d.question?.trim() && d.answer !== undefined && d.answer !== ''
-  if (kind === 'recipe') return d.clues.filter(c => c.trim()).length >= 3
-  if (kind === 'memory') return !!d.photo && !!d.caption?.trim()
-  return false
-}
-function clean(kind, d) {
-  if (kind === 'letter') return { text: d.text }
-  if (kind === 'tale') return { lines: d.lines, fib: d.fib }
-  if (kind === 'number') return { question: d.question, answer: d.answer }
-  if (kind === 'recipe') return { clues: d.clues.filter(c => c.trim()) }
-  return { photo: d.photo, caption: d.caption }
-}
 
 // One kind of fact: the ones already saved, plus one being written. A fact being
 // written is kept on this phone until every part is filled in, then it saves itself.
-export function KindSection({ draftKey, code, k, max, mine, onSave, onRemove }) {
+// lost: the name of someone we're remembering, so the suggestions are about them.
+export function KindSection({ draftKey, k, max, mine, lost, onSave, onRemove }) {
   const [draft, setDraft] = useDraft(draftKey, null)
   const [firstId] = useState(newId)
   useEffect(() => { if (draft && mine.some(s => s.id === draft.id)) setDraft(null) }, [draft, mine, setDraft])
@@ -83,9 +99,9 @@ export function KindSection({ draftKey, code, k, max, mine, onSave, onRemove }) 
   return (
     <section style={{ borderTop: '2px dashed var(--line)', paddingTop: 12, marginTop: 12 }}>
       <h3>{k.title} <span className="small muted" style={{ fontFamily: 'Baloo 2' }}>{k.where}</span></h3>
-      <p className="small muted" style={{ margin: 0 }}>{k.help}</p>
+      <p className="fact-help">{k.help}</p>
       {entries.map(e => (
-        <FactCard key={e.id} fid={e.id} code={code} kind={k} initial={e.data} saved={e.saved}
+        <FactCard key={e.id} fid={e.id} kind={k} initial={e.data} saved={e.saved} lost={lost}
           onDraft={e.saved ? null : d => setDraft({ id: e.id, d })}
           onSave={data => onSave(e.id, data)}
           onRemove={() => (e.saved ? onRemove(e.id) : setDraft(null))} />
@@ -97,52 +113,94 @@ export function KindSection({ draftKey, code, k, max, mine, onSave, onRemove }) 
   )
 }
 
-function FactCard({ fid, code, kind, initial, saved, onDraft, onSave, onRemove }) {
+function FactCard({ fid, kind, initial, saved, lost, onDraft, onSave, onRemove }) {
   const [d, setD] = useState(() => ({ ...BLANK, ...initial }))
   const [status, setStatus] = useState(saved ? 'saved' : 'draft')
   // Changed on the person's own phone meanwhile: show theirs, unless it's being typed in here.
   const box = useRef(null)
   const latest = JSON.stringify(initial), [seen, setSeen] = useState(latest)
   useEffect(() => {
-    if (!saved || latest === seen || box.current.contains(document.activeElement)) return
+    if (!saved || latest === seen || status === 'incomplete' || box.current.contains(document.activeElement)) return
     setSeen(latest)
     setD({ ...BLANK, ...JSON.parse(latest) })
     setStatus('saved')
-  }, [saved, latest, seen])
+  }, [saved, latest, seen, status])
   // Every change is handed to the store straight away. It keeps it on this phone
-  // and sends it a moment later, so nothing typed is lost.
-  const set = (k, v) => {
-    const n = { ...d, [k]: v }
+  // and sends it a moment later, so nothing typed is lost. A suggestion nobody has
+  // finished yet is never saved.
+  const set = patch => {
+    const n = { ...d, ...patch }
     setD(n)
     onDraft?.(n)
-    if (valid(kind.id, n)) { onSave(clean(kind.id, n)); setStatus('saved') } else setStatus('incomplete')
+    const out = factToSave(kind.id, n, lost)
+    if (out) onSave(out)
+    setStatus(out && (kind.id !== 'letter' || out.text === n.text) ? 'saved' : 'incomplete')
   }
   const id = 'f-' + fid
+  const line = (i, text) => set({ lines: d.lines.map((x, j) => (j === i ? text : x)) })
+
+  // Suggestions only ever go where nothing has been written.
+  const slots = tellOrder(d.fib), truth = truthSlot([d.lines[slots[0]], d.lines[slots[1]]], lost)
+  const isIdea = t => ideasFor('number', lost).list.some(([, idea]) => idea === t)
+  const ideas = {
+    letter: 'story',
+    tale: truth >= 0 ? 'truth' : written(d.lines[d.fib], lost) ? null : 'fib',
+    number: !d.question?.trim() || (!d.answer && isIdea(d.question)) ? 'number' : null,
+  }[kind.id]
+  // Puts it in with the cursor after it, ready to finish the sentence.
+  const use = (what, text) => {
+    const at = what === 'truth' ? slots[truth] : d.fib
+    flushSync(() => {
+      if (what === 'story') set({ text: addIdea(d.text ?? '', text, lost) })
+      else if (what === 'number') set({ question: text })
+      else line(at, text)
+    })
+    const el = document.getElementById(`${id}-${{ story: 'text', number: 'answer' }[what] ?? at}`)
+    el.focus()
+    el.setSelectionRange(el.value.length, el.value.length)
+  }
+
   let body
   if (kind.id === 'letter') {
-    body = <textarea aria-label={kind.title} value={d.text ?? ''} onChange={e => set('text', e.target.value)} placeholder={kind.example} />
+    body = <textarea id={id + '-text'} aria-label={kind.title} value={d.text ?? ''} onChange={e => set({ text: e.target.value })} placeholder={kind.example} />
   } else if (kind.id === 'tale') {
     body = d.lines.map((l, i) => (
       <div key={i} className="row" style={{ marginTop: 6 }}>
-        <input aria-label={`Statement ${i + 1}`} style={{ flex: 1 }} value={l} onChange={e => set('lines', d.lines.map((x, j) => (j === i ? e.target.value : x)))} placeholder={i === d.fib ? 'The made-up one' : 'Something true'} />
-        <label className="toggle small"><input type="radio" name={id} checked={d.fib === i} onChange={() => set('fib', i)} /> The fib</label>
+        <input id={`${id}-${i}`} aria-label={`Statement ${i + 1}`} style={{ flex: 1 }} value={l} onChange={e => line(i, e.target.value)} placeholder={i === d.fib ? 'The made-up one' : 'Something true'} />
+        <label className="toggle small"><input type="radio" name={id} checked={d.fib === i} onChange={() => set({ fib: i })} /> The fib</label>
       </div>
     ))
-  } else if (kind.id === 'number') {
-    body = <div className="grid2"><input aria-label="Question" value={d.question ?? ''} onChange={e => set('question', e.target.value)} placeholder={kind.example} /><input aria-label="Answer" inputMode="decimal" value={d.answer ?? ''} onChange={e => set('answer', e.target.value.replace(/[^\d.]/g, ''))} placeholder="The number" /></div>
-  } else if (kind.id === 'recipe') {
-    body = d.clues.map((c, i) => <input key={i} aria-label={`Clue ${i + 1}`} style={{ marginTop: 6 }} value={c} onChange={e => set('clues', d.clues.map((x, j) => (j === i ? e.target.value : x)))} placeholder={['Hardest clue: 1 cup of…', 'Next: 2 spoons of…', 'Easier: a pinch of…', 'Easiest (optional): sprinkle of…'][i]} />)
-  } else if (kind.id === 'memory') {
-    body = <div className="grid2"><PhotoPick code={code} id={id} label="Photo" value={d.photo} onPick={v => set('photo', v)} /><div><label htmlFor={id + 'c'}>What is it? (where, when or who)</label><input id={id + 'c'} value={d.caption ?? ''} onChange={e => set('caption', e.target.value)} placeholder="Our 2019 trip to the cottage" /></div></div>
+  } else {
+    body = <div className="grid2"><input aria-label="Question" value={d.question ?? ''} onChange={e => set({ question: e.target.value })} placeholder={kind.example} /><input id={id + '-answer'} aria-label="Answer" inputMode="decimal" value={d.answer ?? ''} onChange={e => set({ answer: e.target.value.replace(/[^\d.]/g, '') })} placeholder="The number" /></div>
   }
-  const note = { saved: '✓ Saved', incomplete: saved ? 'Fill in every part and it saves.' : 'Fill in every part and it saves by itself.', draft: '' }[status]
+  const unfinished = kind.id === 'letter' ? 'Finish the sentence and it saves.' : 'Fill in every part and it saves.'
+  const note = { saved: '✓ Saved', incomplete: kind.id === 'letter' && !d.text?.trim() ? '' : unfinished, draft: '' }[status]
   return (
     <div className="fact-card" ref={box}>
       {body}
-      <div className="row" style={{ marginTop: 6, justifyContent: 'space-between' }}>
-        <span className="small" role="status">{note}</span>
-        <SureButton onSure={onRemove}>Remove</SureButton>
+      <div className="fact-foot">
+        {ideas && <Suggestions key={ideas} what={ideas} lost={lost} title={kind.title} onUse={text => use(ideas, text)} />}
+        <div className="row fact-end">
+          <span className="small" role="status">{note}</span>
+          <SureButton onSure={onRemove}>Remove</SureButton>
+        </div>
       </div>
+    </div>
+  )
+}
+
+// One suggestion at a time, showing exactly what it will type.
+const IDEA_FOR = { story: 'Suggestion', truth: 'A true one', fib: 'A fib', number: 'Suggestion' }
+function Suggestions({ what, lost, title, onUse }) {
+  const [at, setAt] = useState(0)
+  const { list } = ideasFor(what, lost), text = list[at][1]
+  const step = n => setAt((at + n + list.length) % list.length)
+  return (
+    <div className="fact-ideas" role="group" aria-label={`Suggestions for ${title}`}>
+      <button type="button" className="btn ghost small" onClick={() => step(-1)}>Back</button>
+      <p aria-live="polite"><small>{IDEA_FOR[what]}</small>{what === 'number' ? text : `${text.trim().replace(/,$/, '')}…`}</p>
+      <button type="button" className="btn ghost small" onClick={() => step(1)}>Next</button>
+      <button type="button" className="btn gold small" onClick={() => { onUse(text); step(1) }}>Use this</button>
     </div>
   )
 }
