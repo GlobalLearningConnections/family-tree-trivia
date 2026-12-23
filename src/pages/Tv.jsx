@@ -49,6 +49,7 @@ import { choiceAt, mapClock, pickStop, chooseStop } from '../lib/chooseStop.js'
 import { isOpening, openingOf } from '../lib/opening.js'
 import TvOpening from '../opening/TvOpening.jsx'
 import { MAP_ART, darkArt } from '../lib/villageMap.js'
+import { ICE_ART } from '../components/IceCastle.jsx'
 import Safely from '../components/Safely.jsx'
 import { rollsUp, arrivalPart, insideAt } from '../lib/arrival.js'
 import SweetShop, { ShopArrival } from '../components/SweetShop.jsx'
@@ -71,7 +72,7 @@ export default function Tv() {
   useArrowKeys(data, go && !watching)
   useEffect(() => tellDesk(code.toUpperCase(), go), [code, go])
   useEffect(() => { fetchMusic() }, []) // ready before the click, so the show opens on the drums
-  useEffect(() => { for (const src of [MAP_ART, ...Object.keys(SCENES).concat('jar').map(darkArt)]) new Image().src = src }, []) // and the village map, so it never pops in
+  useEffect(() => { for (const src of [MAP_ART, ...ICE_ART, ...Object.keys(SCENES).concat('jar').map(darkArt)]) new Image().src = src }, []) // and the village map and its ice, so they never pop in
   // One click on the laptop starts the show: sound, voices, full screen, stays awake.
   if (!go) return (
     <button className="tv show-curtain" style={{ backgroundImage: `url(${art('village')})` }} onClick={() => { startShow(); setGo(true) }}>

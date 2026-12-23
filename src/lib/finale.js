@@ -38,6 +38,10 @@ const NEXT = { mailbox: 'Give the scrolls to Pip', verdict: 'Reveal who saved Ch
 export const nextLabel = step => (step.grand && NEXT[step.type]) || 'Next'
 export const TOWN_MS = 6000 // the ride home, before the train pulls in to town
 export const GATES_MS = 9000 // the gates opening, before everyone is through them
+// Then the train stops at the frozen castle. The key flies to the lock, and the ice breaks.
+// Both count from GATES_MS. The rest of the times are in components/icecastle.css.
+export const UNLOCK_MS = 3900
+export const THAW_MS = 5300
 
 // Where the finish button is in the night, and how much is left to play.
 export const restIndex = steps => steps.findIndex(s => s.type === 'rest')
