@@ -36,8 +36,8 @@ export default function Scan() {
 
   if (!people) return (
     <form onSubmit={e => { e.preventDefault(); run(async () => setPeople(await scanOpen(ref, pass))) }}>
-      <Pip key="pass" title="Come on in!" top={other && <Back onClick={() => setOther(false)} />} actions={<button className="ask-btn" disabled={busy || !pass.trim()}>{busy ? 'One moment…' : 'Go in'}</button>}>
-        <p>Welcome to the {family} Christmas Village.</p>
+      <Pip key="pass" look="tall mid first" title="Welcome to Christmas Trivia!" top={other && <Back onClick={() => setOther(false)} />} actions={<button className="ask-btn" disabled={busy || !pass.trim()}>{busy ? 'One moment…' : 'Go in'}</button>}>
+        <p>Thanks for being a great elf! Please answer some questions to help make our family game.</p>
         <label className="ask-field"><span>Family password</span><input type="text" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Type it here" value={pass} onChange={e => { setPass(e.target.value); setErr('') }} /></label>
         {err && <p role="alert">{err}</p>}
       </Pip>
