@@ -4,21 +4,55 @@
 // waiting, and a computer that can't show them gets the painted Orion.
 import { clipFor } from './castClips.js'
 import { ORION } from './hosts.js'
+import { STORY } from './story.js'
 
 const at = name => `${import.meta.env.BASE_URL}art/orion3d/${name}.mp4`
 export const WALK = at('walk-in')
-export const IDLE = at('idle') // breathing, blinking, looking round; it ends where it begins
+// Breathing, blinking, looking round the room. Each ends where it begins, and they take turns.
+export const IDLES = [at('idle'), at('look-round')]
 // What he does while he says each recording: its address => the clip.
-export const TALKS = Object.fromEntries([
-  [clipFor('express', ORION.gather), at('gather')],
-])
+export const TALKS = Object.fromEntries(
+  ['gather', 'snowmen', 'snack', 'elves', 'join'].map(id => [clipFor('express', ORION[id]), at(id)]),
+)
+// The story is one recording in three clips: [when it starts, the clip, where he stands].
+// He walks across in the second one, so that one is the whole width.
+export const STORY_CLIPS = [
+  [0, at('story-1'), 'left'],
+  [36.958, at('story-2'), 'across'],
+  [41.3, at('story-3'), 'right'],
+]
+export const STORY_DONE = 49.8
 
-// The clip he should be in right now, and how far into it. `s` is speaker() (hostVoice.js).
-// `walked` is how many seconds ago he came on, or null when he was
-// already there or isn't ready to.
-export function clipAt(s, { walked = null, walkEnds = 0 } = {}) {
+// The clip he should be in right now, how far into it, and where he stands on a wide picture.
+// `s` is who's talking, like speaker() (hostVoice.js). `walked` is how many seconds ago he
+// came on, or null when he was already there or isn't ready to. `idle` counts his waits.
+export function clipAt(s, { walked = null, walkEnds = 0, idle = 0 } = {}) {
+  const waiting = { src: IDLES[idle % IDLES.length], seconds: 0, waiting: true }
+  if (s?.who === 'express' && s.src === STORY) {
+    if (s.seconds >= STORY_DONE) return { ...waiting, place: 'right' }
+    const [from, src, place] = STORY_CLIPS.findLast(c => s.seconds >= c[0]) ?? STORY_CLIPS[0]
+    return { src, seconds: Math.max(0, s.seconds - from), place, talking: true }
+  }
   const talk = s?.who === 'express' && TALKS[s.src]
-  if (talk) return { src: talk, seconds: s.seconds }
-  if (walked != null && walked < walkEnds) return { src: WALK, seconds: walked }
-  return { src: IDLE, seconds: 0 }
+  if (talk) return { src: talk, seconds: s.seconds, place: 'left', talking: true }
+  if (walked != null && walked < walkEnds) return { src: WALK, seconds: walked, place: 'left' }
+  return { ...waiting, place: 'left' }
+}
+
+// Each clip is fetched whole before it's used, so it starts at once and can't stop to load,
+// and kept, so the next screen has it straight away.
+const kept = new Map() // address => its file, once it's here
+export const clipFile = src => kept.get(src)
+export async function fetchClips(srcs, each = () => {}, on = () => true) {
+  for (const src of srcs) {
+    if (!on()) return
+    try {
+      if (!kept.has(src)) {
+        const r = await fetch(src)
+        if (!r.ok) throw new Error(r.status)
+        kept.set(src, await r.blob())
+      }
+      if (on()) each(src)
+    } catch (e) { console.warn('Orion 3D', src, e) }
+  }
 }

@@ -26,10 +26,10 @@ export default function TvOpening({ data, now }) {
   const { stage } = openingOf(data)
   useEffect(() => () => hushHost(), [])
   if (stage === 'scan') return <Scan data={data} />
-  if (stage === 'mirror' && openingOf(data).desk) return <div className="open-gather"><h1>All aboard soon…</h1><div className="open-orion big"><Orion /></div></div>
+  if (stage === 'mirror' && openingOf(data).desk) return <div className="open-gather"><h1>All aboard soon…</h1><div className="open-orion big"><Orion3d><Orion /></Orion3d></div></div>
   if (stage === 'mirror') return (
     <div className="open-two">
-      <div className="open-orion"><Orion /></div>
+      <div className="open-orion"><Orion3d><Orion /></Orion3d></div>
       <div className="tv-card open-card"><h1>Now put this on the TV</h1><Mirror os={openingOf(data).os} /><p className="open-next">Then press the golden button on the host’s phone.</p><NewCode data={data}>Wrong phone? New code</NewCode></div>
     </div>
   )
@@ -55,7 +55,7 @@ function Scan({ data }) {
   }, [code, pass])
   return (
     <div className="open-two">
-      <div className="open-orion"><Orion /></div>
+      <div className="open-orion"><Orion3d><Orion /></Orion3d></div>
       <div className="tv-card open-card scan">
         {ticket === null ? <><h1>Ready to begin?</h1><p className="open-next">The host’s code is on the computer that started the game.</p><NewCode data={data}>Show a code here</NewCode></> : <>
           <h1>Have the host scan the QR code to begin</h1>
@@ -100,7 +100,7 @@ function Join({ data, now }) {
   return (
     <div className="open-join">
       <div className="join-top">
-        <div className="open-orion side"><Orion /></div>
+        <div className="open-orion side"><Orion3d><Orion /></Orion3d></div>
         <div className="join-card">
           <h1>Scan to join!</h1>
           <Qr link={url} alt="QR code to join the game" />
