@@ -25,6 +25,7 @@ function View({ code }) {
   const [solo, setSolo] = useState(() => sessionStorage.getItem(SOLO(code)) === '1')
   const [apart, setApart] = useState(ownScreen)
   const [team, setTeam] = useState(null)
+  const [who, setWho] = useState(null)
   useEffect(() => hearTv(code, setTv), [code])
   useEffect(() => { const i = setInterval(() => setApart(ownScreen()), 1000); return () => clearInterval(i) }, [])
   const stage = openingOf(data)?.stage
@@ -35,6 +36,7 @@ function View({ code }) {
   if (!data || keyState(code) === 'wrong') return <NoRemote code={code} />
   if (!data.live) return <div className="scene"><div className="wrap"><div className="paper"><h2>No game is going</h2><p>Start one from the train station.</p><Link className="btn gold" to={`/village/${code}`}>Go to the village map</Link></div></div></div>
   const alone = on => { try { sessionStorage.setItem(SOLO(code), on ? '1' : '') } catch { /* private mode */ } setSolo(on) }
+  const { people, person } = phoneOf(data, team, who)
   const playHere = solo && tv === 'off'
   return (
     <div className="desk">
@@ -49,7 +51,7 @@ function View({ code }) {
         <Teams data={data} team={team} pick={setTeam} />
       </section>
       <section className="desk-remote" aria-label="Your remote"><AlsoPhone code={code} live={data.live} apart={apart} tv={tv} /><Framed src={`#/gm/${code}?desk=1`} title="Your remote" w={390} /></section>
-      <Phone data={data} team={team} />
+      <Phone code={code} people={people} person={person} pick={setWho} opened={!!openingOf(data)} />
     </div>
   )
 }
@@ -133,15 +135,25 @@ function Teams({ data, team, pick }) {
   )
 }
 
-function Phone({ data, team }) {
+// Whose phone is showing: the person picked, or else somebody on that team who's in.
+function phoneOf(data, team, who) {
   const rows = crews(data), c = rows.find(r => r.team.id === team) ?? rows[0]
-  const [who, setWho] = useState(null)
   const people = c?.people.filter(p => !p.noPhone) ?? []
-  const p = people.find(x => x.id === who) ?? people.find(x => x.joined) ?? people[0]
+  return { people, person: people.find(x => x.id === who) ?? people.find(x => x.joined) ?? people[0] }
+}
+
+// The heading names whose phone it is. Pressing it lists the rest of the team (a real select,
+// see-through, on top of the words).
+function Phone({ code, people, person: p, pick, opened }) {
+  const out = x => opened && !x.joined
   return (
     <section className="desk-phone" aria-label="A player’s phone">
-      <h2>{people.length > 1 ? <label>Phone of <select value={p.id} onChange={e => setWho(e.target.value)}>{people.map(x => <option key={x.id} value={x.id}>{x.name}{openingOf(data) && !x.joined ? ' (not in yet)' : ''}</option>)}</select></label> : p ? `${p.name}’s phone` : 'Players’ phones'}</h2>
-      {p ? <Framed src={`#/play/${data.game.code}?watch=1&as=${p.id}`} title={`What ${p.name} sees`} w={390} still /> : <p>Players’ phones show here once there are teams.</p>}
+      <h2 className={people.length > 1 ? 'can' : undefined}>
+        <span className="whose"><span>{p ? `${p.name}’s phone` : 'Players’ phones'}</span>{people.length > 1 && <i aria-hidden="true" />}</span>
+        {p && out(p) && <small>not in yet</small>}
+        {people.length > 1 && <select aria-label="Whose phone to show" value={p.id} onChange={e => pick(e.target.value)}>{people.map(x => <option key={x.id} value={x.id}>{x.name}{out(x) ? ' (not in yet)' : ''}</option>)}</select>}
+      </h2>
+      {p ? <Framed src={`#/play/${code}?watch=1&as=${p.id}`} title={`What ${p.name} sees`} w={390} still /> : <p>Players’ phones show here once there are teams.</p>}
     </section>
   )
 }
