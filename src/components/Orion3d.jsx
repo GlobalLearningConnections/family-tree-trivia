@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { speaker } from '../lib/hostVoice.js'
 import { inDesk } from '../lib/watch.js'
-import { WALK, IDLES, TALKS, STORY_CLIPS, clipAt, clipFile, fetchClips } from '../lib/orion3d.js'
+import { WALK, IDLES, TALK_CLIPS, STORY_CLIPS, clipAt, clipFile, fetchClips } from '../lib/orion3d.js'
 import './orion3d.css'
 
 const MIX = 220 // ms to blend from one clip into the next
@@ -142,7 +142,7 @@ export default function Orion3d({ walksIn = false, story = null, children }) {
     const patience = setTimeout(here, walks ? 4000 : 1500)
     let gone = false
     const tale = STORY_CLIPS.map(c => c[1])
-    const mine = [...(walks ? [WALK] : []), IDLES[0], ...(story ? tale : Object.values(TALKS)), IDLES[1]]
+    const mine = [...(walks ? [WALK] : []), IDLES[0], ...(story ? tale : TALK_CLIPS), IDLES[1]]
     // The story is the biggest, so it's fetched while everyone is still finding a seat.
     fetchClips(mine, ready, () => !gone).then(() => !gone && !story && fetchClips([WALK, ...tale]))
 

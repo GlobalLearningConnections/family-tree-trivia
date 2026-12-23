@@ -86,6 +86,11 @@
 .open-gather h1 { position: absolute; top: 11vh; left: 0; right: 0; margin: 0; text-align: center; font-size: 6.4vw; line-height: 1; color: #ffe3a0; text-shadow: 0 .4vw 0 #3a1746, 0 0 3vw rgba(255,190,80,.7) }
 .open-bubble { position: absolute; top: 34vh; left: calc(50% + min(22vw, 38vh)); width: 27vw; box-sizing: border-box; margin: 0; padding: 1.2vw 1.6vw; border-radius: 1.6vw; background: #fff6e0; color: var(--ink); font: 700 2vw/1.25 'Baloo 2', sans-serif; box-shadow: 0 10px 30px rgba(0,0,0,.45); animation: pop .4s }
 .open-bubble::before { content: ''; position: absolute; left: -1.4vw; top: 3vw; border: .9vw solid transparent; border-right-color: #fff6e0; border-left: 0; border-right-width: 1.5vw }
+.guess-watch { display: block; width: 7.5vw; margin: .8vw auto 0; animation: pop .4s }
+.guess-watch .hand { transform-origin: 50px 72px; animation: watch-round var(--guess) linear both }
+.guess-watch .gone { transform: rotate(-90deg); transform-origin: 50px 72px; stroke-dasharray: 100; animation: watch-gone var(--guess) linear both }
+@keyframes watch-round { to { transform: rotate(360deg) } }
+@keyframes watch-gone { from { stroke-dashoffset: 100 } to { stroke-dashoffset: 0 } }
 /* Everyone joins from here: the code first, Orion on the platform, and names big enough to
    read from the couch (lib/useBoardFit.js). */
 .open-join { position: absolute; inset: 0; z-index: 2 }

@@ -6,7 +6,7 @@ import { fingerprint } from '../lib/ops.js'
 import { HOSTS, ORION } from '../lib/hosts.js'
 import { hostSay, hushHost } from '../lib/hostVoice.js'
 import { trainWidth } from '../lib/trainSize.js'
-import { openingOf, ticketOf, ticketLink, newTicket, patterAt, crews, aboard, allAboard, REMIND_MS } from '../lib/opening.js'
+import { openingOf, ticketOf, ticketLink, newTicket, patterAt, GUESS, crews, aboard, allAboard, REMIND_MS } from '../lib/opening.js'
 import { teamArt } from '../lib/challenges.js'
 import { useBoardFit } from '../lib/useBoardFit.js'
 import Character from '../components/Character.jsx'
@@ -67,6 +67,17 @@ function Scan({ data }) {
   )
 }
 
+// His pocket watch goes once round while everyone guesses.
+const Watch = () => (
+  <svg className="guess-watch" viewBox="0 0 100 122" aria-hidden="true" style={{ '--guess': `${GUESS}ms` }}>
+    <circle cx="50" cy="12" r="9" fill="none" stroke="#c98a1c" strokeWidth="5" /><rect x="44" y="19" width="12" height="9" fill="#c98a1c" />
+    <circle cx="50" cy="72" r="46" fill="#e5a832" stroke="#8a5a10" strokeWidth="2" /><circle cx="50" cy="72" r="37" fill="#fffaf0" stroke="#8a5a10" strokeWidth="1.5" />
+    <circle className="gone" cx="50" cy="72" r="17" pathLength="100" fill="none" stroke="#ffc94a" strokeWidth="34" />
+    {Array.from({ length: 12 }, (_, i) => <rect key={i} x="49" y="38" width="2" height={i % 3 ? 4 : 8} fill="#3a2410" transform={`rotate(${i * 30} 50 72)`} />)}
+    <path className="hand" d="M48 74 50 41l2 33z" fill="#a31c2c" stroke="#a31c2c" /><circle cx="50" cy="72" r="4" fill="#3a2410" />
+  </svg>
+)
+
 // "Gather round": Orion herds everyone in and tells jokes until the host is ready.
 function Gather({ data, now }) {
   const line = patterAt(now - openingOf(data).at)
@@ -79,7 +90,7 @@ function Gather({ data, now }) {
     <div className="open-gather">
       <h1>Gather round, everyone!</h1>
       <div className="open-orion big"><Orion3d walksIn><Orion /></Orion3d></div>
-      {line && <p key={n} className="open-bubble">{line.text}</p>}
+      {line && <p key={n} className="open-bubble">{line.text}{line.guess && <Watch />}</p>}
     </div>
   )
 }

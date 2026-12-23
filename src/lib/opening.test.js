@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { putPreview, loadGame, claim, join, board, teamPick } from './store.js'
 import { current, goTo } from './night.js'
 import { fingerprint, nameTaken } from './ops.js'
-import { settleTeams, moveTo, crews, allAboard, notJoined, placeOf, beginGame, setStage, alsoTicket, patterAt, PATTER, isOpening, INTRO } from './opening.js'
+import { ORION } from './hosts.js'
+import { settleTeams, moveTo, crews, allAboard, notJoined, placeOf, beginGame, setStage, alsoTicket, patterAt, PATTER, GUESS, isOpening, INTRO } from './opening.js'
 import { choiceAt, chooseStop, mapClock, pickStop, knownAhead, CALL_MS, CHOOSE_MS, LIGHTS_MS, SHOW_MS } from './chooseStop.js'
 import { teamArt } from './challenges.js'
 import { withBoarding, unboarded } from './teams.js'
@@ -130,11 +131,21 @@ describe('ten seconds to choose', () => {
 it('Orion never talks over himself, and starts again when he runs out', () => {
   expect(patterAt(0)).toBe(null)
   const first = patterAt(8000)
-  expect(first.text).toBe(PATTER[0].text)
+  expect(first.text).toBe(ORION.gather)
   expect(patterAt(8000 + sayMs(first.text) + 10)).toBe(null)
   const heard = new Set()
-  for (let t = 0; t < 400000; t += 250) heard.add(patterAt(t)?.n)
-  expect(heard.size).toBeGreaterThan(PATTER.length + 2)
+  for (let t = 0; t < 600000; t += 250) heard.add(patterAt(t)?.n)
+  expect(heard.size).toBeGreaterThan(PATTER.flat().length + 2)
+})
+
+it('Orion gives everyone five seconds to guess, and never says he can wait after a joke', () => {
+  const said = []
+  for (let t = 0; t < 300000; t += 50) { const l = patterAt(t); if (l && !l.guess && said.at(-1)?.n !== l.n) said.push({ ...l, t }) }
+  const asked = said.find(l => l.text === ORION.snowmen), told = said[said.indexOf(asked) + 1]
+  expect(told.text).toBe(ORION.snowmenA)
+  expect(told.t - asked.t - sayMs(asked.text)).toBeGreaterThanOrEqual(GUESS)
+  expect(patterAt(told.t - 100)).toMatchObject({ n: asked.n, guess: true })
+  PATTER.forEach((p, i) => { if (Array.isArray(p)) expect(ORION[[PATTER[(i + 1) % PATTER.length]].flat()[0]]).not.toMatch(/wait/i) })
 })
 
 it('the stage only moves when the host says so', async () => {

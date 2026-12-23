@@ -112,17 +112,26 @@ export const nudge = (code, team) => setLive(code, { nudge: { team, at: now() } 
 
 // ---- What Conductor Orion says (lib/hosts.js) ----
 // While the host sets up. Every line is his.
-export const PATTER = ['gather', 'seats', 'snowmen', 'quiet', 'snack', 'phones', 'elves', 'reindeer'].map(key => ({ who: 'express', text: ORION[key] }))
+// A joke is [question, answer], with GUESS between them while his watch goes round.
+export const PATTER = ['gather', 'seats', ['snowmen', 'snowmenA'], 'quiet', 'snack', ['elves', 'elvesA'], 'phones', ['reindeer', 'reindeerA']]
+export const GUESS = 5000
 const GAP = 4500, LATER = 14000
-// Which line it is after `t` ms, or null between lines. The second time around he takes his time.
+// Which line it is after `t` ms, or null between lines. The question stays up, with `guess`,
+// until its answer. The second time around he takes his time.
 export function patterAt(t) {
   let at = 8000 // the big drums first
-  if (t < at) return null
   for (let n = 0; ; n++) {
-    const line = PATTER[n % PATTER.length], end = at + sayMs(line.text)
-    if (t < end) return { ...line, n }
-    at = end + (n < PATTER.length ? GAP : LATER)
+    const [say, answer] = [PATTER[n % PATTER.length]].flat()
     if (t < at) return null
+    const line = (key, more) => ({ who: 'express', text: ORION[key], n: `${n}${key}`, ...more })
+    let end = at + sayMs(ORION[say])
+    if (t < end) return line(say)
+    if (answer) {
+      if (t < end + GUESS) return line(say, { guess: true })
+      end += GUESS + sayMs(ORION[answer])
+      if (t < end) return line(answer)
+    }
+    at = end + (n < PATTER.length ? GAP : LATER)
   }
 }
 // While the code is up he asks again every so often, until everybody's aboard.
