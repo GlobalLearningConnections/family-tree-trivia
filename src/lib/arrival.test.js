@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { readFileSync, existsSync } from 'node:fs'
-import { WELCOME, RIDE_MS, trainArrives, rollsUp, arrivalPart, insideAt, readyAt } from './arrival.js'
+import { readFileSync, existsSync, statSync } from 'node:fs'
+import { WELCOME, RIDE_MS, HELLO_MS, trainArrives, rollsUp, arrivalPart, insideAt, readyAt } from './arrival.js'
 import { HOW_TO_PLAY } from './howToPlay.js'
 import { clipFor } from './castClips.js'
 import { stopPictures } from './stopArt.js'
@@ -30,6 +30,13 @@ describe('the train rolling up to a stop', () => {
     for (const { id } of STOPS) {
       expect(WELCOME[id]?.length, id).toBeGreaterThan(0)
       for (const [who, line] of WELCOME[id] ?? []) expect(clipFor(who, line), line).toBeTruthy()
+    }
+  })
+  it('gives every welcome time to finish before anyone walks in', () => {
+    for (const { id } of STOPS) {
+      // Every clip is 80 kbps, so its size says how long it is.
+      const said = WELCOME[id].reduce((t, [who, line]) => t + statSync('public/' + clipFor(who, line).replace(/^\/(family-tree-trivia\/)?/, '').replace(/\?.*/, '')).size / 10, 0)
+      expect(insideAt(id) - RIDE_MS - HELLO_MS - said, id).toBeGreaterThan(800)
     }
   })
   it('does not say hello again at the first question', () => {
