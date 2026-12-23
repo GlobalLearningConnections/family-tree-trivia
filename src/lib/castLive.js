@@ -74,10 +74,12 @@ export function makeAsker(record, load, wait = 1200) {
     const say = sayable(text), id = `${who}|${say}`
     if (have.has(id)) return have.get(id)
     if (off) return null
+    let missing = false
     const p = line.then(async () => {
       for (let n = 1; !off; n++) {
         const r = await record(who, say)
         if (GIVE_UP.has(r?.error)) off = true
+        if (r?.error === 'not_saved') { missing = true; return null }
         const src = r?.url ? await load(r.url).catch(() => null) : null
         if (src || off || n >= TRIES) return src
         await new Promise(done => setTimeout(done, wait))
@@ -86,7 +88,7 @@ export function makeAsker(record, load, wait = 1200) {
     }).catch(() => null)
     line = p
     have.set(id, p)
-    p.then(src => { if (!src) have.delete(id) })
+    p.then(src => { if (!src && !missing) have.delete(id) })
     return p
   }
 }
@@ -98,16 +100,20 @@ const download = async url => {
 }
 
 export function useCastLive(data, on) {
-  const code = data?.game?.code
-  const ready = on && !!code && isHost(code) && !data.game.preview
+  // A demo with the family's own facts plays whatever has been recorded for their village,
+  // and never records anything new.
+  const demo = data?.game?.preview
+  const code = demo ? (demo.own ? demo.of : null) : data?.game?.code
+  const ready = on && !!code && isHost(code)
+  const saved = !!demo
   // Before the screen's own effects, so a line on the very first screen can use it too.
   useLayoutEffect(() => {
     if (!ready) return
-    const ask = makeAsker((who, text) => (who === 'father' ? recordJoe(code, text) : recordCast(code, who, text)), download)
+    const ask = makeAsker((who, text) => (who === 'father' ? recordJoe(code, text, saved) : recordCast(code, who, text, saved)), download)
     asker = ask
-    setLiveVoice(ask)
+    setLiveVoice(ask, saved)
     return () => { asker = null; setLiveVoice(null) }
-  }, [ready, code])
+  }, [ready, code, saved])
   const lines = ready ? comingUp(data) : []
   const key = lines.map(l => l.join('|')).join('\n')
   useEffect(() => { for (const [who, text] of lines) if (!clipFor(who, text)) asker?.(who, text) }, [key, ready]) // eslint-disable-line react-hooks/exhaustive-deps
