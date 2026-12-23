@@ -11,9 +11,12 @@ export const WALK = at('walk-in')
 // Breathing, blinking, looking round the room. Each ends where it begins, and they take turns.
 export const IDLES = [at('idle'), at('look-round')]
 // What he does while he says each recording: its address => the clip.
-export const TALKS = Object.fromEntries(
-  ['gather', 'seats', 'snowmen', 'quiet', 'snack', 'phones', 'elves', 'reindeer', 'join', 'room', 'allaboard'].map(id => [clipFor('express', ORION[id]), at(id === 'join' ? 'join-2' : id)]),
-)
+// A joke's answer is further on in its question's clip: [the line, the clip, seconds in].
+export const TALKS = Object.fromEntries([
+  ...['gather', 'seats', 'snowmen', 'quiet', 'snack', 'phones', 'elves', 'reindeer', 'room', 'allaboard'].map(id => [id, id, 0]),
+  ['join', 'join-2', 0], ['snowmenA', 'snowmen', 2.5], ['elvesA', 'elves', 2.75], ['reindeerA', 'reindeer', 2.88],
+].map(([id, clip, from]) => [clipFor('express', ORION[id]), { src: at(clip), from }]))
+export const TALK_CLIPS = [...new Set(Object.values(TALKS).map(t => t.src))]
 // The story is one recording in three clips: [when it starts, the clip, where he stands].
 // He walks across in the second one, so that one is the whole width.
 export const STORY_CLIPS = [
@@ -34,7 +37,7 @@ export function clipAt(s, { walked = null, walkEnds = 0, idle = 0 } = {}) {
     return { src, seconds: Math.max(0, s.seconds - from), place, talking: true }
   }
   const talk = s?.who === 'express' && TALKS[s.src]
-  if (talk) return { src: talk, seconds: s.seconds, place: 'left', talking: true }
+  if (talk) return { src: talk.src, seconds: s.seconds + talk.from, place: 'left', talking: true }
   if (walked != null && walked < walkEnds) return { src: WALK, seconds: walked, place: 'left' }
   return { ...waiting, place: 'left' }
 }
@@ -61,4 +64,4 @@ export async function fetchClips(srcs, each = () => {}, on = () => true) {
 // The host's computer collects him before the night begins, while the village map or the
 // computer view is up. The TV's page then has him at once, even on slow wifi.
 let packing = null
-export const packOrion = () => { packing ??= fetchClips([WALK, IDLES[0], ...Object.values(TALKS), IDLES[1], ...STORY_CLIPS.map(c => c[1])]) }
+export const packOrion = () => { packing ??= fetchClips([WALK, IDLES[0], ...TALK_CLIPS, IDLES[1], ...STORY_CLIPS.map(c => c[1])]) }
