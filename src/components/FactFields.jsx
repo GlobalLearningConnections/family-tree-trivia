@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { shrinkPhoto } from '../lib/useGame.js'
 import { uploadPhoto } from '../lib/store.js'
+import AdjustPhoto from './AdjustPhoto.jsx'
 import { useDraft } from '../lib/useDraft.js'
 import { BLANK, factToSave, tellOrder } from '../lib/ask.js'
 import { ideasFor, addIdea, truthSlot, written } from '../lib/ideas.js'
@@ -12,11 +13,13 @@ import { ideasFor, addIdea, truthSlot, written } from '../lib/ideas.js'
 const hasFiles = e => [...(e.dataTransfer?.types ?? [])].some(t => t === 'Files' || t === 'text/uri-list')
 const stayHere = e => { if (hasFiles(e) && !e.defaultPrevented) { e.preventDefault(); e.dataTransfer.dropEffect = 'none' } }
 
-// A photo: pick one, drag one in from anywhere, or point at the box and paste.
-export function PhotoPick({ label, value, onPick, id, code }) {
+// A photo: pick one, drag one in from anywhere, or point at the box and paste. Click it to
+// adjust it. Kept larger than people's own uploads, so zooming in stays sharp.
+export function PhotoPick({ label, value, onPick, id, code, shape = 'round' }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [over, setOver] = useState(false)
+  const [adjust, setAdjust] = useState(false)
   const box = useRef(null), working = useRef(false)
   const add = async files => {
     if (working.current) return
@@ -27,7 +30,7 @@ export function PhotoPick({ label, value, onPick, id, code }) {
     setBusy(true); setErr('')
     let small
     try {
-      try { small = await shrinkPhoto(f) } catch { return setErr('We can’t open that one. Try a JPG or PNG photo.') }
+      try { small = await shrinkPhoto(f, 1280) } catch { return setErr('We can’t open that one. Try a JPG or PNG photo.') }
       try { onPick(await uploadPhoto(code, small)) } catch { setErr('That photo didn’t upload. Try again?') }
     } finally { working.current = false; setBusy(false) }
   }
@@ -48,8 +51,11 @@ export function PhotoPick({ label, value, onPick, id, code }) {
   const drag = e => { if (hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; setOver(true) } }
   const drop = e => { if (hasFiles(e)) { e.preventDefault(); setOver(false); add([...e.dataTransfer.files]) } }
   return (
+    <>
     <div ref={box} className={`photo-pick${over ? ' over' : ''}`} onDragEnter={drag} onDragOver={drag} onDrop={drop} onDragLeave={e => { if (!box.current.contains(e.relatedTarget)) setOver(false) }}>
-      <label htmlFor={id} className="photo-tile">{value ? <img className="photo" src={value} alt="" draggable={false} /> : <span className="photo" aria-hidden="true"><span>{over ? 'Drop it!' : 'Drag a photo here'}</span></span>}</label>
+      {value
+        ? <button type="button" className="photo-tile" disabled={busy} aria-label={`Adjust: ${label}`} onClick={() => setAdjust(true)}><img className="photo" src={value} alt="" draggable={false} /><span className="photo-adjust">Adjust</span></button>
+        : <label htmlFor={id} className="photo-tile"><span className="photo" aria-hidden="true"><span>{over ? 'Drop it!' : 'Drag a photo here'}</span></span></label>}
       <div>
         <strong id={`${id}-label`}>{label}</strong>
         <div className="row">
@@ -59,6 +65,8 @@ export function PhotoPick({ label, value, onPick, id, code }) {
         {err && <span className="small" role="alert">{err}</span>}
       </div>
     </div>
+    {adjust && value && <AdjustPhoto value={value} code={code} label={label} shape={shape} onSave={onPick} onClose={() => setAdjust(false)} />}
+    </>
   )
 }
 
