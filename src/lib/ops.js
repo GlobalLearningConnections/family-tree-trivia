@@ -69,6 +69,17 @@ export const ops = {
   // A Teams page that hasn't heard yet can't bring back someone who said they can't come.
   setTeams: teams => g => { g.teams = g.players.filter(p => p.away).reduce((ts, p) => ts?.map(t => leave(t, p.id)), teams) },
   setDeck: deck => g => { g.deck = deck },
+  // The host's own choice for the rest of a round: `to` takes the place of the questions in `from`.
+  planRound: (stop, from, to) => g => {
+    if (!g.deck) return
+    const gone = new Set([...from, ...to.map(q => q.id)])
+    const at = g.deck.findIndex(q => q.stop === stop)
+    const kept = g.deck.filter(q => !gone.has(q.id))
+    // After the ones already asked, or where the round was if none have been.
+    const last = kept.findLastIndex(q => q.stop === stop)
+    kept.splice(last >= 0 ? last + 1 : g.deck.slice(0, Math.max(0, at)).filter(q => !gone.has(q.id)).length, 0, ...to)
+    g.deck = kept
+  },
   // A spoiled question makes way for a fresh one, or without one is marked as thrown out.
   swapQuestion: (id, fresh) => g => { g.deck = g.deck?.map(q => (q.id !== id ? q : fresh ?? { ...q, spoiled: true })) },
 }

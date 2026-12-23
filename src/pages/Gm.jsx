@@ -25,6 +25,7 @@ import { isFinal, isIn, waitingFor, nextLabel } from '../lib/finale.js'
 import StopChooser from '../components/StopChooser.jsx'
 import SingNudge from '../components/SingNudge.jsx'
 import { inDesk, ownScreen } from '../lib/watch.js'
+import RoundQueue from '../components/RoundQueue.jsx'
 import SpoilerButton from '../components/SpoilerButton.jsx'
 import { gooseOn } from '../lib/goose.js'
 import { isRide, rideAt, rideNext } from '../lib/grandRide.js'
@@ -53,6 +54,7 @@ function Remote({ code }) {
   const now = useNow(500)
   const [peek, setPeek] = useState(null) // the answer the host uncovered on the computer
   const [scores, setScores] = useState(false) // the scores, uncovered on the computer
+  const [saving, setSaving] = useState(false) // the round's questions are on their way to the TV
   const [fix, setFix] = useState({ team: '', points: 1, reason: '' })
   if (data === undefined) return <div className="scene" />
   const key = keyState(code)
@@ -131,7 +133,7 @@ function Remote({ code }) {
           {choosing && <StopChooser data={data} now={now} />}
           <div className="row" style={{ marginTop: 10 }}>
             <button className="btn ghost" onClick={() => goTo(data, backIndex(data))} disabled={rest || i <= firstStep(data)}>Back</button>
-            {step.type !== 'rest' && !choosing && <button className="btn" style={{ flex: 1, justifyContent: 'center', fontSize: 20, minHeight: 56 }} onClick={() => rideNext(data)} disabled={rest || i >= steps.length - 1}>{ride ? ride.part === 'ready' ? 'Start the rules' : data.live.rulesAt ? 'Skip to the village' : 'Skip to the rules' : step.type === 'q' ? 'Reveal the answer' : arriving ? 'Skip to the question' : nextLabel(step)}</button>}
+            {step.type !== 'rest' && !choosing && <button className="btn" style={{ flex: 1, justifyContent: 'center', fontSize: 20, minHeight: 56 }} onClick={() => rideNext(data)} disabled={rest || saving || i >= steps.length - 1}>{ride ? ride.part === 'ready' ? 'Start the rules' : data.live.rulesAt ? 'Skip to the village' : 'Skip to the rules' : step.type === 'q' ? 'Reveal the answer' : arriving ? 'Skip to the question' : nextLabel(step)}</button>}
           </div>
           {ride && <p className="small muted">{RIDE_NOTE[ride.part] ?? 'The TV is taking everyone on a train ride. When Father Christmas has welcomed everybody, a golden button appears here for you to start the rules.'}</p>}
           {!ride && step.type === 'intro' && data.live.chooser && <p className="small muted">{teams.find(t => t.id === data.live.chooser)?.name} were first aboard, so they’re choosing the first stop on their phones. Press Next when everyone knows how to play.</p>}
@@ -183,6 +185,7 @@ function Remote({ code }) {
           <TextRow data={data} />
           {pts && !covered && <p className="small">Points: {teams.map(t => `${t.name} ${pts[t.id] > 0 ? '+' : ''}${pts[t.id]}`).join(' · ')}</p>}
         </div>
+        {drive && !data.game.preview && <RoundQueue data={data} onSaving={setSaving} />}
         {drive && <SoundBoard data={data} open={step.type === 'lobby'} />}
         <div className="paper">
           <h3>Scores</h3>

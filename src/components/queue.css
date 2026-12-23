@@ -1,0 +1,31 @@
+/* The host's questions for each round (RoundQueue.jsx). */
+.rq h3 { margin: 0 0 10px }
+.rq-stop { display: flex; align-items: center; gap: 10px; font-weight: 700 }
+.rq-stop select { flex: 1; min-width: 0; min-height: 48px }
+.rq-count { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px }
+.rq-count button { flex: none; width: 56px; height: 56px; border: 0; border-radius: 50%; background: var(--red); color: #fff6e0; font: 700 30px/1 'Baloo 2', sans-serif; cursor: pointer }
+.rq button:disabled { opacity: .35; cursor: default }
+.rq-time { margin: 0; text-align: center; font-size: 17px }
+.rq-time strong { display: block; font-size: 24px; line-height: 1.2 }
+.rq > .rq-time { margin-top: 14px }
+.rq-note { margin: 8px 0 0; text-align: center }
+.rq-open { width: 100%; justify-content: center; margin-top: 14px; min-height: 50px }
+.rq-key { margin: 14px 0 0 }
+.rq-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px }
+.rq-list li { padding: 10px 12px; border: 2px solid #d9bd86; border-radius: 14px; background: #fffaea }
+.rq-row { display: flex; gap: 10px }
+.rq-n { flex: none; width: 28px; font-size: 20px; line-height: 1.4 }
+.rq-what { display: flex; gap: 10px; flex: 1; min-width: 0; text-align: left }
+.rq-what > span { min-width: 0 }
+.rq-what img { flex: none; width: 56px; height: 56px; object-fit: cover; border-radius: 10px }
+.rq-names { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-bottom: 3px }
+.rq-who { display: inline-block; padding: 1px 10px; border-radius: 99px; background: #1c6b3c; color: #fff; font-size: 16px; font-weight: 700 }
+.rq-who.red { background: #b3142a }
+.rq-who small { font-size: 13px; font-weight: 600 }
+.rq-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-size: 16px; line-height: 1.35 }
+.rq-do { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0 38px }
+.rq-do button { min-width: 44px; min-height: 44px; padding: 0 14px; border: 2px solid var(--red); border-radius: 12px; background: transparent; color: var(--red); font: 700 15px 'Baloo 2', sans-serif; cursor: pointer }
+.rq-choices { display: grid; gap: 8px; margin-top: 10px; padding: 10px; border-radius: 12px; background: #f3dfb4 }
+.rq-choices button { padding: 10px; border: 0; border-radius: 10px; background: #fffaea; color: var(--ink); font: inherit; cursor: pointer }
+.rq-choices .rq-more { background: transparent; color: var(--red); font-weight: 700; min-height: 44px }
+@media (max-width: 420px) { .rq-do { margin-left: 0 } }
