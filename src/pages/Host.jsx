@@ -148,9 +148,10 @@ const NEXT = {
   mascots: ['teams', 'Teams and start', 'Make fair teams, then start game night.'],
 }
 function NextStep({ code }) {
-  const tab = useLocation().pathname.split('/')[3]
+  // A single stop's page has no next step: Invites is in the gold seal menu.
+  const [, , , tab, stop] = useLocation().pathname.split('/')
   const next = NEXT[tab]
-  if (!next) return null
+  if (!next || stop) return null
   return (
     <Link className="next-step" to={`/host/${code}/${next[0]}`}>
       <span className="next-label">Next: {next[1]} <span aria-hidden="true">→</span></span>
