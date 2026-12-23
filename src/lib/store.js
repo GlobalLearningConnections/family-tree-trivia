@@ -10,6 +10,9 @@ export { now } from './clock.js'
 export const online = !!import.meta.env.VITE_SUPABASE_URL
 const B = online ? remote : local
 captureHostLink()
+// The link can also arrive in a tab that already has the site open. Only the part after # changes
+// then, so nothing reloads. This listens before the router does, so the page finds the key.
+if (typeof window !== 'undefined') window.addEventListener('popstate', captureHostLink)
 
 // Preview games (6-character codes starting PV) live only on the page showing them (demoStore.js), never online,
 // so trying out a round can't touch a real village.
@@ -28,6 +31,8 @@ export async function createGame(g) {
 
 export const loadGame = code => by(code).loadGame(code)
 export const peek = code => (online && !isPreview(code) ? remote.peek(code) : undefined)
+// Does this device's key open the village? 'ok', 'wrong', 'offline' (couldn't ask yet) or 'loading'.
+export const keyState = code => (online && !isPreview(code) ? remote.keyState(code) : local.has(code) ? 'ok' : 'wrong')
 export const loadByToken = token => B.loadByToken(token)
 export const peekInvite = token => (online ? remote.peekInvite(token) : undefined)
 

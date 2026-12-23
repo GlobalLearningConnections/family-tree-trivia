@@ -243,7 +243,7 @@ export const HOW_TOS = {
     title: 'Your phone is the remote',
     steps: [
       {
-        say: 'Text the link to yourself and open it once on your own phone.',
+        say: 'Text the link to yourself and open it on your own phone. Or press Show a QR code and scan it, when the laptop isn’t on the TV.',
         frames: [{}, { at: 'go', tap: true }, { on: true }],
         draw: f => <><div className="hd-row"><Btn spot="go">Text it to myself</Btn></div>{f.on && <div className="hd-row hd-msg"><span>My game master remote: 🔗</span></div>}</>,
       },

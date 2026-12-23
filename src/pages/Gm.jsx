@@ -4,13 +4,16 @@ import { rollsUp, readyAt } from '../lib/arrival.js'
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useGame } from '../lib/useGame.js'
-import { isHost, setLive, adjustScore, board, now as clockNow, gmRole, canDrive, updateGame } from '../lib/store.js'
+import { isHost, isPreview, keyState, setLive, adjustScore, board, now as clockNow, gmRole, canDrive, updateGame } from '../lib/store.js'
 import { current, goTo, skipIndex, backIndex } from '../lib/night.js'
 import { appOf, songLink, youtubeId } from '../lib/music.js'
 import { timeLeft } from '../lib/steps.js'
 import { totals, trainOrder, trainRole, scoreQuestion } from '../lib/score.js'
 import { STOPS } from '../lib/challenges.js'
 import { useNow } from '../lib/useNow.js'
+import { hostKey } from '../lib/keys.js'
+import { useAccount } from '../lib/account.js'
+import NoRemote from '../components/NoRemote.jsx'
 import MusicControls from '../components/MusicControls.jsx'
 import FinishCard from '../components/FinishCard.jsx'
 import { choiceAt } from '../lib/chooseStop.js'
@@ -22,12 +25,26 @@ import SoundBoard from '../components/SoundBoard.jsx'
 const STEP_LABEL = { lobby: 'Lobby: everyone joins', rollcall: 'Roll call: Conductor Orion reads out the captains', boarding: 'Captains board: team photos and names', intro: 'Christmas Eve Express: how to play', map: 'The village map', stop: 'Arrive at a new stop', q: 'Question open', reveal: 'Answer revealed', train: 'All aboard: the train leaderboard', mailbox: 'The Enchanted Mailbox reads the scrolls', key: 'The Golden Key', rest: 'That was the last question!', home: 'The train goes back to town', gates: 'Through the gates to the North Pole', northpole: 'Welcome to the North Pole', awards: 'Opening the presents' }
 
 export default function Gm() {
-  const { code } = useParams()
+  const code = useParams().code.toUpperCase()
+  return isPreview(code) ? <Remote code={code} /> : <Gate code={code} />
+}
+
+// Opens the remote as soon as this phone has the key: from the link, or by logging in here.
+function Gate({ code }) {
+  const { status } = useAccount()
+  if (isHost(code)) return <Remote key={hostKey(code)} code={code} />
+  return status === 'loading' ? <div className="scene" /> : <NoRemote code={code} />
+}
+
+function Remote({ code }) {
   const data = useGame(code)
   const now = useNow(500)
   const [fix, setFix] = useState({ team: '', points: 1, reason: '' })
   if (data === undefined) return <div className="scene" />
-  if (!data || !isHost(code)) return <div className="scene"><div className="wrap"><div className="paper">Only the game masters can open this. <Link to="/">Home</Link></div></div></div>
+  const key = keyState(code)
+  if (key === 'offline') return <div className="scene"><div className="wrap"><div className="paper" role="status">Looking for your village… Check this phone's internet if it takes long.</div></div></div>
+  if (key === 'wrong') return <NoRemote code={code} />
+  if (!data || key === 'loading') return <div className="scene" />
   if (!data.live) return <div className="scene"><div className="wrap"><div className="paper">The game hasn't started. Start it from <Link to={`/host/${code}/teams`}>Teams</Link>. Father Christmas can already talk on the TV.</div>{canDrive(code, data.game.settings) && <SoundBoard data={data} open />}</div></div>
   const { steps, step, q } = current(data)
   const teams = data.teams

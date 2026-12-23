@@ -86,9 +86,10 @@ function view(code) {
 async function fetchGame(code) {
   const st = state(code)
   const team = teamOf(st.server?.doc?.teams, myId(code))?.id ?? null
-  const r = await rpc('ftt_load', { p_code: code, p_key: hostKey(code), p_team: team })
+  const key = hostKey(code)
+  const r = await rpc('ftt_load', { p_code: code, p_key: key, p_team: team })
   channel(code)
-  return r
+  return r && { ...r, askedWith: key }
 }
 
 async function refresh(code) {
@@ -113,6 +114,12 @@ export async function loadGame(code) {
   return view(code) ?? null
 }
 export const peek = code => view(code.toUpperCase())
+export function keyState(code) {
+  const s = games.get(code)?.server
+  if (s === undefined) return 'offline'
+  if (s?.host) return 'ok'
+  return s && s.askedWith !== hostKey(code) ? 'loading' : 'wrong'
+}
 
 // Keep every open screen fresh even if a ping is missed.
 if (typeof window !== 'undefined') {
