@@ -32,6 +32,19 @@ function View({ code }) {
   const [who, setWho] = useState(null)
   useEffect(() => hearTv(code, setTv), [code])
   useEffect(packOrion, [])
+  // Why Conductor Orion is only painted, if he has been for a while, or that this computer is
+  // drawing him the slow way (components/Orion3d.jsx).
+  const [flat, setFlat] = useState(null)
+  useEffect(() => {
+    let since = 0
+    const hear = e => {
+      if (e.origin !== location.origin || e.data?.ftt !== 'orion') return
+      since = e.data.why ? since || Date.now() : 0
+      setFlat(since && Date.now() - since > 8000 ? `3D Orion: ${e.data.why}` : e.data.flat ? 'For a smoother show, turn on graphics acceleration in your browser’s settings' : null)
+    }
+    window.addEventListener('message', hear)
+    return () => window.removeEventListener('message', hear)
+  }, [])
   useEffect(() => { const i = setInterval(() => setApart(ownScreen()), 1000); return () => clearInterval(i) }, [])
   const stage = openingOf(data)?.stage
   // The TV is up and somebody clicked it: nothing left to confirm.
@@ -46,7 +59,7 @@ function View({ code }) {
   return (
     <div className="desk">
       <section className="desk-tv" aria-label="The TV">
-        <h2>TV {tv === 'on' ? <small className="ok">playing on its own screen</small> : playHere && <small>playing here <button type="button" onClick={() => alone(false)}>Use a TV instead</button></small>}</h2>
+        <h2>TV {tv === 'on' ? <small className="ok">playing on its own screen</small> : playHere && <small>playing here <button type="button" onClick={() => alone(false)}>Use a TV instead</button></small>}{flat && stage && stage !== 'done' && <small>{flat}</small>}</h2>
         <div className="desk-screen">
           {(tv !== 'off' || playHere) && <Framed key={playHere ? 'here' : 'watch'} w={1280} h={720} src={`#/tv/${code}?${playHere ? 'desk' : 'watch'}=1`} title="What the TV shows" still={!playHere} />}
           {tv === 'off' && !playHere && <TvSetup code={code} apart={apart} os={openingOf(data)?.os} alone={() => alone(true)} />}
