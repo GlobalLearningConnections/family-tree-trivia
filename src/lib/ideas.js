@@ -1,22 +1,25 @@
 // What the suggestion buttons offer: [what the button asks, what it types for you].
+// A third value of true marks a grown-up one, only offered to someone known to be 18 or over.
 export const IDEAS = {
   story: {
     title: "Need an idea?",
     list: [
+      ["The most trouble you ever got into as a kid?", "The most trouble I ever got into as a kid was when "],
+      ["Your worst kitchen disaster?", "My worst kitchen disaster was when "],
+      ["What did you break and never confess to?", "I never confessed that I broke "],
+      ["What did you believe for way too long?", "For way too long, I believed "],
+      ["The worst gift you ever gave or got?", "The worst gift ever was "],
       ["A trip that went wrong?", "Once, on a trip, "],
-      ["A kitchen disaster?", "One time in the kitchen, "],
       ["Something you always say?", "I always say, "],
       ["Ever got really lost?", "I once got completely lost when "],
       ["Something funny a pet did?", "My pet once "],
       ["A Christmas that went sideways?", "One Christmas, "],
-      ["Something you broke by accident?", "I accidentally broke "],
       ["A mix-up?", "I once mistook "],
       ["Trouble at school?", "When I was at school, "],
       ["A funny day at work?", "One day at work, "],
       ["Your worst haircut?", "My worst haircut was when "],
       ["A prank you pulled?", "I once played a prank on "],
       ["Fell asleep somewhere odd?", "I once fell asleep "],
-      ["Something you believed as a kid?", "When I was little, I believed "],
       ["A wedding story?", "At a wedding once, "],
       ["Your most embarrassing moment?", "My most embarrassing moment was "],
     ],
@@ -24,12 +27,13 @@ export const IDEAS = {
   truth: {
     title: "Something true about you",
     list: [
-      ["Someone famous you met?", "I once met "],
-      ["Something you won?", "I once won "],
+      ["The strangest job you’ve had?", "The strangest job I’ve had was "],
+      ["Someone famous you’ve met?", "I once met "],
+      ["The weirdest thing you’ve eaten?", "The weirdest thing I’ve eaten is "],
+      ["A secret talent?", "I can "],
+      ["Something you’ve won?", "I once won "],
       ["Something you’ve never done?", "I have never "],
-      ["A hidden talent?", "I can "],
       ["Your first job?", "My first job was "],
-      ["An odd thing you’ve eaten?", "I once ate "],
       ["A silly fear?", "I used to be scared of "],
       ["Somewhere you’ve lived?", "I once lived in "],
       ["Something you collected?", "I used to collect "],
@@ -43,6 +47,7 @@ export const IDEAS = {
   fib: {
     title: "A fib they might believe",
     list: [
+      ["A strange job you never had?", "The strangest job I’ve had was "],
       ["Pretend you met someone?", "I once met "],
       ["Pretend you won something?", "I once won "],
       ["A talent you don’t have?", "I can "],
@@ -60,6 +65,11 @@ export const IDEAS = {
   number: {
     title: "What should they guess?",
     list: [
+      ["How many speeding tickets have I had?", "How many speeding tickets have I had?", true],
+      ["How many first dates have I been on?", "How many first dates have I been on?", true],
+      ["What’s the longest I’ve gone without showering, in days?", "What’s the longest I’ve gone without showering, in days?"],
+      ["How many Christmas cookies could I eat in one sitting?", "How many Christmas cookies could I eat in one sitting?"],
+      ["How old was I at my first kiss?", "How old was I at my first kiss?", true],
       ["How many countries have I visited?", "How many countries have I visited?"],
       ["How many pets have I had?", "How many pets have I had?"],
       ["How many cousins do I have?", "How many cousins do I have?"],
@@ -71,7 +81,6 @@ export const IDEAS = {
       ["How many bones have I broken?", "How many bones have I broken?"],
       ["How many schools did I go to?", "How many schools did I go to?"],
       ["What time do I wake up on Christmas morning?", "What time do I wake up on Christmas morning?"],
-      ["How many Christmas cookies can I eat in one day?", "How many Christmas cookies can I eat in one day?"],
       ["How old was I when I lost my first tooth?", "How old was I when I lost my first tooth?"],
       ["How many cars have I owned?", "How many cars have I owned?"],
       ["How many times have I seen my favourite movie?", "How many times have I seen my favourite movie?"],
@@ -141,8 +150,8 @@ export const IDEAS = {
 }
 
 // The same help for someone we're remembering, with their name in it.
-export function ideasFor(kind, name) {
-  if (!name) return IDEAS[kind]
+export function ideasFor(kind, name, adult = false) {
+  if (!name) return { ...IDEAS[kind], list: IDEAS[kind].list.filter(i => adult || !i[2]) }
   if (kind === 'story') return IDEAS.mem
   if (kind === 'number') return {
     title: 'What should they guess?',
@@ -154,7 +163,9 @@ export function ideasFor(kind, name) {
   return { title: kind === 'fib' ? 'A fib they might believe' : `Something true about ${name}`, list: starts.map(([q, t]) => [q, `${name} ${t}`]) }
 }
 
-const STARTERS = new Set(['story', 'truth', 'fib', 'mem'].flatMap(k => IDEAS[k].list.map(i => i[1].trim())))
+// Starts we used to offer. Someone may still have one waiting unfinished on their phone.
+const RETIRED = ['One time in the kitchen,', 'I accidentally broke', 'When I was little, I believed', 'I once ate']
+const STARTERS = new Set([...RETIRED, ...['story', 'truth', 'fib', 'mem'].flatMap(k => IDEAS[k].list.map(i => i[1].trim()))])
 const isStarter = (t, name) => STARTERS.has(t.trim()) || (!!name && ['truth', 'fib'].some(k => ideasFor(k, name).list.some(i => i[1].trim() === t.trim())))
 // Something the person really wrote: not empty, and not a sentence start left as it was.
 export const written = (t, name) => !!t?.trim() && !isStarter(t, name)

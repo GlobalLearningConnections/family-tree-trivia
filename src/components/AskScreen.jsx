@@ -7,7 +7,7 @@ import '../ask.css'
 const ART = `${import.meta.env.BASE_URL}art/`
 const BULBS = ['pink', 'amber', 'blue', 'green']
 
-export default function AskScreen({ scene, who, name, look = '', top, title, children, actions }) {
+export default function AskScreen({ scene, who, name, look = '', top, kicker, title, children, actions }) {
   const h = useRef(null)
   // A new question starts at the top, and is read out by screen readers.
   useEffect(() => { window.scrollTo(0, 0); if (!watching) h.current?.focus({ preventScroll: true }) }, [])
@@ -25,6 +25,7 @@ export default function AskScreen({ scene, who, name, look = '', top, title, chi
           {top && <div className="ask-top">{top}</div>}
         </div>
         <div className="ask-body">
+          {kicker && <p className="ask-label">{kicker}</p>}
           <h1 ref={h} tabIndex={-1}>{title}</h1>
           {children}
         </div>
@@ -56,9 +57,10 @@ export function Lights({ lit, at }) {
   )
 }
 
-export const Row = ({ children, note, ...rest }) => (
+export const Row = ({ children, note, photos = [], ...rest }) => (
   <button type="button" className="ask-row" {...rest}>
     <span>{children}{note && <small>{note}</small>}</span>
+    {photos.map(src => <img key={src} src={src} alt="" />)}
     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3L13 9L6 15" /></svg>
   </button>
 )

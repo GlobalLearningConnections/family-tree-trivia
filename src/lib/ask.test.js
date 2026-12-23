@@ -17,6 +17,17 @@ describe('suggestions', () => {
     expect(factToSave('tale', { lines: ['I ski', 'I once met ', 'I fly'], fib: 2 })).toBeNull()
     expect(tidy(trip + 'we got lost')).toBe(trip + 'we got lost')
   })
+  it('offer grown-up questions only to someone known to be an adult', () => {
+    const said = (...a) => ideasFor(...a).list.map(i => i[1]).join(' ')
+    for (const t of ['speeding tickets', 'first dates', 'first kiss']) {
+      expect(said('number', '', true)).toContain(t)
+      expect(said('number')).not.toContain(t)
+    }
+    expect(said('number')).toContain('Christmas cookies')
+  })
+  it('know a start we no longer offer is unfinished', () => {
+    expect(written('One time in the kitchen, ')).toBe(false)
+  })
   it('fill the first truth that is empty, and leave both alone when they are written', () => {
     expect(truthSlot(['', ''])).toBe(0)
     expect(truthSlot(['I ski', ''])).toBe(1)
