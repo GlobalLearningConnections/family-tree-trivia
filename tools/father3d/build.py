@@ -147,7 +147,7 @@ if __name__ == '__main__':
         print(name); santa = name in ('awards', 'awards-end', 'santa-talk'); names = SANTA if santa else WIZARD
         load(folder, WIZARD+SANTA if name == 'northpole' else names); turn = None; first = (names[0], 0)
         if name in ('talk', 'santa-talk'):  # goes round and round, for a line without a clip of its own
-            e = np.concatenate([loudness(V+f'narrator/{x}.mp3') for x in (('northpole', 'awards') if santa else ('stop-letters',))]); r = pick(e, names, used, first, first)
+            e = np.concatenate([loudness(V+f'narrator/{x}.mp3') for x in (('northpole', 'awards') if santa else ('train-lead', 'train-go'))]); r = pick(e, names, used, first, first)
         elif name == 'wait': e = np.zeros(7*FPS); r = pick(e[:len(e)//2], names, used, awake=True); r += r[::-1]  # between lines: there and back, so it goes round without a jump
         else:
             e = loudness(file); said = len(e)/FPS; e = np.r_[e, np.zeros(int(TAIL*FPS))]
