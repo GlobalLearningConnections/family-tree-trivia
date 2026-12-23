@@ -72,7 +72,7 @@ function lineOf(q, team, live, players) {
   if (q.kind === 'number') return { text: q.prompt, answer: String(q.answer), note: Number(mine) === Number(q.answer) ? 'Spot on!' : `You said ${mine}, the closest` }
   if (q.kind === 'order') {
     const n = q.answer.filter((id, i) => id === mine?.[i]).length
-    return { text: 'Oldest to youngest:', answer: q.answer.map(id => labelOf(q, id)).join(', '), note: n === q.answer.length ? 'All in the right place!' : `${n} of ${q.answer.length} in the right place` }
+    return { text: q.by === 'height' ? 'Tallest to shortest:' : 'Oldest to youngest:', answer: q.answer.map(id => labelOf(q, id)).join(', '), note: n === q.answer.length ? 'All in the right place!' : `${n} of ${q.answer.length} in the right place` }
   }
   if (q.kind === 'poll') return { text: q.prompt, note: 'You went with the family vote' }
   if (q.stop === 'letters' && q.quote) return { text: `“${q.quote}”`, answer: q.remembering ? `${right}, always` : right }

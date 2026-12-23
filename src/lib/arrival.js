@@ -31,7 +31,7 @@ export const WELCOME = {
 }
 
 // How long Father Christmas takes to explain each round.
-const RULES_MS = { letters: 9400, lightup: 11500, trim: 16400, tales: 12100, portraits: 10500, globe: 15600, carols: 16200, snowball: 12700 }
+const RULES_MS = { letters: 9400, lightup: 11500, trim: 16800, tales: 12100, portraits: 10500, globe: 15600, carols: 16200, snowball: 12700 }
 
 export const welcomeTimes = id => timeline(WELCOME[id].map(([, line]) => line), RIDE_MS + HELLO_MS)
 // Everyone waits for the character to finish: their recordings can run a little longer than

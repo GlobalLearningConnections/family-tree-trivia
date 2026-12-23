@@ -8,6 +8,7 @@ import { shrinkPhoto } from '../lib/useGame.js'
 import { meProfile, meSub, meRemoveSub, uploadPhoto, saveState } from '../lib/store.js'
 import { kidsManagedBy } from '../lib/family.js'
 import { showDay } from '../lib/dates.js'
+import { FEET, INCHES, fromFeet, fromCm, heightParts, showHeight } from '../lib/height.js'
 import { useDraft } from '../lib/useDraft.js'
 import { ideasFor, addIdea, truthSlot, written } from '../lib/ideas.js'
 import { QUESTIONS, MONTHS, BLANK, question, factsOf, toAsk, askedBefore, rememberAsked, birthdayFrom, birthdayParts, factToSave, tellOrder } from '../lib/ask.js'
@@ -52,7 +53,7 @@ function Saved({ token, note, quiet }) {
 
 // ---- Welcome ----
 const stillTime = due => !!due && new Date().toLocaleDateString('en-CA') <= due
-const COUNT = ['', 'One quick question', 'Two quick questions', 'Three quick questions', 'Four quick questions', 'Five quick questions', 'Six quick questions', 'Seven quick questions']
+const COUNT = ['', 'One quick question', 'Two quick questions', 'Three quick questions', 'Four quick questions', 'Five quick questions', 'Six quick questions', 'Seven quick questions', 'Eight quick questions']
 function Hello({ token, game, me, p, list, go, forKid }) {
   const away = !!p.away
   const set = v => { if (v !== away) meProfile(token, p.id, { away: v }) }
@@ -86,7 +87,7 @@ function Question(all) {
   const lit = list.map(x => x.done)
   const onward = () => go(single ? home : last ? 'done' : list[i + 1].q.id)
   const back = () => go(single ? home : i ? list[i - 1].q.id : 'hello')
-  const Body = q.id === 'birthday' ? Birthday : q.id === 'favourites' ? Favourites : q.photo ? Photo : Fact
+  const Body = q.id === 'birthday' ? Birthday : q.id === 'height' ? Height : q.id === 'favourites' ? Favourites : q.photo ? Photo : Fact
   return (
     <Body {...all} ask={ask} screen={{
       scene: q.scene, who: q.who, name: q.name,
@@ -121,6 +122,29 @@ function Birthday({ token, p, forKid, screen }) {
         <Field label="Year" inputMode="numeric" value={b.year} onChange={num('year', 4)} />
       </div>
       {!some && <div style={{ width: '12rem' }}><Field label={forKid ? 'Or just their age' : 'Or just your age'} inputMode="numeric" value={p.age ?? ''} onChange={e => { setTyped(true); meProfile(token, p.id, { age: e.target.value.replace(/\D/g, '').slice(0, 3) }) }} /></div>}
+      <Saved token={token} note={note} quiet={!typed} />
+    </AskScreen>
+  )
+}
+
+function Height({ token, p, forKid, screen }) {
+  const [h, setH] = useState(() => heightParts(p.profile?.height))
+  const [typed, setTyped] = useState(false)
+  const cm = h.unit === 'cm'
+  const valueOf = x => (x.unit === 'cm' ? fromCm(x.cm) : fromFeet(x.feet, x.inches))
+  const set = patch => {
+    const n = { ...h, ...patch }, v = valueOf(n)
+    setH(n); setTyped(true)
+    if (v || !(n.cm || n.feet || n.inches)) meProfile(token, p.id, { profile: { height: v } })
+  }
+  const pick = (label, k, list, unit) => <label className="ask-field"><span>{label}</span><select value={h[k]} onChange={e => set({ [k]: e.target.value })}><option value="">Pick</option>{list.map(n => <option key={n} value={n}>{n} {unit}</option>)}</select></label>
+  const note = valueOf(h) || !(h.cm || h.feet || h.inches) ? '' : cm ? 'Add the full height in centimetres.' : 'Add the feet and the inches.'
+  return (
+    <AskScreen {...screen} title={forKid ? `How tall is ${p.name}?` : 'How tall are you?'}>
+      {cm ? <div style={{ width: '12rem' }}><Field label="Centimetres" inputMode="numeric" value={h.cm} onChange={e => set({ cm: e.target.value.replace(/\D/g, '').slice(0, 3) })} /></div>
+        : <div className="ask-height">{pick('Feet', 'feet', FEET, 'ft')}{pick('Inches', 'inches', INCHES, 'in')}</div>}
+      <div className="ask-chips"><button type="button" className="ask-chip" onClick={() => setH({ unit: cm ? 'ft' : 'cm', cm: '', feet: '', inches: '' })}>{cm ? 'Use feet and inches' : 'Use centimetres'}</button></div>
+      <p>For a tallest to shortest question. Your best guess is fine!</p>
       <Saved token={token} note={note} quiet={!typed} />
     </AskScreen>
   )
@@ -312,7 +336,7 @@ const summary = s => short(s.kind === 'letter' ? s.data.text : s.kind === 'tale'
 function Answers({ p, subs, go, max, forKid }) {
   const pr = p.profile ?? {}
   const note = q => (q.id === 'birthday' ? (p.birthday ? showDay(p.birthday, { month: 'long', day: 'numeric', year: 'numeric' }) : p.age ? `Age ${p.age}` : '')
-    : q.id === 'favourites' ? [pr.favMovie, pr.favSong].filter(Boolean).join(' · ') : pr[q.photo] ? '✓ Added' : '')
+    : q.id === 'height' ? showHeight(pr.height) : q.id === 'favourites' ? [pr.favMovie, pr.favSong].filter(Boolean).join(' · ') : pr[q.photo] ? '✓ Added' : '')
   return (
     <AskScreen look="short" title={forKid ? `${p.name}’s answers` : 'Your answers'} top={<Back onClick={() => go('done')} />} actions={<Next onClick={() => go('done')}>Done</Next>}>
       <div className="ask-rows">

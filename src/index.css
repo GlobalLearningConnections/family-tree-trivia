@@ -824,6 +824,10 @@ input.age-missing { border-color: #e88 ; background: #fff2f2 }
 .profile-top .profile-face { width: 64px; height: 64px; font-size: 32px }
 .profile-top h2 { margin: 0; overflow-wrap: anywhere }
 .profile-field input, .profile-field select { margin-top: 4px; font-weight: 500 }
+.profile-height { margin: 10px 0 4px }
+.profile-height > span { font-weight: 700 }
+.profile-height > div { display: flex; gap: 8px }
+.profile-height > div > * { min-width: 0; flex: 1 }
 .profile-ticks { margin-top: 14px; gap: 10px 24px }
 .photo-pick { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 8px; border: 3px dashed transparent; border-radius: 18px }
 .photo-pick.over { border-color: var(--red); background: #fff3c8 }

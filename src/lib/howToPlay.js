@@ -4,7 +4,7 @@ export const HOW_TO_PLAY = {
   express: { send: 'Nothing! Just climb aboard', answer: 'Meet your team', play: 'Hear your name, find your crew, and hop on the train.' },
   letters: { send: 'One funny story or saying', answer: 'Guess who', play: 'Read the letter, then pick who wrote it.' },
   lightup: { send: 'Birthday and a favourite movie or song', answer: 'True or false', play: 'Quick! You get 10 seconds. Right answers light the tree.' },
-  trim: { send: 'Birthday', answer: 'Put them in order', play: 'Tap four people in order, oldest to youngest.' },
+  trim: { send: 'Birthday and height', answer: 'Put them in order', play: 'Tap the names in order: oldest to youngest, or tallest to shortest.' },
   tales: { send: 'Two truths and one fib', answer: 'Multiple choice', play: 'Hear three stories, then find the fib.' },
   jar: { send: 'One question with a number answer', answer: 'Type the answer', play: 'Guess the number. Closest team wins.' },
   portraits: { send: 'One baby photo', answer: 'Guess who', play: 'Look at the baby, then pick the grown-up.' },

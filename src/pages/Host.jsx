@@ -20,6 +20,7 @@ import { useNavigate } from 'react-router-dom'
 import { STOPS, RELATIONS } from '../lib/challenges.js'
 import { stopPictures } from '../lib/stopArt.js'
 import { mascotsFor, mascotArt } from '../lib/mascots.js'
+import { showHeight } from '../lib/height.js'
 import { ageOf, isKid, kidsManagedBy, describeLink, parentsOf, generations, households, isAway, playing } from '../lib/family.js'
 import { Profiles, Profile } from '../components/Profiles.jsx'
 import { setRole, BY_GM } from '../lib/people.js'
@@ -262,6 +263,7 @@ function PersonCard({ p, links, subs, nameOf, close }) {
         {isAway(p) && <><dt>Game night</dt><dd>Can't come</dd></>}
         {!p.memorial && age != null && <><dt>Age</dt><dd>{age}</dd></>}
         {p.birthday && <><dt>Birthday</dt><dd>{showBirthday(p.birthday)}</dd></>}
+        {pr.height && <><dt>Height</dt><dd>{showHeight(pr.height)}</dd></>}
         {fam.map(([k, v], i) => <Fragment key={'f' + i}><dt>{k}</dt><dd>{v}</dd></Fragment>)}
         {favs.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>)}
         {!p.memorial && p.phone && <><dt>Phone</dt><dd>{p.phone}</dd></>}
@@ -520,6 +522,7 @@ function Questions({ data }) {
   const nameOf = id => players.find(p => p.id === id)?.name ?? 'Someone'
   const babies = players.filter(p => p.profile?.babyPhoto).length
   const favs = players.filter(p => p.profile?.favSong || p.profile?.favMovie || p.profile?.favFood).length
+  const heights = players.filter(p => p.profile?.height).length
   const groups = sortFacts(subs, players, by)
   const titleOf = g => person ? g.name : SUB_PLURAL[g.id]
   const quiet = players.filter(p => !subs.some(s => s.about === p.id))
@@ -560,7 +563,7 @@ function Questions({ data }) {
         </section>
       ))}
       {person && subs.length > 0 && quiet.length > 0 && <p className="small facts-quiet"><strong>Nothing yet about:</strong> {quiet.map(p => p.name).join(', ')}</p>}
-      <p className="small muted">Also on profiles: {babies} baby {babies === 1 ? 'photo' : 'photos'}, and favourites from {favs} {favs === 1 ? 'person' : 'people'}.</p>
+      <p className="small muted">Also on profiles: {babies} baby {babies === 1 ? 'photo' : 'photos'}, favourites from {favs} {favs === 1 ? 'person' : 'people'}, and {heights} {heights === 1 ? 'height' : 'heights'}.</p>
     </div>
   )
 }
