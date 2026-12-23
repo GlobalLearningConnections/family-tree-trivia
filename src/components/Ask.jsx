@@ -10,7 +10,7 @@ import { kidsManagedBy } from '../lib/family.js'
 import { showDay } from '../lib/dates.js'
 import { useDraft } from '../lib/useDraft.js'
 import { ideasFor, addIdea, truthSlot, written } from '../lib/ideas.js'
-import { QUESTIONS, MONTHS, BLANK, question, factsOf, answered, firstUnanswered, birthdayFrom, birthdayParts, factToSave, tellOrder } from '../lib/ask.js'
+import { QUESTIONS, MONTHS, BLANK, question, factsOf, toAsk, askedBefore, rememberAsked, birthdayFrom, birthdayParts, factToSave, tellOrder } from '../lib/ask.js'
 
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('')
 
@@ -24,10 +24,11 @@ export default function Ask({ token, data }) {
   const step = at.get('q') ?? 'hello', fact = at.get('fact')
   const go = (q, who = p.id, id) => setAt({ q, ...(who === me.id ? {} : { for: who }), ...(id ? { fact: id } : {}) })
   const max = Number(game.settings.factsPerPerson ?? 3)
-  const all = { token, game, me, p, subs, kids, lost, go, max, forKid: p.id !== me.id && !p.memorial, key: [p.id, step, fact].join() }
+  const list = toAsk(p, subs, askedBefore(token, p.id))
+  const all = { token, game, me, p, subs, kids, lost, go, max, list, forKid: p.id !== me.id && !p.memorial, key: [p.id, step, fact].join() }
 
   // The next painting is fetched early, so it's there when they tap Next.
-  const next = QUESTIONS[QUESTIONS.findIndex(q => q.id === step) + 1]
+  const next = list[list.findIndex(x => x.q.id === step) + 1]?.q
   useEffect(() => { if (next) for (const f of [`${next.scene}.jpg`, `${next.who}.webp`]) new Image().src = `${import.meta.env.BASE_URL}art/ask/${f}` }, [next])
 
   const { key, ...rest } = all
@@ -51,16 +52,17 @@ function Saved({ token, note, quiet }) {
 
 // ---- Welcome ----
 const stillTime = due => !!due && new Date().toLocaleDateString('en-CA') <= due
-function Hello({ token, game, me, p, subs, go, forKid }) {
+const COUNT = ['', 'One quick question', 'Two quick questions', 'Three quick questions', 'Four quick questions', 'Five quick questions', 'Six quick questions', 'Seven quick questions']
+function Hello({ token, game, me, p, list, go, forKid }) {
   const away = !!p.away
   const set = v => { if (v !== away) meProfile(token, p.id, { away: v }) }
-  const left = firstUnanswered(p, subs), begun = QUESTIONS.some(q => answered(q, p, subs))
+  const left = list.find(x => !x.done)?.q, begun = list.some(x => x.done)
   const due = game.settings.deadline
   return (
     <AskScreen who="pip" name="Pip the elf" look="tall" title={forKid ? `Now for ${p.name}` : `Hi, ${p.name}!`}
       top={forKid && <Back onClick={() => go('done', me.id)} />}
       actions={<Next onClick={() => go(left ? left.id : 'done')}>{!left ? 'See your answers' : begun ? 'Keep going' : 'Let’s go'}</Next>}>
-      <p>{!left ? 'Every question is answered. Thank you!' : begun ? 'Pick up where you left off. Skip any you like.' : 'Seven quick questions for our family Christmas game. Skip any you like.'}{left && stillTime(due) && ` Please finish by ${showDay(due)}.`}</p>
+      <p>{!list.length ? 'We already have everything we need. Thank you!' : !left ? 'Every question is answered. Thank you!' : begun ? 'Pick up where you left off. Skip any you like.' : `${COUNT[list.length]} for our family Christmas game. ${list.length > 1 ? 'Skip any you like.' : 'You can skip it.'}`}{left && stillTime(due) && ` Please finish by ${showDay(due)}.`}</p>
       <fieldset className="ask-coming">
         <legend>{forKid ? `Is ${p.name} coming` : 'Are you coming'}{game.date ? ` on ${showDay(game.date)}` : ' on game night'}?</legend>
         <button type="button" aria-pressed={!away} onClick={() => set(false)}>{forKid ? 'Coming' : 'I’ll be there'}</button>
@@ -73,23 +75,24 @@ function Hello({ token, game, me, p, subs, go, forKid }) {
 
 // ---- The questions ----
 function Question(all) {
-  const { q, p, subs, go, fact } = all
-  const i = QUESTIONS.indexOf(q), last = i === QUESTIONS.length - 1
+  const { token, q, p, list, go } = all
+  const i = list.findIndex(x => x.q === q), last = i === list.length - 1
   // Changing one answer, or adding one more, goes back to the list and not on through the rest.
   const [params] = useSearchParams()
-  const single = p.memorial || params.has('fact')
+  const single = p.memorial || params.has('fact') || i < 0
+  const ask = single ? null : list[i].ask
+  useEffect(() => { if (ask) rememberAsked(token, p.id, q.id, ask) }) // eslint-disable-line react-hooks/exhaustive-deps
   const home = p.memorial ? 'remember' : 'answers'
-  const lit = QUESTIONS.map(x => answered(x, p, subs))
-  const [hadAnswer] = useState(!fact && lit[i])
-  const onward = () => go(single ? home : last ? 'done' : QUESTIONS[i + 1].id)
-  const back = () => go(single ? home : i ? QUESTIONS[i - 1].id : 'hello')
+  const lit = list.map(x => x.done)
+  const onward = () => go(single ? home : last ? 'done' : list[i + 1].q.id)
+  const back = () => go(single ? home : i ? list[i - 1].q.id : 'hello')
   const Body = q.id === 'birthday' ? Birthday : q.id === 'favourites' ? Favourites : q.photo ? Photo : Fact
   return (
-    <Body {...all} screen={{
+    <Body {...all} ask={ask} screen={{
       scene: q.scene, who: q.who, name: q.name,
-      top: <><Back onClick={back} />{!p.memorial && <Lights lit={lit} at={i + 1} />}</>,
+      top: <><Back onClick={back} />{!single && <Lights lit={lit} at={i + 1} />}</>,
       actions: single ? <Next onClick={onward}>Done</Next>
-        : <>{!lit[i] && !hadAnswer && <Quiet onClick={onward}>Skip</Quiet>}<Next onClick={onward}>{last ? 'All done' : 'Next'}</Next></>,
+        : <>{!lit[i] && <Quiet onClick={onward}>Skip</Quiet>}<Next onClick={onward}>{last ? 'All done' : 'Next'}</Next></>,
     }} />
   )
 }
@@ -123,16 +126,19 @@ function Birthday({ token, p, forKid, screen }) {
   )
 }
 
-function Favourites({ token, p, forKid, screen }) {
+function Favourites({ token, p, forKid, screen, ask }) {
   const pr = p.profile ?? {}
   const [typed, setTyped] = useState(false)
   const [list, setList] = useState(null)
   const save = (k, v) => { setTyped(true); meProfile(token, p.id, { profile: { [k]: v } }) }
+  // Only what isn't known yet: a movie, a song or both.
+  const movie = !ask || ask.includes('favMovie'), song = !ask || ask.includes('favSong')
+  const what = movie && song ? '' : movie ? 'movie' : 'song'
   return (
-    <AskScreen {...screen} title={forKid ? `What are ${p.name}’s Christmas favourites?` : 'What are your Christmas favourites?'}>
-      <Field label="Movie" placeholder="The one you never skip" value={pr.favMovie ?? ''} onChange={e => save('favMovie', e.target.value)} />
-      <Field label="Song" placeholder="The one you sing loudest" value={pr.favSong ?? ''} onChange={e => save('favSong', e.target.value)} />
-      <div className="ask-chips"><More onClick={() => setList('movie')}>Movie ideas</More><More onClick={() => setList('song')}>Song ideas</More></div>
+    <AskScreen {...screen} title={what ? `What’s ${forKid ? `${p.name}’s` : 'your'} favourite Christmas ${what}?` : `What are ${forKid ? `${p.name}’s` : 'your'} Christmas favourites?`}>
+      {movie && <Field label="Movie" placeholder="The one you never skip" value={pr.favMovie ?? ''} onChange={e => save('favMovie', e.target.value)} />}
+      {song && <Field label="Song" placeholder="The one you sing loudest" value={pr.favSong ?? ''} onChange={e => save('favSong', e.target.value)} />}
+      <div className="ask-chips">{movie && <More onClick={() => setList('movie')}>Movie ideas</More>}{song && <More onClick={() => setList('song')}>Song ideas</More>}</div>
       <Saved token={token} quiet={!typed} />
       {list && <Ideas {...ideasFor(list)} onPick={t => { setList(null); save(list === 'movie' ? 'favMovie' : 'favSong', t) }} onClose={() => setList(null)} />}
     </AskScreen>
@@ -282,13 +288,13 @@ function Ideas({ title, list, onPick, onClose }) {
 }
 
 // ---- After the questions ----
-function Done({ token, me, p, subs, kids, lost, go, max, forKid }) {
-  const lit = QUESTIONS.map(q => answered(q, p, subs))
+function Done({ token, me, p, subs, kids, lost, go, max, forKid, list }) {
+  const lit = list.map(x => x.done)
   const state = saveState('t:' + token)
   const stories = factsOf(subs, p.id, 'letter').length
   return (
-    <AskScreen who="pip" name="Pip the elf" look="tall lit" title={lit.some(Boolean) ? `Thank you${forKid ? '' : `, ${p.name}`}!` : 'All done!'}
-      top={<><Back onClick={() => go(QUESTIONS.at(-1).id)} /><Lights lit={lit} /></>}>
+    <AskScreen who="pip" name="Pip the elf" look="tall lit" title={lit.some(Boolean) || !lit.length ? `Thank you${forKid ? '' : `, ${p.name}`}!` : 'All done!'}
+      top={<><Back onClick={() => go(list.at(-1)?.q.id ?? 'hello')} />{list.length > 0 && <Lights lit={lit} />}</>}>
       <p role="status">{state === 'offline' ? 'No internet right now. Keep this page open and it will send when you’re back.' : state === 'saving' ? 'Saving…' : `${lit.some(Boolean) ? `${forKid ? `${p.name}’s answers are` : 'It’s all'} saved. ` : ''}${p.away ? 'We’ll miss you on game night!' : 'See you on game night.'}`}</p>
       <div className="ask-rows">
         <Row onClick={() => go('answers')}>{lit.every(Boolean) ? 'Change an answer' : 'See or change answers'}</Row>
@@ -318,7 +324,7 @@ function Answers({ p, subs, go, max, forKid }) {
             facts.length < max && <button key={q.id + '+'} type="button" className="ask-more" onClick={() => go(q.id, p.id, 'new')}>{{ letter: '+ Another story', tale: '+ Another two truths and a fib', number: '+ Another number' }[q.kind]}</button>,
           ]
         })}
-        <Row note={[p.name, pr.nickname && `“${pr.nickname}”`].filter(Boolean).join(' ')} onClick={() => go('about')}>Name and photo</Row>
+        <Row note={pr.nickname && `“${pr.nickname}”`} onClick={() => go('about')}>Nickname and photo</Row>
       </div>
     </AskScreen>
   )
@@ -326,12 +332,9 @@ function Answers({ p, subs, go, max, forKid }) {
 
 function About({ token, game, p, go, forKid }) {
   const pr = p.profile ?? {}
-  const [name, setName] = useState(p.name)
   const [typed, setTyped] = useState(false)
   return (
     <AskScreen look="short" title={forKid ? `About ${p.name}` : 'About you'} top={<Back onClick={() => go('answers')} />} actions={<Next onClick={() => go('answers')}>Done</Next>}>
-      {/* An empty name is never saved: everyone else would lose track of who this is. */}
-      <Field label="Name" value={name} onChange={e => { setName(e.target.value); setTyped(true); if (e.target.value.trim()) meProfile(token, p.id, { name: e.target.value }) }} />
       <Field label="Nickname" value={pr.nickname ?? ''} onChange={e => { setTyped(true); meProfile(token, p.id, { profile: { nickname: e.target.value } }) }} />
       <p className="ask-label">{forKid ? `A photo of ${p.name} now` : 'A photo of you now'}</p>
       <PhotoButton code={game.code} value={pr.photo} onPick={v => meProfile(token, p.id, { profile: { photo: v } })} />

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { IDEAS, ideasFor, written, addIdea, tidy, truthSlot } from './ideas.js'
-import { QUESTIONS, answered, firstUnanswered, birthdayFrom, birthdayParts, factToSave, tellOrder } from './ask.js'
+import { QUESTIONS, answered, toAsk, birthdayFrom, birthdayParts, factToSave, tellOrder } from './ask.js'
 
 const trip = IDEAS.story.list[0][1]
 describe('suggestions', () => {
@@ -30,12 +30,22 @@ describe('suggestions', () => {
 })
 
 describe('questions', () => {
-  it('knows which are answered, and starts at the first that is not', () => {
+  it('knows which are answered', () => {
     const p = { id: 'a', birthday: '1974-04-12', profile: { favSong: 'Silent Night' } }
     const subs = [{ id: 's', about: 'a', kind: 'letter', at: 1, data: { text: 'x' } }, { id: 't', about: 'b', kind: 'tale', at: 1 }]
     expect(QUESTIONS.map(q => answered(q, p, subs))).toEqual([true, true, true, false, false, false, false])
-    expect(firstUnanswered(p, subs).id).toBe('fib')
     expect(answered(QUESTIONS[0], { age: 0 }, [])).toBe(true)
+  })
+  it('leaves out what is already known, and keeps what they were asked before', () => {
+    const ids = (...a) => toAsk(...a).map(x => x.q.id)
+    expect(ids({ id: 'a' }, [])).toEqual(QUESTIONS.map(q => q.id))
+    const p = { id: 'a', birthday: '1974-04-12', profile: { favMovie: 'Elf', babyPhoto: 'x' } }
+    const subs = [{ id: 's', about: 'a', by: 'gm', kind: 'letter', at: 1 }]
+    expect(ids(p, subs)).toEqual(['favourites', 'fib', 'number', 'globe'])
+    expect(toAsk(p, subs)[0]).toMatchObject({ ask: ['favSong'], done: false })
+    expect(ids({ id: 'a', age: '40' }, [])).not.toContain('birthday')
+    expect(toAsk(p, subs, { birthday: ['birthday'] })[0]).toMatchObject({ done: true })
+    expect(toAsk({ id: 'a', profile: { favMovie: 'Elf', favSong: 'Joy' } }, [], { favourites: ['favSong'] }).find(x => x.q.id === 'favourites')).toMatchObject({ ask: ['favSong'], done: true })
   })
   it('saves only real birthdays', () => {
     expect(birthdayFrom({ month: '4', day: '12', year: '1974' }, 2026)).toBe('1974-04-12')
