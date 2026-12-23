@@ -1,0 +1,149 @@
+// Conductor Orion in 3D: small videos laid over the scene, with the painted Orion underneath
+// until the first picture of him is ready, and again if anything goes wrong.
+import { useEffect, useRef } from 'react'
+import { speaker } from '../lib/hostVoice.js'
+import { WALK, IDLES, TALKS, STORY_CLIPS, clipAt, clipFile, fetchClips } from '../lib/orion3d.js'
+import './orion3d.css'
+
+const MIX = 220 // ms to blend from one clip into the next
+const VERT = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x,1.-p.y);gl_Position=vec4(p*2.-1.,0,1);}'
+// The top half of each clip is his colours, the bottom half his outline.
+const FRAG = `precision mediump float;varying vec2 v;uniform sampler2D a,b;uniform float k;uniform vec2 w,x;
+vec4 of(sampler2D t,float s,float m){vec2 v=vec2((v.x-m)*s+.5,v.y);if(v.x<.004||v.x>.996)return vec4(0.);vec3 c=texture2D(t,vec2(v.x,v.y*.5)).rgb;float o=texture2D(t,vec2(v.x,.5+v.y*.5)).r;o=smoothstep(.06,.94,o);return vec4(min(c,vec3(o)),o);}
+void main(){gl_FragColor=mix(of(a,w.x,x.x),of(b,w.y,x.y),k);}`
+
+function screenFor(canvas) {
+  const gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false })
+  if (!gl) return null
+  const prog = gl.createProgram()
+  for (const [type, text] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) {
+    const s = gl.createShader(type)
+    gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(prog, s)
+  }
+  gl.bindAttribLocation(prog, 0, 'p')
+  gl.linkProgram(prog)
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null
+  gl.useProgram(prog)
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW)
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+  const tex = [0, 1].map(i => {
+    const t = gl.createTexture()
+    gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t)
+    for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v)
+    return t
+  })
+  gl.uniform1i(gl.getUniformLocation(prog, 'a'), 0); gl.uniform1i(gl.getUniformLocation(prog, 'b'), 1)
+  const mix = gl.getUniformLocation(prog, 'k'), wide = gl.getUniformLocation(prog, 'w'), middle = gl.getUniformLocation(prog, 'x'), widths = [1, 1], middles = [.5, .5]
+  const shape = canvas.width / canvas.height, edge = Math.min(.5, .5 / shape)
+  return {
+    // Puts this moment of a clip in place 0 (going) or 1 (coming). On the wide picture he's
+    // at one end or the other; on the narrow one he's always in the middle.
+    load(i, video, place) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex[i]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, video); widths[i] = shape / (video.videoWidth / (video.videoHeight / 2)); middles[i] = shape < 2 || place === 'across' ? .5 : place === 'right' ? 1 - edge : edge },
+    draw(k) { gl.viewport(0, 0, canvas.width, canvas.height); gl.uniform1f(mix, k); gl.uniform2f(wide, widths[0], widths[1]); gl.uniform2f(middle, middles[0], middles[1]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4) },
+  }
+}
+
+let broken = false // once it has let us down, the painted Orion does the rest of the night
+
+// `walksIn`: he comes on from the left the first time he's seen.
+// `story`: the picture is wide enough for him to walk across it, and this says where the
+// story is, in the shape of speaker().
+export default function Orion3d({ walksIn = false, story = null, children }) {
+  const box = useRef(null), canvas = useRef(null)
+  useEffect(() => {
+    const el = box.current
+    if (broken || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let screen = null
+    try { screen = screenFor(canvas.current) } catch (e) { console.warn(e) }
+    if (!screen) return
+    const said = story ?? speaker
+    const clips = new Map(), urls = []
+    const fail = why => { console.warn('Orion 3D', why); broken = true; el.classList.remove('on', 'coming'); cancelAnimationFrame(id) }
+    const ready = src => {
+      const v = document.createElement('video')
+      Object.assign(v, { muted: true, playsInline: true, preload: 'auto', src: URL.createObjectURL(clipFile(src)) })
+      urls.push(v.src)
+      v.onerror = () => { clips.delete(src) }
+      // Only a new frame of the clip is worth drawing, which is half the work or less.
+      if (v.requestVideoFrameCallback) { const next = () => { v.drawn = false; v.requestVideoFrameCallback(next) }; next() }
+      clips.set(src, v)
+      v.load()
+    }
+    // While his walk loads the platform is empty, but never for long. If he was here on the
+    // last screen too, the painted one doesn't need to show in between.
+    if (walksIn || clipFile(IDLES[0])) el.classList.add('coming')
+    const here = () => el.classList.remove('coming')
+    const patience = setTimeout(here, walksIn ? 4000 : 1500)
+    let gone = false
+    const tale = STORY_CLIPS.map(c => c[1])
+    const mine = [...(walksIn ? [WALK] : []), IDLES[0], ...(story ? tale : Object.values(TALKS)), IDLES[1]]
+    // The story is the biggest, so it's fetched while everyone is still finding a seat.
+    fetchClips(mine, ready, () => !gone).then(() => !gone && !story && fetchClips([WALK, ...tale]))
+
+    let id, now = null, from = null, mixAt = 0, walkAt = null, late = 0, idle = 0, last = 0, slow = 0
+    const look = ms => {
+      id = requestAnimationFrame(look)
+      // A computer that can't keep up gets the painted Orion. (A long gap is only a covered window.)
+      const gap = ms - last
+      last = ms
+      slow = gap > 100 && gap < 1000 ? slow + 1 : Math.max(0, slow - 0.1)
+      if (slow > 25) return fail('drawing too slowly')
+      const walk = clips.get(WALK), s = said()
+      if (walksIn && walkAt == null && walk?.readyState >= 3) walkAt = ms
+      // One wait runs into the next just before it ends.
+      if (now?.waiting && now.v.duration - now.v.currentTime < MIX / 1000 && clips.size > 1) idle++
+      let want = clipAt(s, { walked: walkAt == null ? null : (ms - walkAt) / 1000, walkEnds: walk?.duration || 0, idle })
+      // Nothing shows until he's walked on, unless somebody has him talking already.
+      // A line whose clip isn't here is the painted one's to say.
+      if (want.talking && !clips.has(want.src)) { now?.v.pause(); now = from = null; el.classList.remove('on', 'walking'); return here() }
+      if (!clips.has(want.src) && now) want = { ...want, src: clips.has(IDLES[1]) && want.waiting ? IDLES[1] : IDLES[0], seconds: 0, waiting: true, talking: false }
+      const v = clips.get(want.src)
+      const again = v && v === now?.v && want.waiting && v.ended
+      if (v && (v !== now?.v || again) && v.readyState >= 2) {
+        v.currentTime = Math.min(want.seconds, v.duration - 0.05)
+        v.playbackRate = 1
+        v.play().catch(() => {})
+        if (!again) { from?.v.pause(); from = now; mixAt = ms }
+        now = { ...want, v }
+        v.drawn = false
+        el.classList.toggle('walking', want.src === WALK)
+      } else if (v && v === now?.v && want.talking) {
+        // His mouth stays with his voice: a little faster or slower when it drifts, and a jump
+        // only when it's far out. Jumping again and again means this computer can't do it.
+        const off = v.currentTime - want.seconds
+        late = Math.max(0, late - gap / 3000)
+        if (v.ended || v.seeking) v.playbackRate = 1
+        else if (Math.abs(off) > 0.4) { v.currentTime = want.seconds; if (++late > 6) return fail('behind the voice') }
+        else v.playbackRate = Math.abs(off) > 0.06 ? (off > 0 ? 0.9 : 1.1) : 1
+      }
+      if (!now || now.v.readyState < 2) return
+      const k = from ? Math.min(1, (ms - mixAt) / MIX) : 1
+      try {
+        if (k < 1 && from.v.readyState >= 2) screen.load(0, from.v, from.place)
+        else if (from) { from.v.pause(); from = null; now.v.drawn = false }
+        if (from || !now.v.drawn) {
+          screen.load(1, now.v, now.place)
+          screen.draw(from ? k : 1)
+          now.v.drawn = !from && !!now.v.requestVideoFrameCallback
+        }
+        el.classList.add('on'); here()
+      } catch (e) { fail(e) }
+    }
+    id = requestAnimationFrame(look)
+    return () => {
+      gone = true
+      clearTimeout(patience)
+      cancelAnimationFrame(id)
+      el.classList.remove('on')
+      for (const v of clips.values()) { v.pause(); v.removeAttribute('src'); v.load() }
+      urls.forEach(u => URL.revokeObjectURL(u))
+    }
+  }, [walksIn, story])
+  return (
+    <div className={`orion3d${story ? ' wide' : ''}`} ref={box}>
+      <div className="orion3d-paint">{children}</div>
+      <canvas ref={canvas} width={story ? 1522 : 1280} height="720" aria-hidden="true" />
+    </div>
+  )
+}

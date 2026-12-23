@@ -5,7 +5,7 @@ import FamilyLogins from '../components/FamilyLogins.jsx'
 import { GroupSettings } from '../components/Groups.jsx'
 import { useParams, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom'
 import { useGame, inviteUrl } from '../lib/useGame.js'
-import { current } from '../lib/night.js'
+import { current, isFrozen } from '../lib/night.js'
 import { grandOn } from '../lib/finale.js'
 import { choosesOn, switchChoosing } from '../lib/chooseStop.js'
 import { dayOf, showDay } from '../lib/dates.js'
@@ -475,7 +475,7 @@ function Stops({ data }) {
             return (
               <div key={s.id} className={`stop-line ${on ? '' : 'off'}`}>
                 <Link to={s.id} className="stop-pic" style={{ '--d': `${(i % 5) * -3}s` }} aria-label={`Open ${s.name}`}>
-                  <img src={stopPictures(s.id)[0]} alt="" />
+                  <img src={stopPictures(s.id, isFrozen(data))[0]} alt="" />
                   <span className="stop-snow" aria-hidden="true" />
                   <span className="stop-num">{i + 1}</span>
                 </Link>
@@ -495,7 +495,7 @@ function Stops({ data }) {
             const st = stops[s.id] ?? { on: true, count: 0 }
             return (
               <div key={s.id} className={`stop ${st.on ? '' : 'off'}`}>
-                <Link to={s.id} aria-label={`Open ${s.name}`}><img src={stopPictures(s.id)[0]} alt="" /></Link>
+                <Link to={s.id} aria-label={`Open ${s.name}`}><img src={stopPictures(s.id, isFrozen(data))[0]} alt="" /></Link>
                 <div className="b">
                   <h3 style={{ color: 'var(--red)' }}><Link to={s.id} className="stop-link">{s.name}</Link></h3>
                   <div className="small muted">{s.place}{s.type ? ` · ${s.type}` : ''}</div>

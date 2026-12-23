@@ -75,10 +75,10 @@
    same two paintings. */
 .opening .stage { transform-origin: 44% 48%; animation: through 9s ease-in both }
 @keyframes through { 0%, 58% { transform: none } 100% { transform: scale(4.2) } }
-.opening .stage > div img { position: absolute; inset: 0; width: 100%; height: 100% }
+.opening .stage > div > img, .beyond > div > img { position: absolute; inset: 0; width: 100%; height: 100% }
 .beyond { position: absolute; inset: 0; overflow: hidden; clip-path: polygon(27.3% 46.5%, 31% 40.5%, 35% 32.5%, 40% 26%, 42% 21.5%, 44% 20%, 46% 21.5%, 48% 26%, 53% 32.5%, 57% 39.5%, 61.3% 46%, 61.3% 80%, 27.3% 78.5%); animation: fade-up .3s 2.9s both }
-.beyond img { transform-origin: 48% 45%; scale: .7; translate: 3% 7% }
-.beyond::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 44% 55%, rgba(255,226,140,.75), rgba(255,190,90,.25) 22%, transparent 34%) }
+.beyond > div { position: absolute; inset: 0; transform-origin: 48% 45%; scale: .7; translate: 3% 7% }
+.beyond::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 44% 58%, rgba(190,235,255,.45), rgba(150,205,255,.18) 22%, transparent 34%) }
 .gate, .gate-box { position: absolute; inset: 0 }
 .gate.left { clip-path: polygon(27.3% 47.5%, 31% 42%, 35% 34%, 40% 27.5%, 42% 22%, 44% 20.5%, 44% 60%, 40.6% 63%, 40.6% 79%, 27.3% 78.5%); transform-origin: 27.3% 50%; animation: swing-left 2.6s 3s cubic-bezier(.5,0,.3,1) both }
 .gate.right { clip-path: polygon(44% 20.5%, 46% 22%, 48% 27.5%, 53% 34%, 57% 41%, 61.4% 47%, 61.4% 81%, 60.4% 81%, 60.4% 64%, 57% 58.5%, 53% 57%, 52% 53%, 48% 53%, 46% 58.5%, 44% 60%); transform-origin: 61.4% 50%; animation: swing-right 2.6s 3s cubic-bezier(.5,0,.3,1) both }
@@ -109,3 +109,5 @@
 .crew-photo { flex: none; margin: 0 0 calc(3 * var(--u)); width: calc(21 * var(--u)); padding: calc(.8 * var(--u)) calc(.8 * var(--u)) calc(1.8 * var(--u)); background: #FFFDF6; rotate: -4deg; box-shadow: 0 1vh 2vh rgba(10,0,30,.6); animation: name-land .8s 5.8s cubic-bezier(.2,1.4,.4,1) both }
 .crew-photo img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover }
 @media (prefers-reduced-motion: reduce) { .finale .welcome { display: none } .mailing .crier-bubble { opacity: 0 } .flying-scroll, .whiteout, .arrived::after { opacity: 0 } }
+/* At the castle the words stand in the sky beside it, so nothing covers the ice. */
+.finale-title.lead { left: 64%; right: 3%; top: 18vh } .finale-title.lead strong { font-size: min(4.6vw, 8.2vh) } .finale-title.lead span { font-size: min(2.4vw, 4.3vh) }

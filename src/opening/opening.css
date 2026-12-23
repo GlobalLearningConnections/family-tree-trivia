@@ -84,7 +84,7 @@
 .open-card .mirror li { grid-template-columns: 6.4vw 1fr; text-align: left; font-size: 1.2em }
 .open-gather { position: absolute; inset: 0; z-index: 2 }
 .open-gather h1 { position: absolute; top: 11vh; left: 0; right: 0; margin: 0; text-align: center; font-size: 6.4vw; line-height: 1; color: #ffe3a0; text-shadow: 0 .4vw 0 #3a1746, 0 0 3vw rgba(255,190,80,.7) }
-.open-bubble { position: absolute; top: 34vh; left: calc(50% + min(17vw, 26vh)); width: 27vw; box-sizing: border-box; margin: 0; padding: 1.2vw 1.6vw; border-radius: 1.6vw; background: #fff6e0; color: var(--ink); font: 700 2vw/1.25 'Baloo 2', sans-serif; box-shadow: 0 10px 30px rgba(0,0,0,.45); animation: pop .4s }
+.open-bubble { position: absolute; top: 34vh; left: calc(50% + min(22vw, 38vh)); width: 27vw; box-sizing: border-box; margin: 0; padding: 1.2vw 1.6vw; border-radius: 1.6vw; background: #fff6e0; color: var(--ink); font: 700 2vw/1.25 'Baloo 2', sans-serif; box-shadow: 0 10px 30px rgba(0,0,0,.45); animation: pop .4s }
 .open-bubble::before { content: ''; position: absolute; left: -1.4vw; top: 3vw; border: .9vw solid transparent; border-right-color: #fff6e0; border-left: 0; border-right-width: 1.5vw }
 .open-bubble.father { left: auto; right: calc(50% + min(17vw, 26vh)); background: #7d1523; color: #fff6e0 }
 .open-bubble.father::before { display: none }

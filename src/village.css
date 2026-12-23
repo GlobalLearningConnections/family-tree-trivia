@@ -20,9 +20,14 @@
 .vmap-sign { position: absolute; z-index: 3; transform: translate(-50%, -50%); white-space: nowrap; font: 400 max(14px, calc(var(--w) * .0116))/1.2 'Berkshire Swash', serif; color: #8f0f35; background: linear-gradient(#fffaea, var(--paper2)); border: 1.5px solid #c99a3c; border-radius: 99px; padding: .16em .85em .2em; box-shadow: 0 .2em .7em rgba(20,8,40,.5); transition: transform .25s, box-shadow .25s }
 .vmap-spot:focus-visible .vmap-building::before { opacity: 1 }
 .vmap-spot:focus-visible .vmap-building i { opacity: 1; transform: scale(1.07) }
+.vmap-spot:focus-visible .ice-castle { transform: scale(1.05) }
+/* A bigger lock than in the paintings, so it's seen from across the room. */
+.vmap-building .ice-lock { left: 36%; top: 46%; width: 29% }
+.vmap-building .ice-castle { transform-origin: 50% 90%; transition: transform .28s }
 .vmap-spot:focus-visible .vmap-sign { outline: 3px solid var(--gold); outline-offset: 3px }
 @media (hover: hover) {
   .vmap-spot:hover .vmap-building::before { opacity: 1 }
+  .vmap-spot:hover .ice-castle { transform: scale(1.05) }
   .vmap-spot:hover .vmap-building i { opacity: 1; transform: scale(1.07) }
   .vmap-spot:hover .vmap-sign { transform: translate(-50%, -50%) scale(1.1); box-shadow: 0 0 1.4em rgba(255,201,74,.95) }
 }

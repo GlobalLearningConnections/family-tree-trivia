@@ -13,7 +13,7 @@ import { awardsOf, awardsMs } from './awards.js'
 import { answerFor, voteFor, ourTeamOf, theOthers } from './preview.js'
 
 // Shortest time each screen stays up. It also waits for whoever is talking to finish.
-const SHOW = { lobby: 9000, boarding: 24000, intro: 53000, stop: 7000, reveal: 7000, train: 9000, mailbox: 9000, verdict: VERDICT_MS + 4000, key: 13000, gates: 17000, northpole: 14000 }
+const SHOW = { lobby: 9000, boarding: 24000, intro: 57000, stop: 7000, reveal: 7000, train: 9000, mailbox: 9000, verdict: VERDICT_MS + 4000, key: 13000, gates: 19000, northpole: 14000 }
 // Some browsers never notice a voice has finished, so an answer doesn't wait long for one.
 const longestWait = step => (step.type === 'reveal' ? 8000 : 40000)
 // Two teams board seven seconds apart. A big family's teams come quicker.
