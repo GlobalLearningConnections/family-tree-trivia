@@ -11,6 +11,6 @@ export const HOW_TO_PLAY = {
   globe: { send: 'One clear photo of just you', answer: 'Guess who', play: 'The snow slowly clears. Guess sooner for more points.' },
   carols: { send: 'Nothing! Just warm up your voice', answer: 'Sing the song with your team', play: 'Keep singing when the music drops. Everyone else gives you stars.' },
   snowball: { send: 'Nothing! It’s a surprise', answer: 'One last question', play: 'Bet up to 5 points, then answer together.' },
-  mailbox: { send: 'Nothing! The scores are in', answer: 'Count your points', play: 'Add up the points on your scroll, then drop it in the mailbox. Pip reveals who saved Christmas.' },
+  mailbox: { send: 'Nothing! The scores are in', answer: 'Count your points', play: 'Tap the ornaments on your scroll to add up your points, then drop it in the mailbox. Pip reveals who saved Christmas.' },
   northpole: { send: 'Nothing! Just cheer', answer: 'Watch Santa’s Awards', play: 'Each character says who won their game.' },
 }

@@ -105,4 +105,14 @@ export function scrollOf({ deck, live, teams, players }, team) {
   if (fixes.length) stops.push({ stop: 'fixes', name: 'From the game master', lines: fixes.map((a, i) => ({ id: `fix${i}`, points: Number(a.points), text: a.reason })) })
   return { stops, count: stops.reduce((n, s) => n + s.lines.length, 0) }
 }
+// Adding it up: each line's points are an ornament to tap. A scroll that can't be read has
+// nothing to tap, so the team can still drop it.
+export function linesOf(data, team) {
+  try { return scrollOf(data, team).stops.flatMap(s => s.lines) } catch { return [] }
+}
+export const stillToAdd = (lines, added) => lines.filter(l => !added.includes(l.id))
+export const addedUp = (lines, added) => lines.reduce((n, l) => n + (added.includes(l.id) ? l.points : 0), 0)
+export const reminder = ({ points }) => (points > 0
+  ? `Oh! Remember to add the ${pointsText(points)}. Tap the +${points} ornament.`
+  : `Oh! Remember to take off the ${pointsText(-points)}. Tap the −${-points} ornament.`)
 export const pointsText = n => `${n} ${n === 1 || n === -1 ? 'point' : 'points'}`

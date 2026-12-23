@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { makeSteps } from './steps.js'
 import { goTo, finishGame, backIndex, current } from './night.js'
 import { putPreview, loadGame } from './store.js'
-import { homeOrder, scrollOf, winnersTitle, questionsLeft, isSealed, isFinal, isIn, waitingFor, SCROLLS, THINK_AT, GATHER_MS, VERDICT_MS } from './finale.js'
+import { homeOrder, scrollOf, winnersTitle, questionsLeft, isSealed, isFinal, isIn, waitingFor, linesOf, stillToAdd, addedUp, reminder, SCROLLS, THINK_AT, GATHER_MS, VERDICT_MS } from './finale.js'
 import { totals } from './score.js'
 import { awardsOf, awardsAt, awardsMs, awardNames } from './awards.js'
 import { comingUp } from './castLive.js'
@@ -168,6 +168,19 @@ describe('Memory Scroll', () => {
       expect(s.stops.flatMap(x => x.lines).reduce((n, l) => n + l.points, 0)).toBe(totals(full, live, cast.teams).sum[t.id])
       if (t.id === 't2') expect(s.stops.flatMap(x => x.lines).map(l => l.note)).toContain('You bet 2, and it got away')
     }
+  })
+  it('adds up one ornament at a time, and knows which was forgotten', () => {
+    const live = play(n => n % 3 > 0), data = { deck: full, live, ...cast }
+    for (const t of cast.teams) {
+      const lines = linesOf(data, t), ids = lines.map(l => l.id)
+      expect(new Set(ids).size).toBe(ids.length)
+      expect(addedUp(lines, [])).toBe(0)
+      expect(stillToAdd(lines, ids.slice(1)).map(l => l.id)).toEqual(ids.slice(0, 1))
+      expect(addedUp(lines, ids)).toBe(totals(full, live, cast.teams).sum[t.id])
+    }
+    expect(reminder({ points: 2 })).toBe('Oh! Remember to add the 2 points. Tap the +2 ornament.')
+    expect(reminder({ points: -1 })).toBe('Oh! Remember to take off the 1 point. Tap the −1 ornament.')
+    expect(linesOf({}, cast.teams[0])).toEqual([])
   })
   it('reads well for every kind of question', () => {
     const s = scrollOf({ deck: full, live: play(() => true), ...cast }, cast.teams[0])

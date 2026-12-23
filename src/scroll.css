@@ -18,7 +18,19 @@
 .mem-page li span { font-size: 16px; font-weight: 600 }
 .mem-page li strong { font: 400 21px/1.15 'Berkshire Swash', serif; color: #6b3a08 }
 .mem-page li em { font-size: 14px; font-style: normal; font-weight: 600; color: #7a5320 }
-.mem-seal { position: absolute; right: 0; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 48% 52% 50% 50% / 52% 48% 52% 48%; font-size: 16px; color: #FFF1D8; background: radial-gradient(circle at 35% 30%, #F0544F, #B3132B 55%, #7E0A1C); box-shadow: inset 0 0 0 3px rgba(90,0,14,.35), 0 2px 4px rgba(60,20,0,.4) }
+.mem-page li { min-height: 72px; align-content: center; padding-right: 66px }
+.mem-seal { position: absolute; right: 0; top: 50%; translate: 0 -46%; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; font: 800 19px/1 'Baloo 2', sans-serif; color: #FFF1D8; background: radial-gradient(circle at 34% 28%, #FF8A7E, #D11F3A 42%, #7E0A1C); box-shadow: inset 0 0 0 2px rgba(255,220,150,.35), 0 3px 7px rgba(60,20,0,.45); touch-action: manipulation }
+.mem-seal::before { content: ''; position: absolute; left: 50%; top: -7px; width: 15px; height: 9px; translate: -50%; border-radius: 3px 3px 1px 1px; background: linear-gradient(90deg, #A86A12, #FFE9A8 45%, #A86A12) }
+button.mem-seal { cursor: pointer; opacity: 1 }
+button.mem-seal:not(.on) { animation: orn-sway 2.2s ease-in-out infinite; transform-origin: 50% -7px }
+@keyframes orn-sway { 0%, 100% { transform: rotate(-5deg) } 50% { transform: rotate(5deg) } }
+button.mem-seal.on { color: #4a2a0c; background: radial-gradient(circle at 34% 28%, #FFFBE2, #FFD55E 45%, #C98A1B); box-shadow: 0 0 16px 4px rgba(255,205,80,.85), 0 3px 7px rgba(60,20,0,.35); animation: orn-lit .45s cubic-bezier(.2,1.6,.4,1) }
+button.mem-seal.on::after { content: '✓'; position: absolute; right: -5px; bottom: -4px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: 13px; color: #fff; background: #2E9E4F }
+@keyframes orn-lit { from { transform: scale(.6) } }
+button.mem-seal.forgot:not(.on) { box-shadow: 0 0 0 4px #FFF6E0, 0 0 0 8px #E8B33A, 0 0 22px 8px rgba(255,205,80,.9); animation: orn-forgot .5s ease-in-out infinite }
+@keyframes orn-forgot { 25% { transform: rotate(-14deg) scale(1.08) } 75% { transform: rotate(14deg) scale(1.08) } }
+.finale-phone .mem-remember { font-weight: 800; color: #B3132B; animation: orn-lit .4s cubic-bezier(.2,1.6,.4,1) }
+.mem-counting .mem-page { padding-right: 20px }
 .mem-cover { height: 100%; display: grid; align-content: center; justify-items: center; gap: 6px; text-align: center }
 .mem-cover h3 { margin: 0; font-size: 36px; color: #8c1730; text-wrap: balance } .mem-cover i { font-size: 34px; font-style: normal; line-height: 1; color: #a97824 }
 .mem-cover strong { font: 400 27px/1.1 'Berkshire Swash', serif; color: #6b3a08 } .mem-cover span { font-weight: 600 }
@@ -27,11 +39,12 @@
 .mem-turn button:disabled { opacity: .35 }
 .finish-card { margin-top: 18px; text-align: center } .finish-card .small { margin: 8px 0 0 }
 .finish-card.ready { background: linear-gradient(135deg, #FFE9A8, #FFF6E0 50%, #FFD97A); box-shadow: 0 0 0 3px #E8B33A, 0 0 34px rgba(255,201,74,.55) }
-@media (prefers-reduced-motion: reduce) { .mem-scroll { animation: none } }
-.mem-seal.lost { background: radial-gradient(circle at 35% 30%, #7d8794, #48515e 55%, #2b323c) }
+@media (prefers-reduced-motion: reduce) { .mem-scroll, .mem-seal, .mem-remember { animation: none !important } }
+.mem-seal.lost:not(button.on) { background: radial-gradient(circle at 35% 30%, #7d8794, #48515e 55%, #2b323c) }
 .mem-cover .btn { margin-top: 6px }
 .btn.mem-drop { position: sticky; bottom: 12px; z-index: 5; width: 100%; justify-content: center; min-height: 60px; margin-top: 16px; font-size: 20px; box-shadow: 0 6px 20px rgba(0,0,0,.5) }
 .btn.mem-again { display: flex; margin: 16px auto 0; background: var(--paper) }
 .mem-flying { pointer-events: none; animation: mem-fly .9s cubic-bezier(.5,0,.8,.4) both; transform-origin: 50% 20% }
 @keyframes mem-fly { 45% { transform: scaleY(.16) } 100% { transform: translateY(-90vh) scale(.5, .1) rotate(8deg) } }
 .mem-counting .mem-pages { height: min(48vh, 400px); min-height: 260px }
+@media (max-height: 740px) { .mem-counting .mem-pages { height: 250px; min-height: 0 } .mem-counting .mem-page { padding-top: 14px } .mem-counting .mem-scroll { margin-top: 12px } .mem-counting .mem-turn { margin-top: 8px } .btn.mem-drop { min-height: 52px; margin-top: 10px } }
