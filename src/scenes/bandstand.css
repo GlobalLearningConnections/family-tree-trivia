@@ -1,0 +1,69 @@
+/* Cardinal Carol-oke's stage. What is going on is read from the words: .k-line.team is the
+   team's turn, .vote-count is the voting. */
+.song-sign { position: absolute; left: 27%; top: 14.5%; width: 46%; height: 12.5%; border-radius: calc(1.3 * var(--u)); background: radial-gradient(ellipse at 50% 35%, #C01A34, #7E0A1C 85%); box-shadow: 0 0 0 calc(.45 * var(--u)) #E8B33A, 0 0 0 calc(1.75 * var(--u)) #5B0713, 0 0 0 calc(2.1 * var(--u)) #E8B33A, 0 1.6vh 3vh calc(1.6 * var(--u)) rgba(10,0,10,.5); transform-origin: 50% -60%; animation: sign-drop 1s cubic-bezier(.2,1.3,.4,1) both }
+@keyframes sign-drop { from { transform: translateY(calc(-22 * var(--u))) rotate(-3deg) } }
+/* Little bulbs around the edge that take turns, like a theatre's. */
+.song-sign::before, .song-sign::after { content: ''; position: absolute; inset: calc(-1.55 * var(--u)); border: calc(.9 * var(--u)) dotted #FFE7A8; border-radius: calc(2.6 * var(--u)); filter: drop-shadow(0 0 calc(.5 * var(--u)) #FFB23A); clip-path: none; animation: marquee 1.2s steps(1) infinite }
+.song-sign::after { border-color: #FF9FD8 #FFC94A #8BE8FF #8CF0B4; animation-delay: -.6s }
+@keyframes marquee { 50% { opacity: 0 } }
+.song-sign h2 { position: absolute; inset: 0 3%; margin: 0; display: grid; place-content: center; text-align: center; font-family: 'Berkshire Swash', serif; font-weight: 400; line-height: 1.08; color: #FFF1CC; text-shadow: 0 .05em 0 #4d0310, 0 0 .5em rgba(255,190,80,.55) }
+
+.sing-stage:has(.k-turn-tag) .song-sign h2 { visibility: hidden }
+
+/* The painting sits a little higher here, so the floorboards show above the words. */
+.sing-stage .stage-paint { transform: translateY(-7%) }
+.chorus { position: absolute; left: 15%; width: 55%; bottom: 21.5%; height: 43%; display: flex; justify-content: center; transition: filter .5s }
+.singer { flex: 0 1 calc(15 * var(--u)); min-width: 0; height: 100%; display: flex; justify-content: center; align-items: flex-end; animation: walk-on .7s calc(.4s + var(--i) * .16s) cubic-bezier(.2,1.2,.4,1) both }
+.singer:nth-child(even) { z-index: 1 }
+.singer:nth-child(odd) { padding-bottom: calc(1.6 * var(--u)); box-sizing: border-box }
+@keyframes walk-on { from { transform: translateX(calc(-45 * var(--u))); opacity: 0 } }
+.singer img { flex: none; height: 100%; width: auto; transform-origin: 50% 100%; will-change: transform; filter: drop-shadow(0 .5vh .5vh rgba(20,0,10,.55)) }
+.singer:nth-child(odd) img { height: 92% }
+/* They sway to the song, dance on their turn, and jump for their stars. */
+.conducting .singer img { animation: chorus-sway calc(var(--beat, 1.2s) * 2) calc(var(--i) * -.08s) ease-in-out infinite }
+.sing-stage:has(.k-line.team) .singer img { animation: chorus-dance var(--beat, 1.2s) calc(var(--i) * -.12s) ease-in-out infinite }
+.sing-stage.answered .singer img { animation: ball-hop .6s calc(.3s + var(--i) * .12s) ease-in-out 4 }
+@keyframes chorus-sway { 0%, 100% { transform: rotate(-3.5deg) } 50% { transform: rotate(3.5deg) } }
+@keyframes chorus-dance { 0%, 50%, 100% { transform: translateY(0) rotate(0) } 25% { transform: translateY(-5%) rotate(-5deg) } 75% { transform: translateY(-5%) rotate(5deg) } }
+/* The spotlight comes up on them for their line. */
+.sing-stage .stage-paint::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 36% 58% at 42.5% 56%, transparent 60%, rgba(12,2,34,.62)); opacity: 0; transition: opacity .8s }
+.sing-stage:has(.k-line.team) .stage-paint::after { opacity: 1 }
+.sing-stage:has(.tv-yt) .chorus { display: none }
+
+.surtitles { position: absolute; left: 0; right: 0; bottom: 0; height: 24%; box-sizing: border-box; padding: 0 6% calc(1.4 * var(--u)); display: flex; align-items: flex-end; justify-content: center; z-index: 3 }
+.surtitles::before { content: ''; position: absolute; left: -20vw; right: -20vw; bottom: -20vh; height: calc(100% + 24vh); background: linear-gradient(transparent, rgba(22,4,38,.82) 26%, rgb(22,4,38) 60%); z-index: -1 }
+.sing-stage .crier-box { right: max(3%, calc(50% - 47 * var(--u))); bottom: calc(50% - 16.5 * var(--u)); width: calc(16.5 * var(--u)); z-index: 2 }
+.sing-stage .crier-bubble { display: none }
+
+.surtitles .lyrics { position: static; width: 100%; margin: 0; padding: 0; text-align: center; color: #FFF6E0 }
+.surtitles .lyrics-title { display: none }
+.surtitles .karaoke { min-height: 0; gap: calc(.5 * var(--u)) }
+.surtitles .k-c0 { --k-col: #FF7CCB } .surtitles .k-c1 { --k-col: #FFC24A } .surtitles .k-c2 { --k-col: #62DBFA } .surtitles .k-c3 { --k-col: #6FE8A4 }
+/* One row as big as it goes, or two rows for a long line. */
+.surtitles .karaoke.big.sing-along .k-line.now { margin: 0; padding: calc(3.4 * var(--u)) 0 0; line-height: 1.12; color: #FFF6E0; text-shadow: 0 .05em .14em #12021f, 0 0 .1em #12021f; font-size: max(calc(4.1 * var(--u)), min(calc(6.4 * var(--u)), calc(86 * var(--u) / var(--len) / .6))); text-wrap: balance }
+.surtitles .karaoke.big.sing-along .k-line.long { font-size: calc(3.9 * var(--u)); line-height: 1.52; padding-top: calc(1.6 * var(--u)); margin-bottom: calc(-1 * var(--u)) }
+.surtitles .karaoke.big .k-line.long .k-bell { width: calc(2 * var(--u)); height: calc(2.2 * var(--u)); bottom: calc(-.9 * var(--u)) }
+.surtitles .karaoke.big .k-bell { width: calc(3 * var(--u)); height: calc(3.3 * var(--u)) }
+.surtitles .karaoke.big .k-line.next { font-size: calc(2.7 * var(--u)); line-height: 1.15; opacity: .8; color: #E9D9F5 }
+.surtitles .karaoke.big .k-line.team-next { color: #FFD96E; opacity: 1 }
+.surtitles .karaoke.big .k-line.soon { font-size: calc(4 * var(--u)); color: #FFD96E }
+.surtitles .k-line.past { display: none }
+.surtitles .karaoke.big .k-line.turn { font-size: calc(6.4 * var(--u)); color: #FFD96E }
+/* "Your turn!" takes over the sign. */
+.surtitles .k-turn-tag, .surtitles .vote-count { position: absolute; left: 50%; bottom: calc(44.6 * var(--u)); translate: -50% 50%; margin: 0; white-space: nowrap; font-size: calc(4.6 * var(--u)); line-height: 1; color: #FFE07A; text-shadow: 0 .05em 0 #A8152A, 0 .1em .4em #14001e; animation: cue-in .5s cubic-bezier(.2,1.7,.4,1) both }
+@keyframes cue-in { from { transform: scale(.3); opacity: 0 } }
+.surtitles .vote-count { position: static; translate: none; font-size: calc(6 * var(--u)); padding-bottom: calc(1.6 * var(--u)) }
+.surtitles .singing-team { font-family: 'Berkshire Swash', serif; font-size: calc(5.4 * var(--u)); line-height: 1.1; color: #FFF1CC; text-shadow: 0 .05em .2em #12021f }
+.surtitles .tv-play { font-size: calc(2.6 * var(--u)) !important; margin: calc(.6 * var(--u)) auto calc(.6 * var(--u)) }
+.surtitles .lyric { font-size: calc(5 * var(--u)); opacity: 1; margin: 0 }
+.surtitles .star-count { display: none }
+.surtitles .star-result { display: flex; align-items: center; justify-content: center; gap: calc(3 * var(--u)); margin: 0; font-size: inherit }
+.surtitles .stars span { font-size: calc(8.4 * var(--u)); line-height: 1.1; color: rgba(255,240,210,.22) }
+.surtitles .stars span.on { color: #FFC52E }
+.surtitles .star-result strong { font-size: calc(6.6 * var(--u)); color: #8CF0B4 }
+.surtitles .karaoke.big .k-line.answer { font-size: calc(2.7 * var(--u)); color: #FFF6E0 }
+/* The laptop's own buttons wait out of sight in the corner until the mouse comes looking. */
+.surtitles .tv-safety { position: absolute; right: 0; bottom: 0; margin: 0; padding: calc(1 * var(--u)); opacity: 0; transition: opacity .2s; z-index: 5 }
+.surtitles .tv-safety:hover, .surtitles .tv-safety:focus-within { opacity: 1 }
+.surtitles .tv-safety .btn { background: #FFF6E0 }
+@media (prefers-reduced-motion: reduce) { .song-sign::before, .song-sign::after { animation: none } }

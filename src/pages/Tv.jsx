@@ -656,15 +656,17 @@ function Studio(props) {
     el.classList.toggle('conducting', !!on)
     return () => el.classList.remove('conducting')
   }, [on, rec?.bpm])
+  const playing = mix?.playing() || paused != null
   if (rec === undefined) return <div className="lyrics"><div className="lyrics-title">🎵 {q.song.title}</div></div>
   if (!rec) return <Lyrics {...props} />
   return (
     <div className="lyrics studio-tv">
       <div className="lyrics-title">🎵 {q.song.title}</div>
-      {!reveal && !doneAt && <Karaoke rec={rec} getPos={getPos} big hide={!!game.settings?.carolHideLine} />}
-      {!reveal && !mix.playing() && paused == null && !doneAt && <button className="btn gold tv-play" onClick={start}>▶ Play when {props.team?.name ?? 'the team'} is ready</button>}
+      {!reveal && !doneAt && !playing && props.team && <div className="singing-team">{props.team.name}</div>}
+      {!reveal && !doneAt && playing && <Karaoke rec={rec} getPos={getPos} big hide={!!game.settings?.carolHideLine} />}
+      {!reveal && !mix.playing() && paused == null && !doneAt && <button className="btn gold tv-play" onClick={start}>▶ Play</button>}
       {!reveal && paused != null && <button className="btn gold tv-play" onClick={resume}>▶ Keep going</button>}
-      {!reveal && doneAt && <div className="vote-count">⭐ Vote now! {left}s</div>}
+      {!reveal && doneAt && <div className="vote-count">⭐ Rate them! {left}</div>}
       {!reveal && host && (mix.playing() || paused != null || doneAt) && <div className="tv-safety">
         {mix.playing() && <button className="btn ghost small" onClick={pause}>⏸ Pause</button>}
         <button className="btn ghost small" onClick={begin}>↺ Start over</button>
@@ -672,7 +674,8 @@ function Studio(props) {
       </div>}
       {!reveal && mix.playing() && !audioOn() && <button className="btn gold tv-play" onClick={start}>🔊 Click once to let the music play</button>}
       {singing && !reveal && <div className="star-count">Everyone else: rate them on your phone · {Object.keys(props.votes).length} in</div>}
-      {reveal && <><div style={{ opacity: .75, fontSize: "2.6vh" }}>The line was</div><Karaoke rec={rec} answer big /><StarResult {...props} /></>}
+      {/* The team's line, if it was a secret until now. */}
+      {reveal && <div>{game.settings?.carolHideLine && <Karaoke rec={rec} answer big />}<StarResult {...props} /></div>}
     </div>
   )
 }
@@ -682,8 +685,7 @@ function StarResult({ q, team, votes }) {
   return (
     <div className="star-result">
       <span className="stars" aria-label={`${sc.avg.toFixed(1)} stars`}>{[1, 2, 3, 4, 5].map(k => <span key={k} className={k <= Math.round(sc.avg) ? 'on' : ''}>★</span>)}</span>
-      <span>{sc.count ? `${sc.avg.toFixed(1)} stars from ${sc.count} ${sc.count === 1 ? 'vote' : 'votes'}` : 'No votes, so a friendly 3 stars'}</span>
-      <strong>+{sc.points} for {team?.name ?? 'the team'}</strong>
+      <strong>+{sc.points}</strong>
     </div>
   )
 }
@@ -691,7 +693,6 @@ function StarResult({ q, team, votes }) {
 // Cardinal Carol-oke: the music plays from the game master's music app. When they
 // pause it and press Sing, the TV calls for the next line, then shows the stars.
 function Lyrics({ q, team, votes, reveal, singing, game, playAt }) {
-  const sc = singScore(q, team, votes)
   const n = Object.keys(votes).length
   const app = appOf(game.settings)
   const yt = app.id === 'youtube' ? youtubeId(q.song.link) : null
@@ -706,16 +707,10 @@ function Lyrics({ q, team, votes, reveal, singing, game, playAt }) {
       {yt && !reveal && <YouTubePlayer key={yt} ref={player} id={yt} end={pauseSeconds(q.song.pause)} onEnded={ended} className="tv-yt" />}
       {!yt && !singing && !reveal && <div className="small" style={{ opacity: .8 }}>Music from {app.label}</div>}
       {q.song.studio && !reveal && <div className="studio-warn tv">⚠ This song’s Studio files aren’t on this laptop, so it plays from {yt ? 'YouTube' : app.label} instead.</div>}
-      {!singing && !reveal && <div className="lyric now">♪ Sing along with the music… ♪</div>}
-      {singing && !reveal && <div className="lyric mystery">🎤 Sing the next line!</div>}
+      {!singing && !reveal && <div className="lyric now">♪ Sing along ♪</div>}
+      {singing && !reveal && <div className="lyric mystery">🎤 Your turn!</div>}
       {singing && !reveal && <div className="star-count">Everyone else: rate them on your phone · {n} {n === 1 ? 'rating' : 'ratings'} in</div>}
-      {reveal && (
-        <div className="star-result">
-          <span className="stars" aria-label={`${sc.avg.toFixed(1)} stars`}>{[1, 2, 3, 4, 5].map(k => <span key={k} className={k <= Math.round(sc.avg) ? 'on' : ''}>★</span>)}</span>
-          <span>{sc.count ? `${sc.avg.toFixed(1)} stars from ${sc.count} ${sc.count === 1 ? 'vote' : 'votes'}` : 'No votes, so a friendly 3 stars'}</span>
-          <strong>+{sc.points} for {team?.name ?? 'the team'}</strong>
-        </div>
-      )}
+      {reveal && <StarResult q={q} team={team} votes={votes} />}
     </div>
   )
 }

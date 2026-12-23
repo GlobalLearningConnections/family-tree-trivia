@@ -600,6 +600,8 @@ input.age-missing { border-color: #e88 ; background: #fff2f2 }
 .karaoke.big.sing-along .k-line.now { font-size: 6.4vh; color: #3b2a4a }
 .karaoke.big.sing-along .k-line.team { font-size: 7.2vh }
 .k-word { position: relative; display: inline-block; margin: 0 .16em; transition: color .06s, transform .09s }
+/* Each line lights up in the next of four colours. */
+.k-c0 { --k-col: #E0157F } .k-c1 { --k-col: #D9780F } .k-c2 { --k-col: #1584C4 } .k-c3 { --k-col: #1E9E55 }
 .k-word.sung { color: var(--k-col) }
 .k-word.on { color: var(--k-col); transform: scale(1.08) }
 /* Placed by Karaoke.jsx: the bell's foot sits on top of the word it is moved to. */

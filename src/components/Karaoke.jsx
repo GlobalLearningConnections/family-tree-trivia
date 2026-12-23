@@ -4,8 +4,6 @@ import { bellAt, lineAt, wordsOf, wordTimes } from '../lib/singTime.js'
 // Sing-along lyrics in time with the music. The words of the line being sung light
 // up one by one while a jingle bell hops from word to word. The team's line stays up
 // (big, with "Your turn!") unless the game master chose to hide it for a harder game.
-const COLOURS = ['#E0157F', '#D9780F', '#1584C4', '#1E9E55']
-
 function Bell() {
   return (
     <svg className="k-bell" viewBox="0 0 40 44" aria-hidden="true">
@@ -20,7 +18,7 @@ function Bell() {
 
 // The bell and the words are moved straight on the page at every screen refresh, not
 // through React, so they stay smooth and on time however busy the rest of the TV is.
-function Line({ lines, k, getPos, cls, colour }) {
+function Line({ lines, k, getPos, cls }) {
   const box = useRef(null), bell = useRef(null)
   const ws = wordsOf(lines[k])
   useLayoutEffect(() => {
@@ -42,7 +40,7 @@ function Line({ lines, k, getPos, cls, colour }) {
     return () => cancelAnimationFrame(id)
   }, [lines, k, getPos])
   return (
-    <div ref={box} className={`k-line ${cls}`} style={{ '--k-col': colour }}>
+    <div ref={box} className={`k-line k-c${k % 4} ${cls}${lines[k].text.length > 35 ? ' long' : ''}`} style={{ '--len': lines[k].text.length }}>
       <span ref={bell} className="k-bell-wrap" style={{ opacity: 0 }}><Bell /></span>
       {ws.map((x, i) => <span key={i} className="k-word">{x}</span>)}
     </div>
@@ -67,13 +65,12 @@ export default function Karaoke({ rec, getPos, answer = false, big = false, hide
     </div>
   )
   const turn = k >= sing
-  const col = COLOURS[Math.max(0, k) % COLOURS.length]
   if (turn && hide) return <div className={`karaoke${big ? ' big' : ''}`}><div className="k-line turn">🎤 Your turn!</div></div>
   return (
     <div className={`karaoke sing-along${big ? ' big' : ''}`}>
       {k - 1 >= 0 && k !== sing && <div className="k-line past">{lines[k - 1].text}</div>}
-      {turn && k === sing && <div className="k-turn-tag">🎤 Your turn, sing it!</div>}
-      {k >= 0 ? <Line key={k} lines={lines} k={k} getPos={getPos} cls={k === sing ? 'now team' : 'now'} colour={col} /> : <div className="k-line soon">♪ ♪ ♪</div>}
+      {turn && k === sing && <div className="k-turn-tag">🎤 Your turn!</div>}
+      {k >= 0 ? <Line key={k} lines={lines} k={k} getPos={getPos} cls={k === sing ? 'now team' : 'now'} /> : <div className="k-line soon">♪ ♪ ♪</div>}
       {k + 1 < lines.length && k + 1 <= sing && (hide && k + 1 === sing
         ? <div className="k-line next mystery-next">♪ ? ? ? ♪</div>
         : <div className={`k-line next${k + 1 === sing ? ' team-next' : ''}`}>{k + 1 === sing ? '🎤 ' : ''}{lines[k + 1].text}</div>)}
