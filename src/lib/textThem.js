@@ -20,4 +20,6 @@ export function groupText(numbers, text, system = systemOf()) {
 
 // The players' own link, the same as the code on the TV. It opens at picking a name.
 export const joinLink = code => `${location.origin}${location.pathname}#/play/${code}`
-export const joinText = game => `We’re starting the ${game.family} Christmas Village trivia! Tap this link, then tap your name: ${joinLink(game.code)}`
+export const joinWords = (game, starting = true) => `${starting ? `We’re starting the ${game.family} Christmas Village trivia!` : `The ${game.family} Christmas Village trivia is on!`} Tap this link, then tap your name:`
+// The link goes on the end, and only once, even if the host pasted it into their own words.
+export const withLink = (words, link) => { const w = words.trim(); return w.includes(link) ? w : `${w} ${link}`.trim() }
