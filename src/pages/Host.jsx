@@ -430,7 +430,7 @@ function Stops({ data }) {
   return (
     <>
       <div className="notice row" style={{ justifyContent: 'space-between' }}>
-        <span>Pick the stops for your game night, and tap any stop to see its page. <strong>{total} questions</strong> in all, about {Math.round(total * 2.2)} minutes of play. <Link to={`/preview/${game.code}/express`}><strong>▶ Watch every stop play, one after another</strong></Link></span>
+        <span>Pick the stops for your game night, and tap any stop to see its page. <strong>{total} questions</strong> in all, about {Math.round(total * 2.2)} minutes of play. <Link to="express" state={{ auto: true }}><strong>▶ Watch every stop play, one after another</strong></Link></span>
         <span className="view-switch" role="group" aria-label="View">
           <button type="button" className={view === 'grid' ? 'on' : ''} aria-pressed={view === 'grid'} onClick={() => setView('grid')}>▦ Grid</button>
           <button type="button" className={view === 'list' ? 'on' : ''} aria-pressed={view === 'list'} onClick={() => setView('list')}>☰ Lines</button>
@@ -569,6 +569,10 @@ function CoHost({ code, game }) {
         <span><strong>📖 Father Christmas, the storyteller</strong> <span className="small muted">(in a warm, old-fashioned British voice, he reads each new screen aloud on the TV)</span></span>
       </label>
       <div style={{ marginTop: 10 }}><MusicControls code={code} game={game} /></div>
+      <label className="row" style={{ gap: 10, alignItems: 'center', marginTop: 10 }}>
+        <input type="checkbox" checked={!!game?.settings?.trainArrives} onChange={e => updateGame(code, { settings: { trainArrives: e.target.checked } })} style={{ width: 22, height: 22 }} />
+        <span><strong>🚂 The train rolls up at every stop</strong> <span className="small muted">(like on the stop pages: a ride through the village and a hello first, about 10 seconds more per stop. Set it before you start the game)</span></span>
+      </label>
       <label className="row" style={{ gap: 10, alignItems: 'center', marginTop: 10 }}>
         <input type="checkbox" checked={!!game?.settings?.helperControls} onChange={e => updateGame(code, { settings: { helperControls: e.target.checked } })} style={{ width: 22, height: 22 }} />
         <span><strong>Let the second game master drive</strong> <span className="small muted">(off: they can watch the answers and scores, but only your phone moves the game)</span></span>

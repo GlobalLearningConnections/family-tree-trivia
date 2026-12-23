@@ -1,5 +1,6 @@
 import { readingOf } from '../lib/reading.js'
 import { ARRIVE_MS } from '../lib/sweetShop.js'
+import { trainArrives, readyAt } from '../lib/arrival.js'
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useGame } from '../lib/useGame.js'
@@ -32,7 +33,8 @@ export default function Gm() {
   const answerLabel = q ? (q.kind === 'number' ? q.answer : q.kind === 'order' ? q.answer.map(id => q.options.find(o => o.id === id)?.label).join(', ') : q.kind === 'poll' ? 'Family vote' : q.kind === 'sing' ? 'Audience stars' : q.options?.find(o => o.id === q.answer)?.label) : null
   const pts = q && step.type === 'reveal' ? scoreQuestion(q, ans, teams, data.live.votes[q.id], data.live.bets) : null
   const i = data.live.step
-  const arriving = step.type === 'stop' && step.stop === 'jar' && now - data.live.at < ARRIVE_MS
+  const rolls = trainArrives(data.game)
+  const arriving = step.type === 'stop' && now - data.live.at < (rolls ? readyAt(step.stop) : step.stop === 'jar' ? ARRIVE_MS : 0)
   const drive = canDrive(code, data.game.settings)
   const main = gmRole(code) === 'main'
   return (
@@ -81,7 +83,7 @@ export default function Gm() {
             <button className="btn ghost" onClick={() => goTo(data, i - 1)} disabled={i === 0}>Back</button>
             <button className="btn" style={{ flex: 1, justifyContent: 'center', fontSize: 20, minHeight: 56 }} onClick={() => goTo(data, i + 1)} disabled={i >= steps.length - 1}>{step.type === 'q' ? 'Reveal the answer' : arriving ? 'Skip to the question' : 'Next'}</button>
           </div>
-          {arriving && <p className="small muted">The TV is taking everyone into the sweet shop. It’s about 20 seconds, then press Next for the first question.</p>}
+          {arriving && <p className="small muted">{rolls ? 'The train is rolling up on the TV. When everyone is ready to begin, press Next for the first question.' : 'The TV is taking everyone into the sweet shop. It’s about 20 seconds, then press Next for the first question.'}</p>}
           {step.type === 'q' && (
             <div className="row" style={{ marginTop: 10 }}>
               <button className="btn ghost small" onClick={() => setLive(code, { endsAt: data.live.endsAt + 15000, pausedLeft: data.live.pausedLeft != null ? data.live.pausedLeft + 15 : null })}>+15 seconds</button>

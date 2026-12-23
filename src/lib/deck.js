@@ -1,3 +1,4 @@
+import { trainArrives } from './arrival.js'
 // Builds the night's questions from what the family sent in and their profiles.
 import { storyTimes } from './crier.js'
 import { readSeconds, helloMs } from './reading.js'
@@ -165,6 +166,8 @@ export function buildDeck({ game, players, subs, teams = [] }, seed = 1) {
   // The character says hello before a stop's first question, on top of the time to answer.
   deck.forEach((q, i) => {
     if (deck[i - 1]?.stop === q.stop) return
+    // With the train arrivals on, they've said it already, on the platform.
+    if (trainArrives(game)) { q.greeted = true; return }
     q.first = true
     q.seconds += Math.ceil(helloMs(q) / 1000)
   })

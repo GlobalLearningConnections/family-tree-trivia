@@ -1,0 +1,39 @@
+// The train rolling up to a stop: it rides through the village, pulls in, the stop's own
+// character says welcome, and everyone walks in while Father Christmas explains the round.
+// Times are in ms from the start of the screen, and match scenes/rollup.css.
+//
+// The run-throughs on each stop's page always play it. On game night it's only on when
+// settings.trainArrives is, and otherwise every stop arrives just as it did before.
+import { HELLO, PIP_MAIL, PIP_KEY, figgyReveal, flashOpen, tillyOpen } from './hosts.js'
+import { ROLL_OPEN, timeline } from './pace.js'
+import { ARRIVE_MS } from './sweetShop.js'
+
+export const RIDE_MS = 6000 // the train crossing the village
+export const HELLO_MS = 2600 // after pulling in, before the character speaks
+const RULES_FROM = 1000 // walking in, before Father Christmas starts (Arrive shows them as he does)
+
+export const trainArrives = game => !!(game?.preview?.arrive || game?.settings?.trainArrives)
+
+// What each character says as the train pulls in: lines already recorded in their voice.
+// Miss Puff says hers inside her shop, once everyone is through the door.
+export const WELCOME = {
+  express: [['express', ROLL_OPEN]],
+  letters: HELLO.letters, lightup: HELLO.lightup, trim: HELLO.trim, snowball: HELLO.snowball,
+  tales: [['tales', 'Oyez, oyez! Gather round, good villagers!']],
+  portraits: [['portraits', flashOpen()]],
+  globe: [['globe', tillyOpen()]],
+  carols: [['carols', figgyReveal(3)]],
+  mailbox: [['pip', PIP_MAIL]],
+  northpole: [['pip', PIP_KEY]],
+}
+
+// How long Father Christmas takes to explain each round.
+const RULES_MS = { letters: 9400, lightup: 11500, trim: 15600, tales: 12100, portraits: 10500, globe: 15600, carols: 16200, snowball: 12700 }
+
+export const welcomeTimes = id => timeline((WELCOME[id] ?? []).map(([, line]) => line), RIDE_MS + HELLO_MS)
+// When everyone walks in, and when the round is ready to begin.
+export const insideAt = id => (WELCOME[id] ? welcomeTimes(id).end + 400 : RIDE_MS + 3400)
+export const readyAt = id => insideAt(id) + (id === 'jar' ? ARRIVE_MS : RULES_MS[id] ? RULES_FROM + RULES_MS[id] : 0)
+
+// Where the train is up to: 'ride', 'hello' or 'inside'.
+export const arrivalPart = (id, t) => (t < RIDE_MS ? 'ride' : t < insideAt(id) ? 'hello' : 'inside')

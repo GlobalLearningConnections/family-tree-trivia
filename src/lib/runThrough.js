@@ -3,6 +3,7 @@
 // the screen has been up from the game clock, so pausing or speeding that up just works.
 import { answer, vote, setLive, placeBet, board } from './store.js'
 import { ARRIVE_MS } from './sweetShop.js'
+import { trainArrives, insideAt, readyAt } from './arrival.js'
 import { goTo } from './night.js'
 import { now } from './clock.js'
 import { storyTimes } from './crier.js'
@@ -70,7 +71,8 @@ function type(frame, value) {
 const liveNow = code => { try { return JSON.parse(localStorage.getItem('ftt:games'))[code].live } catch { return null } }
 
 // One look at the round, a few times a second. `once(name, fn)` does something a single
-// time per screen. Returns 'done' when the last screen has had its time.
+// time per screen. Returns 'ready' when the train is in and the round can begin, and 'done'
+// when the last screen has had its time.
 export function runTick({ data, steps, step, q, i, end, quiet, once, gm, phone }) {
   const code = data.game.code, me = data.game.preview.me
   const us = ourTeamOf(data), them = theOthers(data)
@@ -85,13 +87,20 @@ export function runTick({ data, steps, step, q, i, end, quiet, once, gm, phone }
   const stillHere = () => { const l = liveNow(code); return l?.step === i && l?.at === at }
 
   if (step.type !== 'q') {
+    const rolls = trainArrives(data.game) && (data.live.arriving || step.type === 'stop')
     if (step.type === 'boarding') boardTeams(data, t, once)
     if (step.type === 'stop' && step.stop === 'snowball') {
-      if (t > 7000) them.forEach((x, k) => once('bet ' + x.id, () => placeBet(code, x.id, 1 + ((k + 1) % 3))))
-      if (t > 9000) once('bet us', () => tap(phone, x => x === '3') || placeBet(code, us.id, 3))
+      const open = rolls ? insideAt('snowball') : 5000
+      if (t > open + 2000) them.forEach((x, k) => once('bet ' + x.id, () => placeBet(code, x.id, 1 + ((k + 1) % 3))))
+      if (t > open + 4000) once('bet us', () => tap(phone, x => x === '3') || placeBet(code, us.id, 3))
+    }
+    // Everyone waits on the platform, or just inside, until somebody says they're ready.
+    if (rolls && (data.live.arriving || step.stop === data.game.preview.stop)) {
+      const at = readyAt(step.stop ?? 'express')
+      return t > at && (quiet || t > at + 6000) ? 'ready' : undefined
     }
     const singNext = q?.kind === 'sing' && steps[i + 1]?.type === 'q'
-    const need = showFor(step, q, data.teams.length) + (step.stop === 'snowball' && step.type === 'stop' ? 5000 : 0)
+    const need = rolls ? readyAt(step.stop) + 1500 : showFor(step, q, data.teams.length)
     if (t < need || (!singNext && !quiet && t < need + longestWait(step))) return
     if (i >= end) return 'done'
     return void next('Next')

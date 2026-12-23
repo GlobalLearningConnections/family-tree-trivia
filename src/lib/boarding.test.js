@@ -33,7 +33,7 @@ describe('boarding the train', () => {
     for (const n of TEAM_NAMES) expect(teamArt(n)).toMatch(/mascots\//)
     expect(teamArt('Snowmen')).toMatch(/snowman\.png$/)
     expect(teamArt('The Chipmunks')).toMatch(/chipmunk-red\.png$/)
-    expect(teamArt('The Brimmer Bunch')).toMatch(/christmas\.jpg$/)
+    expect(teamArt('The Brimmer Bunch')).toMatch(/wreath\.svg$/)
     expect(teamArt('The Frosty Five', { settings: { mascotNames: { owl: 'The Frosty Five' } } })).toMatch(/owl\.png$/)
     expect(new Set(TEAM_NAMES.map(n => teamArt(n))).size).toBe(TEAM_NAMES.length)
   })

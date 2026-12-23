@@ -17,7 +17,8 @@ export const FIB = [
 export const GENTLE = 'Two true memories, and one little fib. What a joy to remember.'
 const pick = (list, seed) => list[Math.abs(seed) % list.length]
 const hash = s => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)
-export const crierOpen = q => pick(OPEN, hash(q.id))
+// After a train arrival he's already said his "Oyez, oyez!" on the platform.
+export const crierOpen = q => (q.greeted ? OPEN[0] : pick(OPEN, hash(q.id)))
 export const crierFib = q => (q.remembering ? GENTLE : pick(FIB, hash(q.id + 'f')))
 
 // Each story gets the time it takes to read aloud. The first waits for Barnaby's hello and

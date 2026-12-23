@@ -15,12 +15,13 @@ import { readingOf } from './reading.js'
 
 const listNames = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`)
 // Conductor Orion's roll call: one line per team, the first with a welcome in front.
-export function rollLines({ teams, players }) {
+export function rollLines({ teams, players, game }) {
   const nm = id => players.find(p => p.id === id)?.name ?? ''
   return teams.map((t, i) => {
     const crew = t.members.filter(id => id !== t.captain).map(nm).filter(Boolean)
     const line = `Captain ${nm(t.captain)}${crew.length ? `, with ${listNames(crew)}` : ''}!`
-    return i === 0 ? [ROLL_OPEN, line] : [line]
+    // In a run-through he has just said his welcome as the train pulled in.
+    return i === 0 && !game?.preview?.arrive ? [ROLL_OPEN, line] : [line]
   })
 }
 

@@ -11,7 +11,8 @@ import { totals, trainOrder, leadersOf, scoreQuestion, winnersOf, pollTop, award
 import { STOPS, teamArt } from '../lib/challenges.js'
 import { useNow } from '../lib/useNow.js'
 import Garland from '../components/Garland.jsx'
-import Character, { Pair } from '../components/Character.jsx'
+import Character from '../components/Character.jsx'
+import { STANDS } from '../components/HostStand.jsx'
 import { PAINTED } from '../lib/stopArt.js'
 import { HOSTS, PUFF_OPEN, PUFF_GASP, puffDuring, puffReveal, flashOpen, flashDuring, flashReveal, tillyOpen, tillyDuring, tillyReveal, helloOf, PIP_MAIL, PIP_KEY, figgyOpen, figgyYourTurn, figgyDuring, figgyReveal } from '../lib/hosts.js'
 import { singScore } from '../lib/songs.js'
@@ -34,6 +35,8 @@ import { fetchMusic, musicOn, musicVolume, OVERTURE } from '../lib/soundtrack.js
 import JoeCue from '../components/JoeCue.jsx'
 import { SCENES } from '../scenes/index.js'
 import { Arrive } from '../scenes/Stage.jsx'
+import RollUp from '../scenes/RollUp.jsx'
+import { trainArrives, arrivalPart, insideAt } from '../lib/arrival.js'
 import SweetShop, { ShopArrival } from '../components/SweetShop.jsx'
 import { TURN_AT, HELLO_AT, WALK_AT } from '../lib/sweetShop.js'
 import '../tv.css'
@@ -67,20 +70,41 @@ export default function Tv() {
   const teams = data.teams
   const { sum } = totals(data.deck, data.live, teams)
   const painted = PAINTED[step.stop] ?? 0
+  // The train rolling up to a stop (lib/arrival.js). `wait` is a run-through of a stop that
+  // begins on some other screen: everyone stays on the platform until it's started.
+  const t = now - data.live.at
+  const wait = !!data.live.arriving
+  const rolling = trainArrives(data.game) && (wait || step.type === 'stop')
+  const part = rolling ? arrivalPart(step.stop ?? 'express', t) : 'inside'
+  const talk = rolling && (wait || part !== 'inside') ? null : lineFor(step, q, leadersOf(sum, teams))
+  const travelling = part === 'ride' ? ':ride' : ''
   const bg = step.type === 'lobby' ? 'village' : ['rollcall', 'boarding'].includes(step.type) ? 'stops/express-2' : painted ? `stops/${step.stop}-${step.type === 'stop' || painted < 2 ? 1 : 2}` : stop?.art ?? 'village'
   return (
     <div className={`tv mode-${step.type} at-${step.stop ?? 'village'}`} style={{ backgroundImage: `url(${art(bg)})` }}>
       <div className="snow" aria-hidden="true" />
       <Garland />
       <JoeCue say={data.say} />
-      <NarratorCue on={narratorOn(data.game)} line={lineFor(step, q, leadersOf(sum, teams))} id={`${data.game.code}:${data.live.step}:${data.live.at}`} wait={step.type === 'lobby' && musicOn(data.game) && musicVolume(data.game) > 0 ? OVERTURE : 0} />
-      <Soundtrack game={data.game} step={step} q={q} id={`${data.live.step}:${data.live.at}`} />
+      <NarratorCue on={narratorOn(data.game)} line={talk} id={`${data.game.code}:${data.live.step}:${data.live.at}`} wait={step.type === 'lobby' && musicOn(data.game) && musicVolume(data.game) > 0 ? OVERTURE : 0} />
+      <Soundtrack game={data.game} step={travelling ? { type: 'train' } : wait ? { type: 'stop' } : step} q={q} id={`${data.live.step}:${data.live.at}${travelling}`} />
+      {rolling
+        ? <RollUp key={data.live.at} stop={stop ?? STOPS[0]} set={SCENES[step.stop]?.set} t={t} teams={step.type === 'lobby' ? [] : trainOrder(sum, teams)} game={data.game} wait={wait}>
+          {step.stop === 'jar' && <SweetShopArrival data={data} stop={stop} t={t - insideAt('jar')} />}
+        </RollUp>
+        : <Screen data={data} step={step} q={q} stop={stop} sum={sum} now={now} />}
+      <FixLog live={data.live} teams={teams} now={now} />
+    </div>
+  )
+}
+
+function Screen({ data, step, q, stop, sum, now }) {
+  return (
+    <>
       {step.type === 'lobby' && <Lobby data={data} />}
       {step.type === 'rollcall' && <RollCall data={data} now={now} />}
       {step.type === 'boarding' && <Boarding data={data} now={now} />}
       {step.type === 'intro' && <Intro data={data} />}
       {step.type === 'stop' && (step.stop === 'jar'
-        ? <ShopArrival key={data.live.at} stop={stop} q={data.deck.find(x => x.stop === 'jar')} t={now - data.live.at}><PuffHello t={now - data.live.at} /></ShopArrival>
+        ? <SweetShopArrival data={data} stop={stop} t={now - data.live.at} />
         : SCENES[step.stop] ? <Arrive key={data.live.at} stop={stop} set={SCENES[step.stop].set} />
         : <StopCard stop={stop} data={data} />)}
       {(step.type === 'q' || step.type === 'reveal') && q && <Question q={q} data={data} now={now} reveal={step.type === 'reveal'} />}
@@ -89,11 +113,11 @@ export default function Tv() {
       {step.type === 'key' && <KeyScene data={data} sum={sum} />}
       {step.type === 'northpole' && <NorthPole data={data} sum={sum} />}
       {step.type === 'awards' && <Awards data={data} />}
-      {(step.type === 'train' || (step.type === 'stop' && step.stop !== 'jar' && !SCENES[step.stop])) && <ScoreStrip teams={teams} sum={sum} />}
-      <FixLog live={data.live} teams={teams} now={now} />
-    </div>
+      {(step.type === 'train' || (step.type === 'stop' && step.stop !== 'jar' && !SCENES[step.stop])) && <ScoreStrip teams={data.teams} sum={sum} />}
+    </>
   )
 }
+const SweetShopArrival = ({ data, stop, t }) => <ShopArrival key={data.live.at} stop={stop} q={data.deck.find(x => x.stop === 'jar')} t={t}><PuffHello t={t} /></ShopArrival>
 
 function Lobby({ data }) {
   const url = `${location.origin}${location.pathname}#/play/${data.game.code}`
@@ -296,7 +320,7 @@ function Question({ q, data, now, reveal }) {
     portraits: () => <FlashBox q={q} reveal={reveal} now={now} at={live.at} />,
     globe: () => <TillyBox q={q} reveal={reveal} now={now} at={live.at} clue={clue} />,
     carols: () => <FiggyBox q={q} team={teams.find(t => t.id === q.team)} votes={votes} reveal={reveal} now={now} singAt={live.q === q.id ? live.singAt : null} at={live.at} />,
-  }[q.stop]?.() ?? (STANDS[q.stop] && <HostBox q={q} reveal={reveal} />)
+  }[q.stop]?.() ?? (READERS.includes(q.stop) && <HostBox q={q} reveal={reveal} />)
   const flash = q.stop === 'portraits' && reveal && !q.remembering && <div className="soft-flash" key={q.id} />
   const studio = q.kind === 'sing' && <Studio key={q.id} q={q} team={teams.find(t => t.id === q.team)} votes={votes} reveal={reveal} singing={live.singAt != null && live.q === q.id} game={data.game} playAt={live.playAt} data={data} />
   if (SCENES[q.stop]) {
@@ -442,7 +466,7 @@ function FlashBox({ q, reveal, now, at }) {
   const t = now - at
   const H = HOSTS.portraits
   const name = q.options.find(o => o.id === q.answer)?.label ?? ''
-  const line = reveal ? flashReveal(q, name) : t < 6500 ? flashOpen() : flashDuring(q, Math.floor(t / 6500))
+  const line = reveal ? flashReveal(q, name) : t < 6500 && !q.greeted ? flashOpen() : flashDuring(q, Math.floor(t / 6500))
   const [voice, setVoice] = useHostVoice('portraits', line, reveal ? 'now' : 'chat')
   return (
     <div className="crier-box">
@@ -454,12 +478,7 @@ function FlashBox({ q, reveal, now, at }) {
 }
 
 // The characters who say hello and read the questions, and stand by while teams answer.
-const STANDS = {
-  letters: () => <Character who="letters" art="hoot/hoot" className="host-char hoot" label={HOSTS.letters.name} />,
-  lightup: () => <Character who="lightup" art="wick/wick" className="host-char wick" label={HOSTS.lightup.name} />,
-  trim: () => <Character who="trim" art="bristle/bristle" className="host-char bristle" label={HOSTS.trim.name} />,
-  snowball: () => <Pair art="flipflop/flipflop" pair={[['flip', 'flipflop/flip'], ['flop', 'flipflop/flop']]} className="host-char flipflop" label={HOSTS.snowball.name} />,
-}
+const READERS = ['letters', 'lightup', 'trim', 'snowball']
 function HostBox({ q, reveal }) {
   // The bubble shows their hello while it's being said. The question is already on the set.
   const saying = speaker()?.line
@@ -506,7 +525,7 @@ function TillyBox({ q, reveal, now, at, clue }) {
   const t = now - at
   const H = HOSTS.globe
   const name = q.options.find(o => o.id === q.answer)?.label ?? ''
-  const line = reveal ? tillyReveal(q, name) : t < 6000 ? tillyOpen() : tillyDuring(q, clue)
+  const line = reveal ? tillyReveal(q, name) : t < 6000 && !q.greeted ? tillyOpen() : tillyDuring(q, clue)
   const [voice, setVoice] = useHostVoice('globe', line, reveal ? 'now' : 'chat')
   return (
     <div className="crier-box">
@@ -770,7 +789,7 @@ function Mailbox({ data, sum }) {
           {order.map((t, i) => <div key={t.id} className="scroll" style={{ animationDelay: `${i * 1.2}s`, borderColor: t.colour }}><strong>{t.name}</strong><span>{sum[t.id]} lines</span></div>)}
         </div>
       </div>
-      <PipBox line={PIP_MAIL} />
+      <PipBox line={data.game.preview?.arrive ? '' : PIP_MAIL} />
     </div>
   )
 }
