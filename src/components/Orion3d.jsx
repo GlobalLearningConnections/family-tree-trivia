@@ -2,6 +2,7 @@
 // until the first picture of him is ready, and again if anything goes wrong.
 import { useEffect, useRef } from 'react'
 import { speaker } from '../lib/hostVoice.js'
+import { inDesk } from '../lib/watch.js'
 import { WALK, IDLES, TALKS, STORY_CLIPS, clipAt, clipFile, fetchClips } from '../lib/orion3d.js'
 import './orion3d.css'
 
@@ -44,6 +45,44 @@ function screenFor(canvas) {
   }
 }
 
+// The same without WebGL, which Chrome refuses when its graphics acceleration is off. It joins
+// colours and outline one dot at a time, so it works on a smaller picture.
+const SOFT = Uint8Array.from({ length: 256 }, (_, i) => { const t = Math.min(1, Math.max(0, (i / 255 - .06) / .88)); return Math.round(t * t * (3 - 2 * t) * 255) })
+function flatScreenFor(canvas) {
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+  const work = document.createElement('canvas'), pen = work.getContext('2d', { willReadFrequently: true })
+  const cuts = [0, 1].map(() => { const c = document.createElement('canvas'); return { c, pen: c.getContext('2d'), middle: .5 } })
+  return {
+    load(i, video, place) {
+      const h = canvas.height, w = Math.round(h * video.videoWidth / (video.videoHeight / 2)), cut = cuts[i]
+      if (work.width !== w || work.height !== h * 2) { work.width = w; work.height = h * 2 }
+      if (cut.c.width !== w || cut.c.height !== h) { cut.c.width = w; cut.c.height = h }
+      pen.drawImage(video, 0, 0, w, h * 2)
+      const all = pen.getImageData(0, 0, w, h * 2).data, half = w * h * 4, out = cut.pen.createImageData(w, h), to = out.data
+      for (let p = 0; p < half; p += 4) {
+        const o = SOFT[all[half + p]]
+        if (!o) continue
+        const k = 255 / o
+        to[p] = all[p] * k; to[p + 1] = all[p + 1] * k; to[p + 2] = all[p + 2] * k; to[p + 3] = o
+      }
+      cut.pen.putImageData(out, 0, 0)
+      cut.pen.clearRect(0, 0, 3, h); cut.pen.clearRect(w - 3, 0, 3, h)
+      const shape = canvas.width / h, edge = Math.min(.5, .5 / shape)
+      cut.middle = shape < 2 || place === 'across' ? .5 : place === 'right' ? 1 - edge : edge
+    },
+    draw(k) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      ctx.globalCompositeOperation = 'lighter'
+      cuts.forEach(({ c, middle }, i) => {
+        ctx.globalAlpha = i ? k : 1 - k
+        if (ctx.globalAlpha && c.width) ctx.drawImage(c, canvas.width * middle - c.width / 2, 0)
+      })
+    },
+  }
+}
+
+let flat = false // WebGL isn't there, or gave up
 let broken = false // this computer can't draw him at all, so the painted Orion does the night
 // On a struggling computer he's first drawn smaller and less often. If that's still too much
 // he takes a rest, with the painted one in his place, and then tries again.
@@ -54,18 +93,36 @@ let light = false, rest = 20000, restUntil = 0
 // `story`: the picture is wide enough for him to walk across it, and this says where the
 // story is, in the shape of speaker().
 export default function Orion3d({ walksIn = false, story = null, children }) {
-  const box = useRef(null), canvas = useRef(null)
+  const box = useRef(null), canvas = useRef(null), plain = useRef(null)
   useEffect(() => {
     const el = box.current
-    if (broken || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const size = () => { canvas.current.width = (story ? 1522 : 1280) / (light ? 2 : 1); canvas.current.height = light ? 360 : 720 }
-    size()
+    // The computer view says why he's painted (pages/Desk.jsx). The TV never does.
+    let why = 'starting'
+    const tell = () => inDesk && window.parent.postMessage({ ftt: 'orion', flat, why: el.classList.contains('on') ? null : why }, location.origin)
+    const telling = setInterval(tell, 1000)
+    if (broken) { why = 'can’t draw on this computer'; return () => clearInterval(telling) }
+    // He's the show, so he still moves for somebody who asked for less motion. He just doesn't walk on.
+    const walks = walksIn && !matchMedia('(prefers-reduced-motion: reduce)').matches
     let screen = null
-    try { screen = screenFor(canvas.current) } catch (e) { console.warn(e) }
-    if (!screen) return
+    const size = () => {
+      const c = flat ? plain.current : canvas.current, h = flat ? (light ? 360 : 540) : light ? 360 : 720
+      c.width = (story ? 1522 : 1280) * h / 720; c.height = h
+    }
+    const setUp = () => {
+      size()
+      if (!flat) try { screen = screenFor(canvas.current) } catch (e) { console.warn('Orion 3D', e) }
+      if (!flat && !screen) { flat = true; size() }
+      canvas.current.style.display = flat ? 'none' : ''
+      if (flat) screen = flatScreenFor(plain.current)
+    }
+    const flatten = () => { if (flat) return; console.warn('Orion 3D', 'no WebGL now'); flat = true; screen = null; setUp(); if (now) now.v.drawn = false }
+    setUp()
+    if (!screen) { why = 'no canvas'; return () => clearInterval(telling) }
+    const lost = canvas.current
+    lost.addEventListener('webglcontextlost', flatten)
     const said = story ?? speaker
     const clips = new Map(), urls = []
-    const stop = why => { console.warn('Orion 3D', why); now?.v.pause(); from?.v.pause(); now = from = null; el.classList.remove('on', 'coming', 'walking') }
+    const stop = say => { why = String(say); console.warn('Orion 3D', say); now?.v.pause(); from?.v.pause(); now = from = null; el.classList.remove('on', 'coming', 'walking') }
     const fail = why => { stop(why); broken = true; cancelAnimationFrame(id) }
     const nap = why => { stop(why); restUntil = performance.now() + rest; rest *= 2; slow = late = 0 }
     const ready = src => {
@@ -80,12 +137,12 @@ export default function Orion3d({ walksIn = false, story = null, children }) {
     }
     // While his walk loads the platform is empty, but never for long. If he was here on the
     // last screen too, the painted one doesn't need to show in between.
-    if (walksIn || clipFile(IDLES[0])) el.classList.add('coming')
+    if (walks || clipFile(IDLES[0])) el.classList.add('coming')
     const here = () => el.classList.remove('coming')
-    const patience = setTimeout(here, walksIn ? 4000 : 1500)
+    const patience = setTimeout(here, walks ? 4000 : 1500)
     let gone = false
     const tale = STORY_CLIPS.map(c => c[1])
-    const mine = [...(walksIn ? [WALK] : []), IDLES[0], ...(story ? tale : Object.values(TALKS)), IDLES[1]]
+    const mine = [...(walks ? [WALK] : []), IDLES[0], ...(story ? tale : Object.values(TALKS)), IDLES[1]]
     // The story is the biggest, so it's fetched while everyone is still finding a seat.
     fetchClips(mine, ready, () => !gone).then(() => !gone && !story && fetchClips([WALK, ...tale]))
 
@@ -101,7 +158,7 @@ export default function Orion3d({ walksIn = false, story = null, children }) {
       if (slow > 12 && !light) { light = true; slow = 0; size() }
       if (slow > 25) return nap('drawing too slowly')
       const walk = clips.get(WALK), s = said()
-      if (walksIn && walkAt == null && walk?.readyState >= 3) walkAt = ms
+      if (walks && walkAt == null && walk?.readyState >= 3) walkAt = ms
       // One wait runs into the next just before it ends.
       if (now?.waiting && now.v.duration - now.v.currentTime < MIX / 1000 && clips.size > 1) idle++
       let want = clipAt(s, { walked: walkAt == null ? null : (ms - walkAt) / 1000, walkEnds: walk?.duration || 0, idle })
@@ -128,6 +185,7 @@ export default function Orion3d({ walksIn = false, story = null, children }) {
         else if (Math.abs(off) > 0.4) { v.currentTime = want.seconds; if (++late > 6) return nap('behind the voice') }
         else v.playbackRate = Math.abs(off) > 0.06 ? (off > 0 ? 0.9 : 1.1) : 1
       }
+      if (!now && !restUntil) why = clips.size ? `videos not starting (${clips.size} of ${mine.length} here)` : 'videos still loading'
       if (!now || now.v.readyState < 2) return
       const k = from ? Math.min(1, (ms - mixAt) / MIX) : 1
       try {
@@ -139,12 +197,13 @@ export default function Orion3d({ walksIn = false, story = null, children }) {
           now.v.drawn = !from && !!now.v.requestVideoFrameCallback
         }
         el.classList.add('on'); here()
-      } catch (e) { fail(e) }
+      } catch (e) { if (flat) fail(e); else flatten() }
     }
     id = requestAnimationFrame(look)
     return () => {
       gone = true
-      clearTimeout(patience)
+      clearTimeout(patience); clearInterval(telling)
+      lost.removeEventListener('webglcontextlost', flatten)
       cancelAnimationFrame(id)
       el.classList.remove('on')
       for (const v of clips.values()) { v.pause(); v.removeAttribute('src'); v.load() }
@@ -155,6 +214,7 @@ export default function Orion3d({ walksIn = false, story = null, children }) {
     <div className={`orion3d${story ? ' wide' : ''}`} ref={box}>
       <div className="orion3d-paint">{children}</div>
       <canvas ref={canvas} aria-hidden="true" />
+      <canvas ref={plain} aria-hidden="true" />
     </div>
   )
 }
