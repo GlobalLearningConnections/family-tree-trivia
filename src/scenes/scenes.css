@@ -1,9 +1,17 @@
 /* Questions built into the painted sets. The painting fills the screen; --u is a hundredth
    of its width, so every prop keeps its place on it whatever the shape of the screen. */
 .scene-set { --u: max(1vw, 1.7778vh); position: absolute; inset: 0; z-index: 2; overflow: hidden }
+.scene-set.fits { --u: 1.7778vh }
+.stage-sides { display: none }
 .stage { position: absolute; left: 50%; top: 50%; width: calc(100 * var(--u)); height: calc(56.25 * var(--u)); translate: -50% -50% }
 .stage-paint { position: absolute; inset: 0 }
 .stage-paint img { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 1.4s ease-in-out }
+/* In a window wider than the painting the whole set still shows, down to the team names, and
+   a soft copy of the painting carries on past its sides. */
+@media (min-aspect-ratio: 1605/900) {
+  .fits .stage-sides { display: block; position: absolute; left: 50%; top: 50%; width: 103vw; height: 58vw; translate: -50% -50%; object-fit: cover; filter: blur(.8vh) }
+  .fits .stage-paint { mask-image: linear-gradient(90deg, transparent, #000 3% 97%, transparent) }
+}
 .fit { overflow: hidden; text-wrap: balance }
 
 .prompt-prop { position: absolute; animation: prop-in .7s cubic-bezier(.2,1.3,.4,1) both }
@@ -95,14 +103,8 @@
 .set-globe .side .name-prop { height: calc(5.9 * var(--u)) }
 .globe-inside { position: absolute; left: 36.5%; top: 14%; width: 26.75%; height: 47.55%; clip-path: inset(0 0 13.4%) }
 .globe-round { position: absolute; inset: 0; border-radius: 50%; overflow: hidden }
-.globe-round img { position: absolute; left: 0; top: 0; width: 100%; height: 87%; object-fit: cover; object-position: 50% 30%; transition: filter 1.8s ease-in-out, opacity 1.8s ease-in-out, transform 1.8s ease-in-out }
 .globe-round canvas { position: absolute; inset: 0; width: 100%; height: 100% }
-.globe-round::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 calc(2.6 * var(--u)) rgba(38,18,40,.75) }
-/* Deep in the snow at first, so the painted globe glows through the photo. */
-.clear-0 .globe-round img { filter: blur(calc(1.5 * var(--u))) saturate(.8); opacity: .5; transform: scale(1.12) }
-.clear-1 .globe-round img { filter: blur(calc(.85 * var(--u))); opacity: .8; transform: scale(1.08) }
-.clear-2 .globe-round img { filter: blur(calc(.44 * var(--u))); opacity: .93; transform: scale(1.04) }
-.clear-3 .globe-round img { filter: blur(calc(.1 * var(--u))) }
+.globe-round::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 calc(2 * var(--u)) rgba(38,18,40,.55) }
 .painted-glass { position: absolute; left: 35%; top: 11.39%; width: 29.84%; height: 45.56%; pointer-events: none }
 .clear-4 .painted-glass { animation: glass-glow 2.2s ease-out }
 @keyframes glass-glow { 25% { filter: brightness(1.5) drop-shadow(0 0 calc(2 * var(--u)) rgba(255,226,140,.95)) } }

@@ -13,7 +13,8 @@ const picture = name => `${import.meta.env.BASE_URL}art/stops/${name}.jpg`
 // `paintings` are laid on top of each other: [name, showing]. One melts into the next.
 export function Stage({ q, stop, paintings, hosted, className = '', children, after }) {
   return (
-    <div className={`scene-set set-${stop} ${hosted ? 'hosted' : ''} ${className}`}>
+    <div className={`scene-set fits set-${stop} ${hosted ? 'hosted' : ''} ${className}`}>
+      <img className="stage-sides" src={picture(paintings.find(([, on]) => on)[0])} alt="" />
       <div className="stage">
         <div className="stage-paint">{paintings.map(([name, on]) => <img key={name} src={picture(name)} alt="" style={{ opacity: on ? 1 : 0 }} />)}</div>
         {children}
