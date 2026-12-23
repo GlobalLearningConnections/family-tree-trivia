@@ -793,8 +793,14 @@ input.age-missing { border-color: #e88 ; background: #fff2f2 }
 .profile-top h2 { margin: 0; overflow-wrap: anywhere }
 .profile-field input, .profile-field select { margin-top: 4px; font-weight: 500 }
 .profile-ticks { margin-top: 14px; gap: 10px 24px }
-.photo-pick { display: flex; align-items: center; gap: 12px; margin-top: 8px }
-.photo-pick .photo { flex: none; width: 96px; height: 96px }
+.photo-pick { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 8px; border: 3px dashed transparent; border-radius: 18px }
+.photo-pick.over { border-color: var(--red); background: #fff3c8 }
+.photo-tile { flex: none; margin: 0; cursor: pointer }
+.photo-pick .photo { display: grid; place-items: center; width: 112px; height: 112px; text-align: center; font-size: 14px; line-height: 1.2; color: var(--soft) }
+.photo-pick span.photo { border-style: dashed; border-color: #b79a5e; padding: 6px }
+.photo-pick.over .photo { border-color: var(--red); color: var(--red) }
+/* Nothing to drag from on a phone. */
+@media (hover: none) { .photo-pick span.photo > span { display: none } }
 .photo-pick .row { margin-top: 6px }
 .photo-pick label.btn { margin: 0 }
 .photo-pick label.btn:focus-within { outline: 3px solid var(--cyan); outline-offset: 1px }

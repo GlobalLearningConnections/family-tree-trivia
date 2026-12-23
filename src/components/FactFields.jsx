@@ -8,26 +8,55 @@ import { useDraft } from '../lib/useDraft.js'
 import { BLANK, factToSave, tellOrder } from '../lib/ask.js'
 import { ideasFor, addIdea, truthSlot, written } from '../lib/ideas.js'
 
+// A photo dropped a little off its box would make the browser leave the page to show it.
+const hasFiles = e => [...(e.dataTransfer?.types ?? [])].some(t => t === 'Files' || t === 'text/uri-list')
+const stayHere = e => { if (hasFiles(e) && !e.defaultPrevented) { e.preventDefault(); e.dataTransfer.dropEffect = 'none' } }
+
+// A photo: pick one, drag one in from anywhere, or point at the box and paste.
 export function PhotoPick({ label, value, onPick, id, code }) {
   const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState(false)
-  const take = async e => {
-    const f = e.target.files?.[0]
-    e.target.value = ''
-    if (!f) return
-    setBusy(true); setErr(false)
-    try { onPick(await uploadPhoto(code, await shrinkPhoto(f))) } catch { setErr(true) } finally { setBusy(false) }
+  const [err, setErr] = useState('')
+  const [over, setOver] = useState(false)
+  const box = useRef(null), working = useRef(false)
+  const add = async files => {
+    if (working.current) return
+    const f = files.find(x => x.type.startsWith('image/') || /\.(heic|heif|jpe?g|png|webp|gif)$/i.test(x.name)) ?? files[0]
+    // Some apps promise a photo and never hand it over.
+    if (!f || !f.size) return setErr('That photo didn’t come through. Save it to your desktop first, then drag it from there.')
+    working.current = true
+    setBusy(true); setErr('')
+    let small
+    try {
+      try { small = await shrinkPhoto(f) } catch { return setErr('We can’t open that one. Try a JPG or PNG photo.') }
+      try { onPick(await uploadPhoto(code, small)) } catch { setErr('That photo didn’t upload. Try again?') }
+    } finally { working.current = false; setBusy(false) }
   }
+  const latest = useRef(add)
+  useEffect(() => { latest.current = add })
+  useEffect(() => {
+    const paste = e => {
+      const files = [...(e.clipboardData?.files ?? [])]
+      if (!files.length || !(box.current.matches(':hover') || box.current.contains(document.activeElement))) return
+      e.preventDefault()
+      latest.current(files)
+    }
+    window.addEventListener('dragover', stayHere)
+    window.addEventListener('drop', stayHere)
+    window.addEventListener('paste', paste)
+    return () => { window.removeEventListener('dragover', stayHere); window.removeEventListener('drop', stayHere); window.removeEventListener('paste', paste) }
+  }, [])
+  const drag = e => { if (hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; setOver(true) } }
+  const drop = e => { if (hasFiles(e)) { e.preventDefault(); setOver(false); add([...e.dataTransfer.files]) } }
   return (
-    <div className="photo-pick">
-      {value ? <img className="photo" src={value} alt="" /> : <div className="photo" aria-hidden="true" />}
+    <div ref={box} className={`photo-pick${over ? ' over' : ''}`} onDragEnter={drag} onDragOver={drag} onDrop={drop} onDragLeave={e => { if (!box.current.contains(e.relatedTarget)) setOver(false) }}>
+      <label htmlFor={id} className="photo-tile">{value ? <img className="photo" src={value} alt="" draggable={false} /> : <span className="photo" aria-hidden="true"><span>{over ? 'Drop it!' : 'Drag a photo here'}</span></span>}</label>
       <div>
         <strong id={`${id}-label`}>{label}</strong>
         <div className="row">
-          <label className="btn ghost small">{busy ? 'Adding…' : value ? 'Change photo' : 'Add a photo'}<input id={id} className="sr-only" type="file" accept="image/*" aria-describedby={`${id}-label`} disabled={busy} onChange={take} /></label>
+          <label className="btn ghost small">{busy ? 'Adding…' : value ? 'Change photo' : 'Add a photo'}<input id={id} className="sr-only" type="file" accept="image/*,.heic,.heif" aria-describedby={`${id}-label`} disabled={busy} onChange={e => { const files = [...e.target.files]; e.target.value = ''; if (files.length) add(files) }} /></label>
           {value && !busy && <SureButton onSure={() => onPick('')}>Remove</SureButton>}
         </div>
-        {err && <span className="small" role="alert">That photo didn't upload. Try again?</span>}
+        {err && <span className="small" role="alert">{err}</span>}
       </div>
     </div>
   )

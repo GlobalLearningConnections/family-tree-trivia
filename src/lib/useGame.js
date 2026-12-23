@@ -34,7 +34,22 @@ export function useInvite(token) {
 }
 
 // Shrinks a photo to a small JPEG data URL so it's quick to save and show.
-export function shrinkPhoto(file, max = 640) {
+export async function shrinkPhoto(file, max = 640) {
+  try { return await shrink(file, max) } catch (e) {
+    // Most browsers can't open an iPhone's own photo format (HEIC). The converter is big,
+    // so it's only fetched when somebody has one.
+    if (!(await looksHeic(file))) throw e
+    const { heicTo } = await import('heic-to')
+    return shrink(await heicTo({ blob: file, type: 'image/jpeg', quality: 0.9 }), max)
+  }
+}
+const HEIC = ['heic', 'heix', 'heim', 'heis', 'hevc', 'hevx', 'mif1', 'msf1']
+const looksHeic = async file => {
+  const head = String.fromCharCode(...new Uint8Array(await file.slice(4, 12).arrayBuffer()))
+  return head.startsWith('ftyp') && HEIC.includes(head.slice(4))
+}
+
+function shrink(file, max) {
   return new Promise((resolve, reject) => {
     const img = new Image()
     img.onload = () => {
@@ -45,7 +60,7 @@ export function shrinkPhoto(file, max = 640) {
       URL.revokeObjectURL(img.src)
       resolve(c.toDataURL('image/jpeg', 0.82))
     }
-    img.onerror = reject
+    img.onerror = e => { URL.revokeObjectURL(img.src); reject(e) }
     img.src = URL.createObjectURL(file)
   })
 }
