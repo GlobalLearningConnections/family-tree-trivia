@@ -1,6 +1,6 @@
-// Starting game night, shared by the Teams page and the train station on the village map.
+// Starting game night, the old way (Teams, step 6). The village map's station uses lib/opening.js.
 import { buildDeck } from './deck.js'
-import { startNight, isRunning } from './store.js'
+import { startNight } from './store.js'
 import { playing } from './family.js'
 import { isGM } from './teams.js'
 
@@ -16,11 +16,3 @@ export function readiness(data) {
 }
 
 export const startOver = data => startNight(data.game.code, buildDeck(data, Date.now() % 100000))
-
-// Asks the database first, so a game somebody already started on another device is
-// never wiped. Says whether it started one or found one running.
-export async function startFresh(data) {
-  if (await isRunning(data.game.code)) return 'running'
-  await startOver(data)
-  return 'started'
-}

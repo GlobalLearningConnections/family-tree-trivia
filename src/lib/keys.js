@@ -32,7 +32,7 @@ export function readHostLink(hash) {
   return key ? { page: m[1].toLowerCase(), code: m[2].toUpperCase(), key, role: me ? 'main' : 'second' } : null
 }
 
-const onPhone = () => typeof matchMedia !== 'undefined' && matchMedia('(hover: none) and (pointer: coarse)').matches
+export const onPhone = () => typeof matchMedia !== 'undefined' && matchMedia('(hover: none) and (pointer: coarse)').matches
 
 // Keeps the key from the link on this device. The address is then tidied, except on a phone's
 // remote: there it has to survive "Open in Safari", the home screen and a private tab.

@@ -73,15 +73,25 @@ export const ops = {
 
 export const freshLive = at => ({ step: 0, at, endsAt: null, q: null, answers: {}, votes: {}, revealed: {}, bets: {}, adjust: [], history: [] })
 
+// Two crews can't have the same name or mascot.
+export const nameTaken = (live, teamId, { name, mascot }) => Object.entries(live?.boarded ?? {}).some(([id, b]) => id !== teamId
+  && ((name && (b.name ?? '').toLowerCase() === name.trim().toLowerCase()) || (mascot && b.mascot === mascot)))
+
+export async function fingerprint(s) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('')
+}
+
 export const liveOps = {
-  // A captain names their team and sends the crew photo. The photo puts them on the
-  // train: its time sets their place in line. A game master can board a stuck team.
+  // A crew sends its photo and picks a name, in either order. Having both puts them on the
+  // train, and that moment sets their place in line. A game master can board a stuck team.
+  // The database does the same (ftt_board).
   board: (teamId, patch, at) => l => {
     const b = (l.boarded ??= {})
     const { aboard, ...rest } = patch
     const clean = Object.fromEntries(Object.entries(rest).filter(([, v]) => v != null))
     const cur = { ...b[teamId], ...clean }
-    if (cur.at == null && (aboard || clean.photo)) cur.at = at
+    if (cur.at == null && (aboard || (cur.photo && cur.name))) cur.at = at
     b[teamId] = cur
   },
   answer: (qid, teamId, value, extra, at) => l => {
@@ -89,6 +99,11 @@ export const liveOps = {
     if (a[teamId]?.locked) return
     a[teamId] = { ...a[teamId], value, at, ...extra }
   },
+  // The host's phone used the computer's one-time code.
+  claim: at => l => { const { pass: _, ...o } = l.opening; l.opening = { ...o, stage: 'mirror', at } },
+  join: (playerId, here, at) => l => { l.joined ??= {}; if (here) l.joined[playerId] ??= at; else delete l.joined[playerId] },
+  // The winning team's own tap. Only they can, and only while it's their turn.
+  teamPick: (teamId, stop, at) => l => { if (l.chooser === teamId) Object.assign(l, { pick: stop, pickAt: at }) },
   vote: (qid, playerId, optionId) => l => { ((l.votes ??= {})[qid] ??= {})[playerId] = optionId },
   bet: (teamId, n) => l => { (l.bets ??= {})[teamId] = Math.max(0, n) },
   adjust: entry => l => { (l.adjust ??= []).push(entry) },

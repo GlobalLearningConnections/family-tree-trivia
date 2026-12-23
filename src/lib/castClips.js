@@ -1,7 +1,7 @@
 // The characters' ready-made recordings: every line that never mentions the family.
 // Files are public/voice/cast/<id>.mp3, and the id comes from the words themselves, so a
 // reworded line falls back to another voice until it's recorded again.
-import { BABY_ASK, GLOBE_ASK, SNEAK, POSE, PEER, CHEER, flashOpen, flashReveal, tillyOpen, tillyReveal, figgyOpen, figgyYourTurn, figgyReveal, PUFF_OPEN, PUFF_GASP, HELLO, PIP_MAIL, PIP_KEY } from './hosts.js'
+import { ORION, BABY_ASK, GLOBE_ASK, SNEAK, POSE, PEER, CHEER, flashOpen, flashReveal, tillyOpen, tillyReveal, figgyOpen, figgyYourTurn, figgyReveal, PUFF_OPEN, PUFF_GASP, HELLO, PIP_MAIL, PIP_KEY } from './hosts.js'
 import { OPEN, FIB, GENTLE, ASK, taleLine } from './crier.js'
 import { ROLL_OPEN } from './pace.js'
 import { teamClip } from './narrator.js'
@@ -37,7 +37,7 @@ export function standIn(who, line) {
 }
 
 export const LINES = {
-  express: [ROLL_OPEN],
+  express: [ROLL_OPEN, ...Object.values(ORION)],
   pip: [PIP_MAIL, PIP_KEY],
   ...Object.values(HELLO).flat().reduce((all, [who, line]) => ({ ...all, [who]: [...all[who] ?? [], line] }), {}),
   tales: [...OPEN, ...FIB, GENTLE, ASK, ...[0, 1, 2].map(i => taleLine({ label: '' }, i)[0])],
@@ -92,6 +92,13 @@ export const RECORDED = new Set([
   'carols-sing-the-next-line',
   'express-captain-dad-with-grandpa-walter-aunt-lily-and-ellie',
   'express-captain-mom-with-grandma-rose-uncle-sam-and-max',
+  'express-gather-round-everyone-gather-round-find-a-seat-any-seat-not',
+  'express-i-have-waited-four-hundred-years-for-this-train-to-leave-i-c',
+  'express-settle-in-now-we-are-ready-if-you-have-a-phone-point-its-cam',
+  'express-splendid-work-crew-you-are-aboard',
+  'express-what-do-elves-learn-first-at-school-the-elf-abet',
+  'express-what-do-snowmen-eat-for-breakfast-snowflakes-i-will-wait',
+  'express-welcome-aboard-dear-host-put-your-computer-up-on-the-televis',
   'express-welcome-aboard-dear-travellers-the-stars-have-saved-a-seat-f',
   'father-aunt-lily-grandpa-walter-dad-and-mom',
   'father-aunt-lilys-favourite-is-home-alone',

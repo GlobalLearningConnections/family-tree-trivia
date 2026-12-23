@@ -72,7 +72,7 @@ export function Crew({ teams, answers, points, reveal, game }) {
             role="img" aria-label={`${t.name}: ${reveal ? `${p} points` : locked ? 'locked in' : has ? 'thinking' : 'no answer yet'}`}>
             <div className="ball">
               <i className="ball-cap" />
-              <img src={teamArt(t.name, game)} alt="" />
+              <img src={teamArt(t, game)} alt="" />
               <i className="ball-shine" />
               {locked && !reveal && <b className="ball-badge">✓</b>}
               {reveal && p !== 0 && <b className={`ball-badge ${p > 0 ? '' : 'lost'}`}>{p > 0 ? `+${p}` : p}</b>}

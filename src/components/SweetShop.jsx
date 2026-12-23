@@ -28,7 +28,7 @@ export default function SweetShop({ q, teams, answers, points, left, turned, rev
         <div className={`jars ${teams.length > 5 ? 'many' : ''}`} style={{ '--n': teams.length, '--room': teams.length > 5 ? 1.95 : 1 }}>
           {teams.map((t, i) => {
             const a = answers[t.id]
-            return <TeamJar key={t.id} team={t} i={i} art={teamArt(t.name, game)} answer={a} reveal={reveal} points={points?.[t.id] ?? 0} won={reveal && points[t.id] > 0 && points[t.id] === best} />
+            return <TeamJar key={t.id} team={t} i={i} art={teamArt(t, game)} answer={a} reveal={reveal} points={points?.[t.id] ?? 0} won={reveal && points[t.id] > 0 && points[t.id] === best} />
           })}
         </div>
         {children}

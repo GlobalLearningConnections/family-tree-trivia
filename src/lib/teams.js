@@ -119,8 +119,11 @@ export function pickCaptain(team, players) {
 export function withBoarding(teams, live) {
   const b = live?.boarded
   if (!b || !teams) return teams
-  return teams.map(t => (b[t.id] ? { ...t, name: b[t.id].name?.trim() || t.name, boardedAt: b[t.id].at ?? undefined, photo: b[t.id].photo ?? null } : t))
+  return teams.map(t => (b[t.id] ? { ...t, was: t.name, name: b[t.id].name?.trim() || t.name, boardedAt: b[t.id].at ?? undefined, photo: b[t.id].photo ?? null, mascot: b[t.id].mascot } : t))
 }
+
+// The same teams without tonight's names and pictures, for saving.
+export const unboarded = teams => teams.map(({ was, boardedAt: _a, photo: _p, mascot: _m, ...t }) => ({ ...t, name: was ?? t.name }))
 
 export function teamOf(teams, playerId) {
   return teams?.find(t => t.members.includes(playerId)) ?? null

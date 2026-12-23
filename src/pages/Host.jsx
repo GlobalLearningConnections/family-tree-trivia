@@ -968,15 +968,19 @@ function StartNight({ data }) {
   return (
     <div className="paper">
       <h2>Start game night</h2>
+      <p>On the night, open the village map on the computer and press <strong>Start a new game</strong> at the train station. It walks the host through everything, and the teams you made here are kept.</p>
+      <div className="row"><button type="button" className="btn gold" onClick={() => nav(`/village/${game.code}`)}>Go to the village map</button></div>
+      <details style={{ marginTop: 14 }}><summary>Start the old way, with roll call and captains</summary>
       <p>{deckSize} questions are ready from what the family sent in and their profiles.</p>
       {missing > 0 && <p className="warn-line">{missing} {missing === 1 ? 'team has' : 'teams have'} no captain yet.</p>}
       {empty > 0 && <p className="warn-line">{empty} {empty === 1 ? 'team has' : 'teams have'} nobody on it yet.</p>}
       {loose.length > 0 && <p className="warn-line">Coming, but not on a team yet: {loose.map(p => p.name).join(', ')}.</p>}
       <div className="row">
-        <button className="btn gold" onClick={start} disabled={!ready}>{live ? (confirmStart ? 'Yes, restart from the beginning' : 'Restart game night') : 'Start game night'}</button>
+        <button className="btn" onClick={start} disabled={!ready}>{live ? (confirmStart ? 'Yes, restart from the beginning' : 'Restart game night') : 'Start game night'}</button>
         {live && <a className="btn" href={`#/gm/${game.code}`}>Back to the game master panel</a>}
       </div>
       <p className="small muted">The TV is at <strong>#/tv/{game.code}</strong> and phones join by scanning the code on the TV.</p>
+      </details>
     </div>
   )
 }

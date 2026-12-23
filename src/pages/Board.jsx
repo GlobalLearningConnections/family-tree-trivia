@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, Navigate } from 'react-router-dom'
 import { useGame, shrinkPhoto } from '../lib/useGame.js'
 import { board, uploadPhoto } from '../lib/store.js'
 import { teamArt } from '../lib/challenges.js'
@@ -19,6 +19,8 @@ export default function Board() {
   const [renaming, setRenaming] = useState(false)
   if (data === undefined) return <Shell />
   if (!data) return <Shell><div className="paper">No game with code {code}.</div></Shell>
+  // Tonight started the easy way: everything happens on the join screens.
+  if (data.live?.opening) return <Navigate to={`/play/${code}`} replace />
   const teams = data.teams ?? []
   const nameOf = id => data.players.find(p => p.id === id)?.name ?? ''
   const team = teams.find(t => t.id === (teamParam ?? picked))

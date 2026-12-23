@@ -99,9 +99,11 @@ export const RELATIONS = [
 // Ready-made team names, each with its own painted mascot.
 export const TEAM_NAMES = MASCOTS.map(m => m.name)
 
-// The mascot picture for a team name; a name someone typed themselves gets the wreath.
-export function teamArt(name, game) {
-  const m = mascotOf(name, game)
+// The mascot picture for a team, or for a team name. A crew can pick a mascot and still type
+// their own name. A typed name without a mascot gets the wreath.
+export const teamMascot = (team, game) => MASCOTS.find(m => m.id === team?.mascot) ?? mascotOf(typeof team === 'string' ? team : team?.name, game)
+export function teamArt(team, game) {
+  const m = teamMascot(team, game)
   return m ? mascotArt(m) : `${import.meta.env.BASE_URL}art/teams/wreath.svg`
 }
 

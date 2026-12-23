@@ -11,3 +11,4 @@
 .chooser-done span { width: 74px; font-size: 12px; line-height: 1.2; text-align: center; opacity: .8 }
 .chooser-done img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: #1c1440; margin-bottom: 3px }
 .chooser-go { width: 100%; justify-content: center; margin-top: 14px; font-size: 21px; min-height: 60px }
+.chooser-help { margin: 0 0 12px; gap: 8px }
