@@ -1,0 +1,26 @@
+/* Father Christmas, on his own in front of the painting (FatherChristmas.jsx). The gust
+   crosses in about a second, and everything changes behind it. */
+.father-visit { position: absolute; inset: 0; z-index: 30; overflow: hidden }
+.father-scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: father-scene .5s .15s both }
+.father-visit::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, transparent 34%, rgba(14,6,38,.55)); animation: father-scene .5s .15s both }
+.father-close { position: absolute; inset: 0; z-index: 1; transform-origin: 50% 1% }
+.father-visit.reads .father-close { animation: father-close 6s 1.6s cubic-bezier(.45,0,.3,1) both }
+.father-figure { position: absolute; left: 50%; bottom: 1%; height: 97%; translate: -50% 0; animation: father-in .7s .3s cubic-bezier(.2,.9,.3,1) both }
+.father-figure::before { content: ''; position: absolute; left: 8%; right: 8%; bottom: 0; height: 7%; border-radius: 50%; background: radial-gradient(closest-side, rgba(12,6,34,.6), transparent) }
+.father-figure > canvas:not(.father-title), .father-paint { position: absolute; inset: 0; width: 100%; height: 100% }
+.father-paint img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom }
+.father-visit canvas.deep, .father-visit canvas.plain, .father-title { opacity: 0 }
+.father-visit.on:not(.flat) canvas.deep, .father-visit.on.flat canvas.plain, .father-visit.on .father-title { opacity: 1 }
+.father-visit.on .father-paint { visibility: hidden }
+.father-title { position: absolute; left: 0; top: 0; transform-origin: 0 0 }
+.father-visit.aside .father-figure { left: 25% }
+.father-beside { position: absolute; inset: 0; z-index: 2; animation: father-scene .6s .8s both }
+.father-visit.going .father-beside { animation: father-scene .3s reverse both }
+.father-snow { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none }
+.father-visit.going .father-figure { animation: father-out .5s .3s ease-in both }
+.father-visit.going .father-scene, .father-visit.going::after { animation: father-scene .4s .55s reverse both }
+@keyframes father-scene { from { opacity: 0 } }
+@keyframes father-in { from { opacity: 0; transform: translateX(-34%) rotate(-5deg) scale(.86) } }
+@keyframes father-out { to { opacity: 0; transform: translateX(38%) rotate(5deg) scale(.86) } }
+@keyframes father-close { to { transform: scale(1.55) } }
+@media (prefers-reduced-motion: reduce) { .father-figure, .father-visit.going .father-figure { animation-name: father-scene } .father-visit.going .father-figure { animation-direction: reverse } }

@@ -96,8 +96,9 @@ export function Gates({ data, sum, t, pip }) {
   )
 }
 
-// The party at the North Pole. The confetti goes off as Father Christmas says Christmas is saved.
-const SAVED_MS = 5200
+// The party at the North Pole. Father Christmas says Christmas is saved, and turns into Santa.
+// The confetti goes off as the snow takes him and everyone can see the winners.
+const SAVED_MS = 7300
 export function Party({ data, sum }) {
   const winners = leadersOf(sum, data.teams), all = winners.length === data.teams.length
   const rest = trainOrder(sum, data.teams).filter(x => !winners.includes(x))

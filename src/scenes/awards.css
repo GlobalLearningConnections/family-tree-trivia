@@ -21,8 +21,6 @@
 .award-names { position: relative; width: 100%; height: 100%; margin: 0; display: grid; place-content: center; text-align: center; line-height: 1; color: #FFE08A; text-shadow: var(--glow); animation: name-land .7s .1s cubic-bezier(.2,1.6,.4,1) both }
 .awards .presenter { position: absolute; left: 6.5%; right: auto; bottom: 31%; width: calc(15 * var(--u)); z-index: 5; animation: present-in .7s cubic-bezier(.2,1.2,.4,1) both }
 .awards .presenter.at-snowball { width: calc(19 * var(--u)) } .awards .presenter.at-tales, .awards .presenter.at-jar { width: calc(14 * var(--u)) }
-/* He stands in the snow in front of the castle doors, behind the row of gifts. */
-.awards .father { position: absolute; left: 50%; bottom: 13%; width: calc(25 * var(--u)); margin-left: calc(-12.5 * var(--u)); aspect-ratio: 640 / 900; z-index: 3; animation: fin-in .8s both, elf-sway 3.4s .8s ease-in-out infinite }
 @keyframes present-in { from { opacity: 0; transform: translateX(calc(-16 * var(--u))) } }
 .awards .presenter .crier-bubble { width: calc(18 * var(--u)); box-sizing: border-box; margin-left: 0; font-size: calc(1.45 * var(--u)); text-align: center; text-wrap: balance }
 .award-row { position: absolute; left: 6%; right: 6%; bottom: 2.5%; z-index: 4; display: grid; grid-template-columns: repeat(var(--n), minmax(0, calc(12 * var(--u)))); justify-content: center; gap: calc(.7 * var(--u)); transition: bottom 1s }
